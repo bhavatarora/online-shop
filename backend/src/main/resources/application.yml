@@ -42,9 +42,18 @@ spring:
     hibernate:
       ddl-auto: validate
 
+  # Photos of at most 10 MB; the request is a little larger than the file.
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 11MB
+
 server:
   port: ${SERVER_PORT:8090}
   shutdown: graceful
+  tomcat:
+    # Reads the rest of a photo that is too large, so the browser gets the error instead of a broken connection.
+    max-swallow-size: 50MB
 
 shop:
   # Required, no default: local or production.
@@ -55,6 +64,10 @@ shop:
     provider: google
   payments:
     provider: none
+  # Photo files; the folder is relative to backend/ when started with Maven.
+  images:
+    folder: ${SHOP_IMAGES_FOLDER:./data/images}
+    base-url: /api/v1/media
   # Admin role only for these emails, and only if Google says the email is verified.
   admin-emails: ${SHOP_ADMIN_EMAILS:}
   # Production limits; application-local.yml has the local ones.

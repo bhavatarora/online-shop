@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.Map;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
-import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.AbstractMockHttpServletRequestBuilder;
 
 /**
  * A browser for tests: keeps cookies between requests and, like the shop's UI, copies the XSRF-TOKEN cookie into
@@ -28,7 +28,7 @@ public class Browser {
     this.mockMvc = mockMvc;
   }
 
-  public MvcResult perform(MockHttpServletRequestBuilder request) throws Exception {
+  public MvcResult perform(AbstractMockHttpServletRequestBuilder<?> request) throws Exception {
     if (!cookies.isEmpty()) {
       request.cookie(cookies.entrySet().stream().map(e -> new Cookie(e.getKey(), e.getValue())).toArray(Cookie[]::new));
     }
@@ -55,7 +55,7 @@ public class Browser {
     return perform(withCsrf(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(path)));
   }
 
-  public MockHttpServletRequestBuilder withCsrf(MockHttpServletRequestBuilder request) throws Exception {
+  public <B extends AbstractMockHttpServletRequestBuilder<B>> B withCsrf(B request) throws Exception {
     if (!cookies.containsKey("XSRF-TOKEN")) {
       get("/api/v1/me"); // the first visit gives the CSRF cookie
     }

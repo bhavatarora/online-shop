@@ -24,6 +24,9 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 /** Unexpected failures are logged with the request ID and answered without details. */
@@ -79,11 +82,19 @@ class ApiErrorHandler {
       MethodArgumentTypeMismatchException.class,
       MissingServletRequestParameterException.class,
       MissingRequestHeaderException.class,
+      MissingServletRequestPartException.class,
+      MultipartException.class,
       HttpMediaTypeNotSupportedException.class,
       HttpRequestMethodNotSupportedException.class})
   ResponseEntity<ApiError> badRequest(Exception e) {
     log.debug("Bad request: {}", e.getMessage());
     return answer(ErrorCode.BAD_REQUEST);
+  }
+
+  /** Photos are the only uploads. */
+  @ExceptionHandler(MaxUploadSizeExceededException.class)
+  ResponseEntity<ApiError> uploadTooLarge() {
+    return answer(ErrorCode.IMAGE_NOT_ACCEPTED);
   }
 
   @ExceptionHandler(NoResourceFoundException.class)

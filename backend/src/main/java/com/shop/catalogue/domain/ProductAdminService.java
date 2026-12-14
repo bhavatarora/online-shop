@@ -40,6 +40,7 @@ public class ProductAdminService {
   private final ProductRepository productRepository;
   private final ProductOptionRepository productOptionRepository;
   private final ProductVariantRepository productVariantRepository;
+  private final ProductPhotoService productPhotoService;
   private final JdbcClient jdbcClient;
   private final Clock clock;
 
@@ -47,11 +48,13 @@ public class ProductAdminService {
       ProductRepository productRepository,
       ProductOptionRepository productOptionRepository,
       ProductVariantRepository productVariantRepository,
+      ProductPhotoService productPhotoService,
       JdbcClient jdbcClient,
       Clock clock) {
     this.productRepository = productRepository;
     this.productOptionRepository = productOptionRepository;
     this.productVariantRepository = productVariantRepository;
+    this.productPhotoService = productPhotoService;
     this.jdbcClient = jdbcClient;
     this.clock = clock;
   }
@@ -88,7 +91,8 @@ public class ProductAdminService {
         .toList();
     return new ProductForm(p.id(), p.version(), p.status(), p.slug(), p.name(), p.description(), p.keywords(),
         p.mrpPaise(), p.discountPercent(), p.pricePaise(), p.featuredRank(), p.countryOfOrigin(),
-        p.manufacturerDetails(), p.netQuantity(), sizes, colours, variants, List.of());
+        p.manufacturerDetails(), p.netQuantity(), sizes, colours, variants,
+        productPhotoService.of(id));
   }
 
   public long pricePreview(long mrpPaise, int discountPercent) {

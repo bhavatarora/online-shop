@@ -13,6 +13,8 @@ shop:
   payments:
     provider: simulator
   admin-emails: admin@example.com
+  images:
+    folder: ./target/test-images
   # The session tests use short limits: 2 minutes idle, 10 minutes at most.
   session:
     customer-idle: 2m

@@ -36,6 +36,7 @@ class IsolationTest {
   static final Set<String> PUBLIC = Set.of(
       "GET /api/v1/shop-info",
       "GET /api/v1/me",
+      "GET /api/v1/media/products/{productId}/{imageId}/{width}.jpg",
       "GET /api/v1/auth/google",
       "GET /api/v1/dev/google",
       "POST /api/v1/dev/google");
