@@ -109,7 +109,32 @@ database `shop` → Schemas. Or count the tables in PowerShell (it asks for the 
 - Backend only: `.\mvnw -pl backend verify`
 - Frontend unit tests only: `npm test` in `frontend\`
 
-## Test logins
+## Login
 
-Login uses a simulated Google page locally (from session 4).
-Admin: `admin@example.com`. Customers: `ravi@example.com`, `priya@example.com`.
+Locally, **Log in → Continue with Google** opens a simulated Google page titled **Test login** (no password).
+Choose one of the test accounts, or "Use another account" with any name and email:
+
+| Account | Email | Role |
+|---|---|---|
+| Admin | `admin@example.com` | admin (from `shop.admin-emails`; verified email) |
+| Ravi Kumar | `ravi@example.com` | customer |
+| Priya Sharma | `priya@example.com` | customer |
+| Unverified Tester | `unverified@example.com` | customer (Google says the email is not verified) |
+
+Only admins can open http://localhost:3000/admin. The session is kept in PostgreSQL (cookie `SHOP_SESSION`).
+Local time limits: logged out after **30 minutes** without activity and **2 hours** after login at the latest.
+
+**Short time limits** (2 minutes idle, 10 minutes at most), for checking the logout by time: start the backend
+with these two lines first, in the same terminal:
+
+```powershell
+$env:SHOP_SESSION_IDLE = "2m"
+$env:SHOP_SESSION_MAX = "10m"
+.\mvnw -pl backend spring-boot:run "-Dspring-boot.run.profiles=local"
+```
+
+Close that terminal (or `Remove-Item Env:SHOP_SESSION_IDLE, Env:SHOP_SESSION_MAX`) to go back to the normal limits.
+
+**Real Google login:** add `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` to `.env`, and start the backend after
+`$env:SHOP_LOGIN_PROVIDER = "google"` in the same terminal. In Google Cloud the redirect address is
+`http://localhost:3000/api/v1/auth/google/callback`.
