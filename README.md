@@ -82,8 +82,26 @@ Open http://localhost:3000.
 and save nothing, so the backend is not needed to look at them. Admin pages: http://localhost:3000/admin.
 Later sessions replace the sample data with the real API.
 
-Ports: the backend uses **8090** (8080 is taken by Apache on this computer). Its health check is on the
-management port **8081**, which is not public: http://localhost:8081/actuator/health
+Ports: the backend uses **8090** (8080 is taken by Apache on this computer). Its health check and metrics are
+on the management port **8081**, which is not public: http://localhost:8081/actuator/health
+
+**API (local only):** Swagger UI at http://localhost:8090/api/v1/swagger-ui, the API description at
+http://localhost:8090/api/v1/openapi. The frontend's TypeScript client is generated from it
+(`frontend/lib/api`; Maven runs `npm run api:types` in every build).
+
+## Database
+
+The backend runs the Flyway scripts (`backend/src/main/resources/db/migration`) at start, as `shop_owner`; the
+application itself works as `shop_app`, which can only read and change rows. Each module has its own schema
+(`identity`, `customer`, `catalogue`, `inventory`, `cart`, `orders`, `payments`, `delivery`, `notification`,
+`settings`) with 32 tables in all; Spring's session and event tables are in `public`.
+
+To look at it, open **pgAdmin 4** (installed with PostgreSQL), connect to `localhost` as `shop_app`, and open
+database `shop` → Schemas. Or count the tables in PowerShell (it asks for the `shop_app` password):
+
+```powershell
+& "C:\Program Files\PostgreSQL\17\bin\psql.exe" -h localhost -U shop_app -d shop -c "select table_schema, count(*) from information_schema.tables where table_type = 'BASE TABLE' and table_schema not in ('pg_catalog', 'information_schema') group by 1 order by 1"
+```
 
 ## Tests
 
