@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { AddressForm, EMPTY_ADDRESS } from "@/features/account/AddressForm";
 import { ApiFailure, fieldErrorsOf, useAddressChanges, useAddresses } from "@/features/account/useAccount";
 import { usePlaceOrder, useQuote } from "@/features/orders/useOrders";
@@ -30,6 +30,7 @@ function Notice({ title, href, link }: { title: string; href: string; link: stri
 
 export function CheckoutView() {
   const router = useRouter();
+  const addressFormId = useId();
   const addresses = useAddresses();
   const { add } = useAddressChanges();
   const place = usePlaceOrder();
@@ -68,7 +69,9 @@ export function CheckoutView() {
   const offers = quote.paymentMethods;
   const method = (offers.find((m) => m.method === chosenMethod && m.allowed) ?? offers.find((m) => m.allowed))?.method;
   const busy = place.isPending || leaving;
-  const canPlace = !!address && !adding && quote.areaServed === true && !!method && !isPlaceholderData && !busy;
+  const enteringAddress = adding || list.length === 0;
+  const notServed = !!address && quote.areaServed === false && !isPlaceholderData;
+  const canPlace = !!address && !enteringAddress && quote.areaServed === true && !!method && !isPlaceholderData && !busy;
 
   const submit = async () => {
     if (!address || !method) return;
@@ -133,15 +136,16 @@ export function CheckoutView() {
               </label>
             ))}
           </fieldset>
-          {address && quote.areaServed === false && !isPlaceholderData && (
+          {notServed && (
             <p role="alert" className="mt-2 text-sm font-medium text-problem">
               We do not deliver to PIN code {address.pinCode} yet. Please choose another address.
             </p>
           )}
-          {adding || list.length === 0 ? (
+          {enteringAddress ? (
             <div className="mt-3">
               <AddressForm
                 title="New address"
+                formId={addressFormId}
                 submitLabel="Use this address"
                 initial={EMPTY_ADDRESS}
                 onCancel={list.length ? () => setAdding(false) : undefined}
@@ -206,10 +210,20 @@ export function CheckoutView() {
         </dl>
         <div className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-page p-4 md:static md:mt-4 md:border-0 md:bg-transparent md:p-0">
           {message && <p role="alert" className="mb-2 text-sm font-medium text-problem">{message}</p>}
-          <button type="button" className={`${mainButton} w-full`} disabled={!canPlace} onClick={submit}>
-            {busy && <Spinner />}
-            {busy ? (method === "ONLINE" ? "Opening the payment page…" : "Placing the order…") : `Place order · ${formatRupees(quote.totalPaise)}`}
-          </button>
+          {enteringAddress ? (
+            <button key="address" type="submit" form={addressFormId} className={`${mainButton} w-full`} disabled={add.isPending}>
+              {add.isPending && <Spinner />}
+              {add.isPending ? "Saving…" : "Save address and continue"}
+            </button>
+          ) : (
+            <>
+              {notServed && <p className="mb-2 text-sm font-medium text-problem">We do not deliver to this address yet.</p>}
+              <button key="place" type="button" className={`${mainButton} w-full`} disabled={!canPlace} onClick={submit}>
+                {busy && <Spinner />}
+                {busy ? (method === "ONLINE" ? "Opening the payment page…" : "Placing the order…") : `Place order · ${formatRupees(quote.totalPaise)}`}
+              </button>
+            </>
+          )}
         </div>
         <p className="mt-3 text-sm text-muted"><Link href="/cart" className={linkText}>Back to cart</Link></p>
       </aside>

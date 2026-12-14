@@ -49,6 +49,7 @@ const input =
  */
 export function AddressForm({
   title,
+  formId,
   initial = EMPTY_ADDRESS,
   submitLabel,
   showDefaultOption = false,
@@ -56,6 +57,8 @@ export function AddressForm({
   onCancel,
 }: {
   title: string;
+  /** For a button outside the form that submits it. */
+  formId?: string;
   initial?: AddressValues;
   submitLabel: string;
   showDefaultOption?: boolean;
@@ -70,23 +73,33 @@ export function AddressForm({
   const errors: Record<string, string | undefined> = { ...(shown ? addressErrors(value) : {}), ...serverErrors };
 
   const change = (key: keyof AddressValues, v: string | boolean) => {
-    setValue({ ...value, [key]: v });
+    setValue((before) => ({ ...before, [key]: v }));
     setServerErrors((e) => ({ ...e, [key]: "" }));
   };
 
   return (
     <form
+      id={formId}
       noValidate
       className="grid gap-3 rounded-[8px] border border-line p-4 sm:grid-cols-2"
       onSubmit={async (e) => {
         e.preventDefault();
+        if (saving) return; // a button outside the form may still be enabled
+        const fields = Array.from(e.currentTarget.elements) as HTMLElement[];
+        // The button can be far from the field with the mistake, above all on a phone.
+        const goToFirst = (wrong: string[]) => fields.find((f) => wrong.some((key) => f.id === `${id}-${key}`))?.focus();
         setShown(true);
-        if (Object.keys(addressErrors(value)).length) return;
+        const mistakes = Object.keys(addressErrors(value));
+        if (mistakes.length) {
+          goToFirst(mistakes);
+          return;
+        }
         setSaving(true);
         try {
           const problems = await onSave(value);
           if (problems?.length) {
             setServerErrors(Object.fromEntries(problems.map((p) => [p.field, p.message])));
+            goToFirst(problems.map((p) => p.field));
           }
         } finally {
           setSaving(false);
