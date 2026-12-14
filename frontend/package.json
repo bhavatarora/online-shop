@@ -1,0 +1,30 @@
+{
+  "name": "shop-frontend",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "test": "vitest run",
+    "predev": "node scripts/copy-brand.mjs",
+    "prebuild": "node scripts/copy-brand.mjs"
+  },
+  "dependencies": {
+    "next": "16.5.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/turbopack": "4.3.3",
+    "@types/node": "24.19.5",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "eslint": "10.17.0",
+    "eslint-config-next": "16.5.1",
+    "tailwindcss": "4.3.3",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  }
+}

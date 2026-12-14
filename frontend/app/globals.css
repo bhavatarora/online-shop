@@ -1,0 +1,71 @@
+@import "tailwindcss";
+
+/*
+ * HappyBag look (LLD section 9). All brand colours live here, so they can be
+ * changed in one place. Light theme only.
+ */
+:root {
+  --brand: #0f5b4f;
+  --brand-hover: #0b463d;
+  --brand-light: #e8f2ef;
+  --text: #17211f;
+  --text-secondary: #5b6764;
+  --border: #dde3e1;
+  --page: #ffffff;
+  --grey: #f6f8f7;
+  --good: #1e7a46;
+  --waiting: #8a5a00;
+  --problem: #b3261e;
+}
+
+@theme inline {
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-light: var(--brand-light);
+  --color-ink: var(--text);
+  --color-muted: var(--text-secondary);
+  --color-line: var(--border);
+  --color-page: var(--page);
+  --color-grey: var(--grey);
+  --color-good: var(--good);
+  --color-waiting: var(--waiting);
+  --color-problem: var(--problem);
+  --font-sans: var(--font-hind), system-ui, sans-serif;
+  --radius-card: 8px;
+}
+
+html {
+  color-scheme: light;
+}
+
+body {
+  background: var(--page);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+/* The hand cursor on everything that can be clicked (Tailwind 4 leaves buttons with the arrow). */
+button:not(:disabled),
+[role="button"]:not([aria-disabled="true"]),
+select:not(:disabled),
+summary,
+label:has(> input[type="checkbox"]:not(:disabled)),
+label:has(> input[type="radio"]:not(:disabled)),
+label:has(input[role="switch"]),
+input[type="checkbox"]:not(:disabled),
+input[type="radio"]:not(:disabled) {
+  cursor: pointer;
+}
+
+button:disabled,
+select:disabled {
+  cursor: not-allowed;
+}
+
+/* Visible keyboard focus everywhere. */
+:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}

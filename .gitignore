@@ -1,0 +1,59 @@
+# Secrets and local data
+.env
+.env.local
+data/
+
+# Backend
+target/
+*.class
+hs_err_pid*
+
+# Frontend
+node_modules/
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+coverage/
+playwright-report/
+test-results/
+blob-report/
+
+# Logs and test reports
+logs/
+*.log
+surefire-reports/
+failsafe-reports/
+
+# Editors and system
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Local Maven setting for this computer only (Avast checks HTTPS); see README
+/.mvn/jvm.config
+
+# Node and npm installed by Maven for the frontend module
+/frontend/node/
+
+# IDE files (from Spring Initializr)
+*.iml
+*.ipr
+*.iws
+.apt_generated
+.classpath
+.factorypath
+.idea
+.project
+.settings
+.springBeans
+.sts4-cache
+.vscode/
+/.nb-gradle/
+/dist/
+/nbbuild/
+/nbdist/
+/nbproject/private/
+build/

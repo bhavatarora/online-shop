@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" width="800" height="1000">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7f8f7"/><stop offset="1" stop-color="#e8ebe9"/></linearGradient>
+<radialGradient id="floor" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#000" stop-opacity="0.18"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+<linearGradient id="steel" x1="0" x2="1"><stop offset="0" stop-color="#9aa3a7"/><stop offset="0.25" stop-color="#e9eef0"/><stop offset="0.55" stop-color="#c3cbce"/><stop offset="1" stop-color="#8e979b"/></linearGradient>
+<linearGradient id="cap" x1="0" x2="1"><stop offset="0" stop-color="#2b3033"/><stop offset="0.35" stop-color="#5b6266"/><stop offset="1" stop-color="#25292b"/></linearGradient>
+</defs>
+<rect width="800" height="1000" fill="url(#bg)"/>
+<ellipse cx="400" cy="905" rx="300" ry="34" fill="url(#floor)"/>
+
+<rect x="338" y="168" width="124" height="120" rx="18" fill="url(#cap)"/>
+<rect x="338" y="268" width="124" height="14" fill="#3a3f43" opacity="0.5"/>
+<path d="M330 300 Q330 290 345 286 L455 286 Q470 290 470 300 L500 360 Q510 380 510 400 L510 840 Q510 880 470 880 L330 880 Q290 880 290 840 L290 400 Q290 380 300 360 Z" fill="url(#steel)" stroke="#8b9396" stroke-width="3"/>
+<rect x="290" y="560" width="220" height="150" fill="#0f5b4f" opacity="0.9"/>
+<text x="400" y="648" text-anchor="middle" font-family="Arial, sans-serif" font-size="34" font-weight="700" fill="#fff" letter-spacing="2">HappyBag</text>
+<path d="M330 410 L330 840" stroke="#fff" stroke-width="16" stroke-linecap="round" opacity="0.55"/>
+</svg>
