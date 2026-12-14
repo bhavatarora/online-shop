@@ -161,5 +161,3 @@ export type ShopInfo = {
   returnPolicy: ReturnPolicy;
   paymentMethods: PaymentMethod[];
 };
-
-export type Me = { loggedIn: false } | { loggedIn: true; name: string; email: string; role: "CUSTOMER" | "ADMIN" };

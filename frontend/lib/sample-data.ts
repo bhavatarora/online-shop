@@ -14,7 +14,6 @@ import type {
   Cart,
   CartItem,
   Image,
-  Me,
   Order,
   OrderRow,
   Product,
@@ -52,8 +51,6 @@ export const sampleShop: ShopInfo = {
   paymentMethods: ["ONLINE", "COD"],
 };
 
-export const sampleMe: Me = { loggedIn: true, name: "Ravi Kumar", email: "ravi@example.com", role: "CUSTOMER" };
-export const sampleAdmin: Me = { loggedIn: true, name: "Admin", email: "admin@example.com", role: "ADMIN" };
 
 export const sampleNotices = [
   {
