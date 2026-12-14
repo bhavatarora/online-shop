@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import type { Product, ReturnPolicy } from "@/lib/types";
 import { mainButton, outlineButton } from "@/features/ui/button";
@@ -32,6 +33,13 @@ export function ProductDetails({ product, returnPolicy }: { product: Product; re
       <button type="button" className={`${mainButton} w-full`} disabled>
         Choose a {missing.join(" and ") || "different option"}
       </button>
+    );
+  } else if (variant.inStock && cart.items.some((i) => i.variantId === variant.id)) {
+    // The chosen size and colour are already in the cart: the main button takes the customer there.
+    action = (
+      <Link href="/cart" className={`${mainButton} w-full`}>
+        Go to cart
+      </Link>
     );
   } else if (variant.inStock) {
     action = (
