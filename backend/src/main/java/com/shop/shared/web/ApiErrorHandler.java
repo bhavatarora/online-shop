@@ -51,7 +51,8 @@ class ApiErrorHandler {
     if (code == ErrorCode.SERVER_ERROR) {
       log.error("Server error: {}", e.getMessage(), e);
     }
-    return answer(new ApiError(code.status().value(), code, code.title(), RequestId.current(), null, e.details()));
+    return answer(new ApiError(
+        code.status().value(), code, code.title(), RequestId.current(), e.fieldErrors(), e.details()));
   }
 
   @ExceptionHandler(BindException.class) // includes MethodArgumentNotValidException

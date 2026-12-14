@@ -4,4 +4,7 @@
  * <p>Public interface, events and enums in this package; {@code web}, {@code domain} and
  * {@code data} inside. See LLD section 1.
  */
+@ApplicationModule(allowedDependencies = {"cart", "customer", "catalogue", "inventory", "delivery", "payments", "settings", "shared"})
 package com.shop.orders;
+
+import org.springframework.modulith.ApplicationModule;
