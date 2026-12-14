@@ -9,76 +9,14 @@ export type Image = { baseUrl: string; alt: string; width: number; height: numbe
 export type Card = Schemas["Card"];
 export type Product = Schemas["Product"];
 
-export type IndianState = string;
-
-export type Address = {
-  id: string;
-  recipientName: string;
-  phone: string;
-  line1: string;
-  line2?: string;
-  landmark?: string;
-  city: string;
-  state: IndianState;
-  pinCode: string;
-  isDefault: boolean;
-};
-
 export type Cart = Schemas["Cart"];
 export type CartItem = Schemas["CartItem"];
 export type CartProblem = NonNullable<CartItem["problem"]>;
 
-export type ReturnReason = "DEFECTIVE" | "DAMAGED" | "WRONG_ITEM";
-export type ReturnPolicy = { accepted: boolean; days: number; reasons: ReturnReason[]; text: string };
-
-export type PaymentMethod = "ONLINE" | "COD" | "DIRECT";
-
-export type OrderStatus =
-  | "AWAITING_PAYMENT"
-  | "AWAITING_CONFIRMATION"
-  | "CONFIRMED"
-  | "PACKED"
-  | "SHIPPED"
-  | "DELIVERED"
-  | "NOT_DELIVERED"
-  | "CANCELLED";
-
-export type OrderRow = {
-  orderNumber: string;
-  placedAt: string;
-  status: OrderStatus;
-  paymentMethod: PaymentMethod;
-  totalPaise: number;
-  itemCount: number;
-  firstItemName: string;
-};
-
-export type Order = OrderRow & {
-  items: {
-    id: string;
-    variantId: string;
-    name: string;
-    size?: string;
-    colour?: string;
-    mrpPaise: number;
-    unitPricePaise: number;
-    quantity: number;
-  }[];
-  itemsTotalPaise: number;
-  discountPaise: number;
-  deliveryChargePaise: number;
-  address: Omit<Address, "id" | "isDefault">;
-  paymentStatus: string;
-  expiresAt?: string;
-  cancelReason?: string;
-  deliveredOn?: string;
-  shipment?: { status: string; courierName: string; trackingNumber: string; trackingUrl?: string };
-  refunds: { amountPaise: number; reason: string; status: string; sentAt?: string }[];
-  returns: { status: string; reason: ReturnReason; reportedOn: string; rejectionReason?: string }[];
-  returnPolicy: ReturnPolicy;
-  timeline: { status: OrderStatus; at: string }[];
-  allowedActions: ("cancel" | "pay")[];
-};
+export type ReturnPolicy = Schemas["ReturnPolicy"];
+export type OrderRow = Schemas["OrderRow"];
+export type OrderStatus = OrderRow["status"];
+export type PaymentMethod = OrderRow["paymentMethod"];
 
 export type Attention =
   | "CONFIRM_COD"

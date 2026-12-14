@@ -1,10 +1,9 @@
 "use client";
 
-import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
-import { useLogout, useMe } from "@/features/identity/useMe";
+import { useState } from "react";
+import { RequireLogin } from "@/features/identity/RequireLogin";
+import { useLogout } from "@/features/identity/useMe";
 import { dangerButton, mainButton, outlineButton } from "@/features/ui/button";
-import { loginUrl } from "@/lib/api/client";
 import { formatPhone } from "@/lib/format";
 import { stateName } from "@/lib/indian-states";
 import { AddressForm, EMPTY_ADDRESS } from "./AddressForm";
@@ -23,21 +22,14 @@ const MAX_ADDRESSES = 10;
 const input = "min-h-11 w-full rounded-[8px] border border-line bg-page px-3 focus:border-brand focus:outline-none";
 
 export function AccountView() {
-  const { data: me } = useMe();
-  const pathname = usePathname();
-  const visitor = me && !me.loggedIn;
-
-  useEffect(() => {
-    if (visitor) window.location.assign(loginUrl(pathname));
-  }, [visitor, pathname]);
-
-  if (!me || visitor) return <Loading>Checking your login…</Loading>;
   return (
-    <div className="flex flex-col gap-10">
-      <Details />
-      <Addresses />
-      <Logout />
-    </div>
+    <RequireLogin>
+      <div className="flex flex-col gap-10">
+        <Details />
+        <Addresses />
+        <Logout />
+      </div>
+    </RequireLogin>
   );
 }
 

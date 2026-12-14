@@ -13,7 +13,7 @@ async function ShopLogo() {
 
 export function Header() {
   return (
-    <header className="sticky top-0 z-20 border-b border-line bg-page">
+    <header className="print:hidden sticky top-0 z-20 border-b border-line bg-page">
       <div className="mx-auto flex max-w-[1200px] flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2">
         <Suspense fallback={<Logo shopName="" />}>
           <ShopLogo />

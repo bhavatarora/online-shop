@@ -71,9 +71,9 @@ Open http://localhost:3000; the admin pages are at http://localhost:3000/admin.
 - **API (local only):** Swagger UI at http://localhost:8090/api/v1/swagger-ui. The frontend's TypeScript client in
   `frontend/lib/api` is generated from the API description in every build.
 - **Saved so far:** login and sessions, My account (name, phone, addresses), the admin pages for products, photos, stock
-  and customers, the public product pages with search, the cart, and
-  the admin Settings with PIN codes. A visitor's cart is only in their browser; at login it
-  is merged into the cart saved for the customer. Checkout and orders still show sample data from
+  and customers, the admin Settings with PIN codes, the public product
+  pages with search, the cart, the checkout and My orders. A visitor's cart is only in their browser; at login it is
+  merged into the cart saved for the customer. The admin order pages and the bell still show sample data from
   `frontend/lib/sample-data.ts`.
 - **Demo products:** a local shop without any product gets 12 demo products with photos and stock at the start. To add
   them next to your own products, start the backend once with `SHOP_DEMO_DATA=add`; `SHOP_DEMO_DATA=off` adds none.

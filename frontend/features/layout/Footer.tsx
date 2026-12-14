@@ -23,7 +23,7 @@ async function Contact() {
 
 export function Footer() {
   return (
-    <footer className="mt-16 border-t border-line bg-grey">
+    <footer className="print:hidden mt-16 border-t border-line bg-grey">
       <div className="mx-auto grid max-w-[1200px] gap-8 px-4 py-10 sm:grid-cols-3">
         <div>
           <p className="min-h-6 font-semibold">
@@ -52,7 +52,7 @@ export function Footer() {
       </div>
       <div className="border-t border-line">
         <p className="mx-auto max-w-[1200px] px-4 py-4 text-sm text-muted">
-          Products and the cart are real; checkout and orders are still a preview.{" "}
+          Test shop: payments are simulated, and the admin order pages still show sample data.{" "}
           <Link href="/admin/orders" className="text-brand underline">
             Open the admin pages
           </Link>
