@@ -9,7 +9,7 @@ import java.util.Set;
 
 /**
  * One setting key, defined in code by the module that owns it: its type, default and limits.
- * Flyway inserts the defaults; {@code SettingsDefaultsTest} checks that both agree.
+ * Flyway inserts the defaults; {@code SettingsTest} checks that both agree.
  *
  * @param min      NUMBER: lowest value; TEXT: shortest length (1 = required); LIST: fewest values
  * @param max      NUMBER: highest value; TEXT: longest length

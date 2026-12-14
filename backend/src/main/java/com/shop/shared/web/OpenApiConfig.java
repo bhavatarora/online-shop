@@ -24,7 +24,7 @@ class OpenApiConfig {
     return new OpenAPI().info(new Info()
         .title("HappyBag online shop API")
         .version("v1")
-        .description("Base path /api/v1. Errors are application/problem+json with a code (LLD section 2)."));
+        .description("Base path /api/v1. Errors are application/problem+json with a code."));
   }
 
   /**
