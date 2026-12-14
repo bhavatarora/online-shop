@@ -3,6 +3,9 @@ import { Suspense } from "react";
 import { CustomerDetailView } from "@/features/admin/customers/CustomerDetailView";
 import { Loading } from "@/features/ui/Spinner";
 
+// The admin frame shows the page only after the login check, so Next.js cannot check it for instant navigation.
+export const instant = false;
+
 export const metadata: Metadata = { title: "Customer" };
 
 async function Customer({ params }: { params: PageProps<"/admin/customers/[id]">["params"] }) {
