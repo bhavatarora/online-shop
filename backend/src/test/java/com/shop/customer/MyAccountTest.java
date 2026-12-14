@@ -21,16 +21,16 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 @AutoConfigureMockMvc
 class MyAccountTest {
 
-  @Autowired MockMvc mvc;
-  @Autowired JdbcClient jdbc;
+  @Autowired MockMvc mockMvc;
+  @Autowired JdbcClient jdbcClient;
 
   @AfterEach
   void cleanUp() {
-    jdbc.sql("delete from customer.address").update();
+    jdbcClient.sql("delete from customer.address").update();
   }
 
   private Browser login(String who) throws Exception {
-    Browser b = new Browser(mvc);
+    Browser b = new Browser(mockMvc);
     b.login(who);
     return b;
   }

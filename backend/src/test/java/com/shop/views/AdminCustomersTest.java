@@ -21,27 +21,27 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 @AutoConfigureMockMvc
 class AdminCustomersTest {
 
-  @Autowired MockMvc mvc;
-  @Autowired JdbcClient jdbc;
+  @Autowired MockMvc mockMvc;
+  @Autowired JdbcClient jdbcClient;
 
   Browser admin;
   String raviId;
 
   @BeforeEach
   void setUp() throws Exception {
-    new Browser(mvc).login("ravi");
-    new Browser(mvc).login("priya");
-    admin = new Browser(mvc);
+    new Browser(mockMvc).login("ravi");
+    new Browser(mockMvc).login("priya");
+    admin = new Browser(mockMvc);
     admin.login("admin");
-    raviId = jdbc.sql("select u.account_id::text from identity.app_user u join identity.login_method m"
+    raviId = jdbcClient.sql("select u.account_id::text from identity.app_user u join identity.login_method m"
         + " on m.user_id = u.id where m.email = 'ravi@example.com'").query(String.class).single();
-    jdbc.sql("update customer.account set phone = '+919876500001' where id = cast(:id as uuid)").param("id", raviId).update();
+    jdbcClient.sql("update customer.account set phone = '+919876500001' where id = cast(:id as uuid)").param("id", raviId).update();
   }
 
   @AfterEach
   void cleanUp() {
-    jdbc.sql("update identity.app_user set status = 'ACTIVE'").update();
-    jdbc.sql("delete from identity.user_history").update();
+    jdbcClient.sql("update identity.app_user set status = 'ACTIVE'").update();
+    jdbcClient.sql("delete from identity.user_history").update();
   }
 
   private static <T> T json(MvcResult r, String path) throws Exception {
@@ -76,9 +76,9 @@ class AdminCustomersTest {
 
   @Test
   void blockLogsTheCustomerOutEverywhereAndKeepsTheHistory() throws Exception {
-    Browser raviPhone = new Browser(mvc);
+    Browser raviPhone = new Browser(mockMvc);
     raviPhone.login("ravi");
-    Browser raviLaptop = new Browser(mvc);
+    Browser raviLaptop = new Browser(mockMvc);
     raviLaptop.login("ravi");
 
     MvcResult blocked = post(admin, "/api/v1/admin/customers/" + raviId + "/block", "Repeated fake orders");
@@ -90,7 +90,7 @@ class AdminCustomersTest {
 
     assertThat(json(raviPhone.get("/api/v1/me"), "$.loggedIn").toString()).isEqualTo("false");
     assertThat(json(raviLaptop.get("/api/v1/me"), "$.loggedIn").toString()).isEqualTo("false");
-    assertThat(new Browser(mvc).login("ravi").getResponse().getRedirectedUrl()).endsWith("/login?error=blocked");
+    assertThat(new Browser(mockMvc).login("ravi").getResponse().getRedirectedUrl()).endsWith("/login?error=blocked");
 
     MvcResult again = post(admin, "/api/v1/admin/customers/" + raviId + "/block", "Twice");
     assertThat(again.getResponse().getStatus()).isEqualTo(409);
@@ -99,7 +99,7 @@ class AdminCustomersTest {
     MvcResult unblocked = post(admin, "/api/v1/admin/customers/" + raviId + "/unblock", "Spoke on the phone");
     assertThat(json(unblocked, "$.userStatus").toString()).isEqualTo("ACTIVE");
     assertThat((List<String>) json(unblocked, "$.userHistory[*].action")).containsExactly("UNBLOCKED", "BLOCKED");
-    assertThat(new Browser(mvc).login("ravi").getResponse().getRedirectedUrl()).doesNotContain("error");
+    assertThat(new Browser(mockMvc).login("ravi").getResponse().getRedirectedUrl()).doesNotContain("error");
   }
 
   @Test
@@ -108,7 +108,7 @@ class AdminCustomersTest {
     assertThat(noReason.getResponse().getStatus()).isEqualTo(422);
     assertThat(json(noReason, "$.fieldErrors[0].field").toString()).isEqualTo("reason");
 
-    String adminAccount = jdbc.sql("select u.account_id::text from identity.app_user u join identity.login_method m"
+    String adminAccount = jdbcClient.sql("select u.account_id::text from identity.app_user u join identity.login_method m"
         + " on m.user_id = u.id where m.email = 'admin@example.com'").query(String.class).single();
     MvcResult self = post(admin, "/api/v1/admin/customers/" + adminAccount + "/block", "Testing");
     assertThat(self.getResponse().getStatus()).isEqualTo(403);

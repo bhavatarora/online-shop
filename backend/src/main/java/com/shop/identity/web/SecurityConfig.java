@@ -46,7 +46,7 @@ class SecurityConfig {
 
   @Bean
   SecurityFilterChain apiSecurity(
-      HttpSecurity http, AppUserRepository users, ShopProperties shop, Clock clock, LoginFlow flow) throws Exception {
+      HttpSecurity http, AppUserRepository appUserRepository, ShopProperties shopProperties, Clock clock, LoginFlow loginFlow) throws Exception {
     http
         .securityContext(c -> c.securityContextRepository(new RequestAttributeSecurityContextRepository()))
         // No session settings here on purpose: Spring Security keeps no login in the session (our own login gives
@@ -59,7 +59,7 @@ class SecurityConfig {
         .anonymous(a -> {})
         .csrf(c -> c.spa().ignoringRequestMatchers(WEBHOOK))
         .headers(h -> h.cacheControl(cc -> cc.disable()))
-        .addFilterAfter(new SessionAuthFilter(users, shop, clock), SecurityContextHolderFilter.class)
+        .addFilterAfter(new SessionAuthFilter(appUserRepository, shopProperties, clock), SecurityContextHolderFilter.class)
         .addFilterAfter(new CsrfCookieFilter(), CsrfFilter.class)
         .authorizeHttpRequests(a -> a
             .requestMatchers(HttpMethod.GET, PUBLIC_GET).permitAll()
@@ -71,13 +71,13 @@ class SecurityConfig {
             .authenticationEntryPoint((req, res, ex) -> ApiErrorWriter.write(res, ErrorCode.LOGIN_REQUIRED))
             .accessDeniedHandler((req, res, ex) -> ApiErrorWriter.write(res, ErrorCode.FORBIDDEN)));
 
-    if (shop.login().provider() == ShopProperties.LoginProvider.GOOGLE) {
-      GoogleLoginHandler google = new GoogleLoginHandler(flow);
+    if (shopProperties.login().provider() == ShopProperties.LoginProvider.GOOGLE) {
+      GoogleLoginHandler googleLoginHandler = new GoogleLoginHandler(loginFlow);
       http.oauth2Login(o -> o
           .authorizationEndpoint(a -> a.baseUri("/api/v1/auth/oauth2"))
           .redirectionEndpoint(r -> r.baseUri("/api/v1/auth/*/callback"))
-          .successHandler(google)
-          .failureHandler(google));
+          .successHandler(googleLoginHandler)
+          .failureHandler(googleLoginHandler));
     }
     return http.build();
   }

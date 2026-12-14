@@ -27,25 +27,25 @@ import org.springframework.test.web.servlet.MockMvc;
     "spring.datasource.hikari.connection-timeout=300"})
 class ConnectionPoolTest {
 
-  @Autowired MockMvc mvc;
+  @Autowired MockMvc mockMvc;
   @Autowired DataSource dataSource;
-  @Autowired ApplicationContext context;
+  @Autowired ApplicationContext applicationContext;
 
   @Test
   void busyPoolAnswersTryAgain() throws Exception {
     try (Connection busy = dataSource.getConnection()) {
       assertThat(busy.isValid(1)).isTrue();
-      mvc.perform(get("/api/v1/shop-info"))
+      mockMvc.perform(get("/api/v1/shop-info"))
           .andExpect(status().isServiceUnavailable())
           .andExpect(jsonPath("$.code").value("TRY_AGAIN"));
     }
-    mvc.perform(get("/api/v1/shop-info")).andExpect(status().isOk());
+    mockMvc.perform(get("/api/v1/shop-info")).andExpect(status().isOk());
   }
 
   @Test
   void openInViewIsOff() {
-    assertThat(context.getEnvironment().getProperty("spring.jpa.open-in-view")).isEqualTo("false");
-    assertThat(context.getBeanNamesForType(
+    assertThat(applicationContext.getEnvironment().getProperty("spring.jpa.open-in-view")).isEqualTo("false");
+    assertThat(applicationContext.getBeanNamesForType(
         org.springframework.orm.jpa.support.OpenEntityManagerInViewInterceptor.class)).isEmpty();
   }
 

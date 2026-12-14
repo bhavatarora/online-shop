@@ -39,73 +39,73 @@ public class LoginService {
 
   public record Refused() implements Result {}
 
-  private final AppUserRepository users;
-  private final LoginMethodRepository loginMethods;
-  private final UserHistoryRepository history;
-  private final CustomerApi customers;
-  private final ShopProperties shop;
-  private final TransactionTemplate tx;
+  private final AppUserRepository appUserRepository;
+  private final LoginMethodRepository loginMethodRepository;
+  private final UserHistoryRepository userHistoryRepository;
+  private final CustomerApi customerApi;
+  private final ShopProperties shopProperties;
+  private final TransactionTemplate transactionTemplate;
   private final Clock clock;
 
   LoginService(
-      AppUserRepository users,
-      LoginMethodRepository loginMethods,
-      UserHistoryRepository history,
-      CustomerApi customers,
-      ShopProperties shop,
-      TransactionTemplate tx,
+      AppUserRepository appUserRepository,
+      LoginMethodRepository loginMethodRepository,
+      UserHistoryRepository userHistoryRepository,
+      CustomerApi customerApi,
+      ShopProperties shopProperties,
+      TransactionTemplate transactionTemplate,
       Clock clock) {
-    this.users = users;
-    this.loginMethods = loginMethods;
-    this.history = history;
-    this.customers = customers;
-    this.shop = shop;
-    this.tx = tx;
+    this.appUserRepository = appUserRepository;
+    this.loginMethodRepository = loginMethodRepository;
+    this.userHistoryRepository = userHistoryRepository;
+    this.customerApi = customerApi;
+    this.shopProperties = shopProperties;
+    this.transactionTemplate = transactionTemplate;
     this.clock = clock;
   }
 
   public Result login(GoogleIdentity identity) {
     Objects.requireNonNull(identity.subject());
     try {
-      return tx.execute(status -> loginInTransaction(identity));
+      return transactionTemplate.execute(status -> loginInTransaction(identity));
     } catch (DataIntegrityViolationException e) {
       // The same person logged in twice at the same moment for the first time: the other login created them.
       log.info("Login raced with another first login; using the existing user");
-      return tx.execute(status -> loginInTransaction(identity));
+      return transactionTemplate.execute(status -> loginInTransaction(identity));
     }
   }
 
   private Result loginInTransaction(GoogleIdentity identity) {
     Instant now = clock.instant();
     // Admin only if Google says the email is verified and it is in shop.admin-emails; set at each login.
-    UserRole role = identity.emailVerified() && shop.isAdminEmail(identity.email()) ? UserRole.ADMIN : UserRole.CUSTOMER;
+    UserRole role = identity.emailVerified() && shopProperties.isAdminEmail(identity.email()) ? UserRole.ADMIN : UserRole.CUSTOMER;
 
-    var existing = loginMethods.findByProviderAndProviderSubject(LoginMethodEntity.Provider.GOOGLE, identity.subject());
+    var existing = loginMethodRepository.findByProviderAndProviderSubject(LoginMethodEntity.Provider.GOOGLE, identity.subject());
     if (existing.isEmpty()) {
       // A new person. Account, user and login method in one transaction.
-      UUID accountId = customers.createWebsiteAccount(identity.name(), identity.email());
+      UUID accountId = customerApi.createWebsiteAccount(identity.name(), identity.email());
       AppUserEntity user = new AppUserEntity(Ids.newId(), accountId, role, now);
       user.loggedIn(role, now);
-      users.saveAndFlush(user);
-      loginMethods.saveAndFlush(new LoginMethodEntity(
+      appUserRepository.saveAndFlush(user);
+      loginMethodRepository.saveAndFlush(new LoginMethodEntity(
           Ids.newId(), user.id(), LoginMethodEntity.Provider.GOOGLE, identity.subject(), identity.email(), now));
       return new LoggedIn(user.id(), accountId, role);
     }
 
     LoginMethodEntity method = existing.get();
-    AppUserEntity user = users.findById(method.userId()).orElseThrow();
+    AppUserEntity user = appUserRepository.findById(method.userId()).orElseThrow();
     if (user.status() != UserStatus.ACTIVE) {
       return new Refused();
     }
     if (user.role() != role) {
-      history.save(new UserHistoryEntity(
+      userHistoryRepository.save(new UserHistoryEntity(
           Ids.newId(), user.id(), UserHistoryEntity.Action.ROLE_CHANGED, user.role() + " to " + role, null, now));
     }
     user.loggedIn(role, now);
     if (!Objects.equals(method.email(), identity.email())) {
       method.changeEmail(identity.email(), now);
     }
-    customers.updateContactEmail(user.accountId(), identity.email());
+    customerApi.updateContactEmail(user.accountId(), identity.email());
     return new LoggedIn(user.id(), user.accountId(), role);
   }
 }

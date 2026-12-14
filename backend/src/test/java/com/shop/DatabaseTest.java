@@ -18,10 +18,10 @@ class DatabaseTest {
       "identity", "customer", "catalogue", "inventory", "cart", "orders", "payments", "delivery", "notification",
       "settings");
 
-  @Autowired JdbcClient jdbc;
+  @Autowired JdbcClient jdbcClient;
 
   private List<String> tables(String... schemas) {
-    return jdbc.sql("""
+    return jdbcClient.sql("""
             select table_schema || '.' || table_name from information_schema.tables
             where table_type = 'BASE TABLE' and table_schema = any(:schemas) order by 1""")
         .param("schemas", schemas)
@@ -55,30 +55,30 @@ class DatabaseTest {
 
   @Test
   void createsEveryEnumInItsModuleSchema() {
-    List<String> enums = jdbc.sql("""
+    List<String> enums = jdbcClient.sql("""
             select n.nspname || '.' || t.typname from pg_type t join pg_namespace n on n.oid = t.typnamespace
             where t.typtype = 'e' order by 1""").query(String.class).list();
     assertThat(enums).hasSize(30).contains("customer.indian_state", "orders.order_status", "payments.payment_status");
-    Integer states = jdbc.sql("select count(*) from unnest(enum_range(null::customer.indian_state))")
+    Integer states = jdbcClient.sql("select count(*) from unnest(enum_range(null::customer.indian_state))")
         .query(Integer.class).single();
     assertThat(states).isEqualTo(36);
   }
 
   @Test
   void insertsTheDefaultSettings() {
-    assertThat(jdbc.sql("select count(*) from settings.setting").query(Integer.class).single()).isEqualTo(17);
-    assertThat(jdbc.sql("select value from settings.setting where key = 'notification.shop-name'")
+    assertThat(jdbcClient.sql("select count(*) from settings.setting").query(Integer.class).single()).isEqualTo(17);
+    assertThat(jdbcClient.sql("select value from settings.setting where key = 'notification.shop-name'")
         .query(String.class).single()).isEqualTo("HappyBag");
   }
 
   @Test
   void appUserCanReadAndChangeRows() {
     UUID id = UUID.randomUUID();
-    jdbc.sql("insert into settings.setting_change (id, key, new_value) values (:id, 'test.key', 'x')")
+    jdbcClient.sql("insert into settings.setting_change (id, key, new_value) values (:id, 'test.key', 'x')")
         .param("id", id).update();
-    assertThat(jdbc.sql("update settings.setting_change set new_value = 'y' where id = :id").param("id", id).update())
+    assertThat(jdbcClient.sql("update settings.setting_change set new_value = 'y' where id = :id").param("id", id).update())
         .isEqualTo(1);
-    assertThat(jdbc.sql("delete from settings.setting_change where id = :id").param("id", id).update()).isEqualTo(1);
+    assertThat(jdbcClient.sql("delete from settings.setting_change where id = :id").param("id", id).update()).isEqualTo(1);
   }
 
   @Test
@@ -92,14 +92,14 @@ class DatabaseTest {
         "create schema not_allowed",
         "create index not_allowed on settings.setting (value)",
         "delete from public.flyway_schema_history")) {
-      assertThatThrownBy(() -> jdbc.sql(ddl).update()).as(ddl).isInstanceOf(DataAccessException.class)
+      assertThatThrownBy(() -> jdbcClient.sql(ddl).update()).as(ddl).isInstanceOf(DataAccessException.class)
           .rootCause().message().containsAnyOf("permission denied", "must be owner");
     }
   }
 
   @Test
   void priceCannotBeAboveMrp() {
-    assertThatThrownBy(() -> jdbc.sql("""
+    assertThatThrownBy(() -> jdbcClient.sql("""
             insert into catalogue.product (id, name, slug, description, keywords, search_text, mrp_paise,
               discount_percent, price_paise, status, updated_by)
             values (gen_random_uuid(), 'x', 'x', '', '', '', 10000, 0, 20000, 'DRAFT', gen_random_uuid())""").update())
@@ -109,7 +109,7 @@ class DatabaseTest {
   @Test
   void codPaymentCannotBePaidStatus() {
     // The payment check allows only the statuses of each method.
-    String check = jdbc.sql("""
+    String check = jdbcClient.sql("""
             select pg_get_constraintdef(c.oid) from pg_constraint c
             where c.conrelid = 'payments.payment'::regclass and pg_get_constraintdef(c.oid) like '%COLLECTED%'""")
         .query(String.class).single();

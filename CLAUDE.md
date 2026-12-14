@@ -39,4 +39,7 @@ One Maven project (`pom.xml` at the root, Maven wrapper `mvnw`) with two modules
   A script that has run on any database is never edited. A change must also work with the previous application version.
 - **Changes need the CSRF header** `X-XSRF-TOKEN` (copied from the `XSRF-TOKEN` cookie); the frontend API client adds it.
 - **Tests:** never weaken a test to make it pass; report failing or skipped tests honestly.
+- **Names:** an injected dependency is named after its type (`MyAccountService myAccountService`,
+  `AddressRepository addressRepository`, `CustomerApi customerApi`), never `service`, `repo` or a short plural, so
+  a class can take a second dependency of the same kind without renaming.
 - **Comments** explain why the code does something non-obvious; no references to plans, tickets or documents.

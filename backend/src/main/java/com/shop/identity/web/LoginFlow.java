@@ -17,22 +17,22 @@ class LoginFlow {
 
   enum Failure { CANCELLED, BLOCKED, FAILED }
 
-  private final LoginService logins;
+  private final LoginService loginService;
   private final Sessions sessions;
-  private final ShopProperties shop;
+  private final ShopProperties shopProperties;
 
-  LoginFlow(LoginService logins, Sessions sessions, ShopProperties shop) {
-    this.logins = logins;
+  LoginFlow(LoginService loginService, Sessions sessions, ShopProperties shopProperties) {
+    this.loginService = loginService;
     this.sessions = sessions;
-    this.shop = shop;
+    this.shopProperties = shopProperties;
   }
 
   void complete(HttpServletRequest request, HttpServletResponse response, LoginService.GoogleIdentity identity)
       throws IOException {
-    LoginService.Result result = logins.login(identity);
+    LoginService.Result result = loginService.login(identity);
     if (result instanceof LoginService.LoggedIn in) {
       String returnTo = sessions.start(request, in.userId(), in.role());
-      response.sendRedirect(shop.siteUrl(returnTo));
+      response.sendRedirect(shopProperties.siteUrl(returnTo));
     } else {
       sessions.end(request);
       fail(response, Failure.BLOCKED);
@@ -40,6 +40,6 @@ class LoginFlow {
   }
 
   void fail(HttpServletResponse response, Failure failure) throws IOException {
-    response.sendRedirect(shop.siteUrl("/login?error=" + failure.name().toLowerCase()));
+    response.sendRedirect(shopProperties.siteUrl("/login?error=" + failure.name().toLowerCase()));
   }
 }

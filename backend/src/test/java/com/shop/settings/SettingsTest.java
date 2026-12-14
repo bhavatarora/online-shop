@@ -22,25 +22,25 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 @ShopTest
 class SettingsTest {
 
-  @Autowired SettingsApi settings;
-  @Autowired List<SettingDefinitions> modules;
-  @Autowired JdbcClient jdbc;
+  @Autowired SettingsApi settingsApi;
+  @Autowired List<SettingDefinitions> settingDefinitions;
+  @Autowired JdbcClient jdbcClient;
 
   final UUID admin = UUID.randomUUID();
 
   @AfterEach
   void restoreDefaults() {
-    Map<String, String> defaults = modules.stream().flatMap(m -> m.definitions().stream())
+    Map<String, String> defaults = settingDefinitions.stream().flatMap(m -> m.definitions().stream())
         .collect(Collectors.toMap(SettingDefinition::key, SettingDefinition::defaultValue));
-    settings.update(defaults, null);
-    jdbc.sql("delete from settings.setting_change").update();
+    settingsApi.update(defaults, null);
+    jdbcClient.sql("delete from settings.setting_change").update();
   }
 
   @Test
   void flywayDefaultsMatchTheDefinitionsInCode() {
-    Map<String, String> inCode = modules.stream().flatMap(m -> m.definitions().stream())
+    Map<String, String> inCode = settingDefinitions.stream().flatMap(m -> m.definitions().stream())
         .collect(Collectors.toMap(SettingDefinition::key, SettingDefinition::defaultValue));
-    Map<String, String> inDatabase = jdbc.sql("select key, value from settings.setting")
+    Map<String, String> inDatabase = jdbcClient.sql("select key, value from settings.setting")
         .query((rs, i) -> Map.entry(rs.getString(1), rs.getString(2))).list().stream()
         .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
     assertThat(inDatabase).isEqualTo(inCode).hasSize(17);
@@ -48,17 +48,17 @@ class SettingsTest {
 
   @Test
   void readsTypedValues() {
-    assertThat(settings.bool("orders.returns-accepted")).isTrue();
-    assertThat(settings.number("delivery.charge-paise")).isEqualTo(2000);
-    assertThat(settings.text("notification.shop-name")).isEqualTo("HappyBag");
-    assertThat(settings.list("orders.return-reasons")).containsExactly("DEFECTIVE", "DAMAGED", "WRONG_ITEM");
-    assertThatThrownBy(() -> settings.number("orders.returns-accepted")).isInstanceOf(IllegalArgumentException.class);
-    assertThatThrownBy(() -> settings.text("no.such.key")).isInstanceOf(IllegalArgumentException.class);
+    assertThat(settingsApi.bool("orders.returns-accepted")).isTrue();
+    assertThat(settingsApi.number("delivery.charge-paise")).isEqualTo(2000);
+    assertThat(settingsApi.text("notification.shop-name")).isEqualTo("HappyBag");
+    assertThat(settingsApi.list("orders.return-reasons")).containsExactly("DEFECTIVE", "DAMAGED", "WRONG_ITEM");
+    assertThatThrownBy(() -> settingsApi.number("orders.returns-accepted")).isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> settingsApi.text("no.such.key")).isInstanceOf(IllegalArgumentException.class);
   }
 
   @Test
   void listsEverySettingWithItsLimits() {
-    List<SettingsApi.Setting> all = settings.all();
+    List<SettingsApi.Setting> all = settingsApi.all();
     assertThat(all).hasSize(17);
     assertThat(all).filteredOn(s -> s.key().equals("orders.return-days")).singleElement()
         .satisfies(s -> {
@@ -74,11 +74,11 @@ class SettingsTest {
     changes.put("delivery.charge-paise", "4900");
     changes.put("orders.return-reasons", "WRONG_ITEM, DEFECTIVE");
     changes.put("notification.shop-name", "HappyBag"); // unchanged: no history row
-    settings.update(changes, admin);
+    settingsApi.update(changes, admin);
 
-    assertThat(settings.number("delivery.charge-paise")).isEqualTo(4900);
-    assertThat(settings.list("orders.return-reasons")).containsExactly("DEFECTIVE", "WRONG_ITEM");
-    var history = settings.changes(PageQuery.of(1, PageQuery.ADMIN_SIZE));
+    assertThat(settingsApi.number("delivery.charge-paise")).isEqualTo(4900);
+    assertThat(settingsApi.list("orders.return-reasons")).containsExactly("DEFECTIVE", "WRONG_ITEM");
+    var history = settingsApi.changes(PageQuery.of(1, PageQuery.ADMIN_SIZE));
     assertThat(history.totalItems()).isEqualTo(2);
     assertThat(history.items()).extracting(SettingsApi.Change::key)
         .containsExactlyInAnyOrder("delivery.charge-paise", "orders.return-reasons");
@@ -100,41 +100,41 @@ class SettingsTest {
         "orders.returns-accepted", "yes",
         "no.such.key", "1",
         "payments.cod-max-paise", "1000");
-    assertThatThrownBy(() -> settings.update(changes, admin))
+    assertThatThrownBy(() -> settingsApi.update(changes, admin))
         .isInstanceOfSatisfying(ApiException.class, e -> {
           assertThat(e.code()).isEqualTo(ErrorCode.VALIDATION_FAILED);
           assertThat(e.fieldErrors()).extracting(ApiError.FieldError::field).containsExactlyInAnyOrder(
               "delivery.charge-paise", "orders.return-days", "orders.return-reasons", "notification.shop-name",
               "orders.returns-accepted", "no.such.key");
         });
-    assertThat(settings.number("payments.cod-max-paise")).isEqualTo(500000);
-    assertThat(settings.changes(PageQuery.of(1, 50)).totalItems()).isZero();
+    assertThat(settingsApi.number("payments.cod-max-paise")).isEqualTo(500000);
+    assertThat(settingsApi.changes(PageQuery.of(1, 50)).totalItems()).isZero();
   }
 
   @Test
   void textKeepsItsLimit() {
-    assertThatThrownBy(() -> settings.update(Map.of("orders.return-policy-text", "x".repeat(5001)), admin))
+    assertThatThrownBy(() -> settingsApi.update(Map.of("orders.return-policy-text", "x".repeat(5001)), admin))
         .isInstanceOf(ApiException.class);
-    settings.update(Map.of("orders.return-policy-text", "  " + "x".repeat(5000) + "  "), admin);
-    assertThat(settings.text("orders.return-policy-text")).hasSize(5000);
+    settingsApi.update(Map.of("orders.return-policy-text", "  " + "x".repeat(5000) + "  "), admin);
+    assertThat(settingsApi.text("orders.return-policy-text")).hasSize(5000);
   }
 
   @Test
   void recordsPinCodeChangesInTheSameHistory() {
-    settings.recordChange("delivery.pin.560038", null, "active", admin);
-    assertThat(settings.changes(PageQuery.of(1, 20)).items()).singleElement()
+    settingsApi.recordChange("delivery.pin.560038", null, "active", admin);
+    assertThat(settingsApi.changes(PageQuery.of(1, 20)).items()).singleElement()
         .satisfies(c -> assertThat(c.key()).isEqualTo("delivery.pin.560038"));
   }
 
   @Test
   void historyIsNewestFirstInPages() {
     for (int i = 1; i <= 3; i++) {
-      settings.update(Map.of("delivery.charge-paise", String.valueOf(1000 + i)), admin);
+      settingsApi.update(Map.of("delivery.charge-paise", String.valueOf(1000 + i)), admin);
     }
-    var first = settings.changes(new PageQuery(1, 2));
+    var first = settingsApi.changes(new PageQuery(1, 2));
     assertThat(first.totalPages()).isEqualTo(2);
     assertThat(first.items()).extracting(SettingsApi.Change::newValue).containsExactly("1003", "1002");
-    assertThat(settings.changes(new PageQuery(2, 2)).items()).extracting(SettingsApi.Change::newValue)
+    assertThat(settingsApi.changes(new PageQuery(2, 2)).items()).extracting(SettingsApi.Change::newValue)
         .containsExactly("1001");
   }
 }

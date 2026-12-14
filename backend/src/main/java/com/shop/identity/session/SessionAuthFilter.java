@@ -27,13 +27,13 @@ import org.springframework.web.filter.OncePerRequestFilter;
  */
 public class SessionAuthFilter extends OncePerRequestFilter {
 
-  private final AppUserRepository users;
-  private final ShopProperties shop;
+  private final AppUserRepository appUserRepository;
+  private final ShopProperties shopProperties;
   private final Clock clock;
 
-  public SessionAuthFilter(AppUserRepository users, ShopProperties shop, Clock clock) {
-    this.users = users;
-    this.shop = shop;
+  public SessionAuthFilter(AppUserRepository appUserRepository, ShopProperties shopProperties, Clock clock) {
+    this.appUserRepository = appUserRepository;
+    this.shopProperties = shopProperties;
     this.clock = clock;
   }
 
@@ -56,16 +56,16 @@ public class SessionAuthFilter extends OncePerRequestFilter {
   }
 
   private LoggedInUser check(HttpSession session, UUID userId) {
-    var state = users.state(userId).orElse(null);
+    var state = appUserRepository.state(userId).orElse(null);
     Instant loginAt = Sessions.loginAt(session);
     if (state == null || loginAt == null || !UserStatus.ACTIVE.name().equals(state.getStatus())) {
       return null;
     }
     boolean admin = UserRole.ADMIN.name().equals(state.getRole());
-    if (clock.instant().isAfter(loginAt.plus(shop.session().max(admin)))) {
+    if (clock.instant().isAfter(loginAt.plus(shopProperties.session().max(admin)))) {
       return null;
     }
-    int idle = Sessions.seconds(shop.session().idle(admin));
+    int idle = Sessions.seconds(shopProperties.session().idle(admin));
     if (session.getMaxInactiveInterval() != idle) {
       session.setMaxInactiveInterval(idle); // the role changed since login
     }

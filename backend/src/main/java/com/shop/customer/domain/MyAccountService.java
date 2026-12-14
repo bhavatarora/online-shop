@@ -32,19 +32,19 @@ public class MyAccountService {
       String recipientName, String phone, String line1, String line2, String landmark, String city, IndianState state,
       String pinCode, Boolean isDefault) {}
 
-  private final AccountRepository accounts;
-  private final AddressRepository addresses;
+  private final AccountRepository accountRepository;
+  private final AddressRepository addressRepository;
   private final Clock clock;
 
-  MyAccountService(AccountRepository accounts, AddressRepository addresses, Clock clock) {
-    this.accounts = accounts;
-    this.addresses = addresses;
+  MyAccountService(AccountRepository accountRepository, AddressRepository addressRepository, Clock clock) {
+    this.accountRepository = accountRepository;
+    this.addressRepository = addressRepository;
     this.clock = clock;
   }
 
   @Transactional(readOnly = true)
   public Profile profile(UUID me) {
-    AccountEntity a = accounts.findById(me).orElseThrow(ApiException::notFound);
+    AccountEntity a = accountRepository.findById(me).orElseThrow(ApiException::notFound);
     return new Profile(a.name(), a.contactEmail(), a.phone());
   }
 
@@ -68,22 +68,22 @@ public class MyAccountService {
     if (!errors.isEmpty()) {
       throw ApiException.validation(errors);
     }
-    AccountEntity a = accounts.findById(me).orElseThrow(ApiException::notFound);
+    AccountEntity a = accountRepository.findById(me).orElseThrow(ApiException::notFound);
     a.changeProfile(cleanName, cleanPhone, clock.instant());
     return new Profile(a.name(), a.contactEmail(), a.phone());
   }
 
   @Transactional(readOnly = true)
   public List<AddressEntity> addresses(UUID me) {
-    return addresses.listOf(me);
+    return addressRepository.listOf(me);
   }
 
   /** At most 10 addresses; the first becomes the default. */
   @Transactional
   public AddressEntity add(UUID me, AddressInput input) {
     Instant now = clock.instant();
-    accounts.lock(me).orElseThrow(ApiException::notFound);
-    long count = addresses.countByAccountId(me);
+    accountRepository.lock(me).orElseThrow(ApiException::notFound);
+    long count = addressRepository.countByAccountId(me);
     if (count >= MAX_ADDRESSES) {
       throw ApiException.validation(List.of(new FieldError("address", "You can keep at most 10 addresses")));
     }
@@ -91,39 +91,39 @@ public class MyAccountService {
     fill(address, input, now);
     boolean makeDefault = count == 0 || Boolean.TRUE.equals(input.isDefault());
     if (makeDefault) {
-      addresses.clearDefault(me);
+      addressRepository.clearDefault(me);
     }
     address.markDefault(makeDefault, now);
-    return addresses.saveAndFlush(address);
+    return addressRepository.saveAndFlush(address);
   }
 
   /** Changes an address; isDefault = true makes it the default. The default cannot be switched off directly. */
   @Transactional
   public AddressEntity change(UUID me, UUID id, AddressInput input) {
     Instant now = clock.instant();
-    accounts.lock(me).orElseThrow(ApiException::notFound);
-    AddressEntity address = addresses.findOwn(id, me).orElseThrow(ApiException::notFound);
+    accountRepository.lock(me).orElseThrow(ApiException::notFound);
+    AddressEntity address = addressRepository.findOwn(id, me).orElseThrow(ApiException::notFound);
     fill(address, input, now);
     if (Boolean.TRUE.equals(input.isDefault()) && !address.isDefault()) {
-      addresses.saveAndFlush(address);
-      addresses.clearDefault(me);
-      address = addresses.findOwn(id, me).orElseThrow();
+      addressRepository.saveAndFlush(address);
+      addressRepository.clearDefault(me);
+      address = addressRepository.findOwn(id, me).orElseThrow();
       address.markDefault(true, now);
     }
-    return addresses.saveAndFlush(address);
+    return addressRepository.saveAndFlush(address);
   }
 
   /** Deleting the default makes the newest remaining address the default. */
   @Transactional
   public void delete(UUID me, UUID id) {
     Instant now = clock.instant();
-    accounts.lock(me).orElseThrow(ApiException::notFound);
-    AddressEntity address = addresses.findOwn(id, me).orElseThrow(ApiException::notFound);
+    accountRepository.lock(me).orElseThrow(ApiException::notFound);
+    AddressEntity address = addressRepository.findOwn(id, me).orElseThrow(ApiException::notFound);
     boolean wasDefault = address.isDefault();
-    addresses.delete(address);
-    addresses.flush();
+    addressRepository.delete(address);
+    addressRepository.flush();
     if (wasDefault) {
-      addresses.listOf(me).stream().findFirst().ifPresent(newest -> newest.markDefault(true, now));
+      addressRepository.listOf(me).stream().findFirst().ifPresent(newest -> newest.markDefault(true, now));
     }
   }
 

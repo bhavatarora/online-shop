@@ -31,26 +31,26 @@ class SessionConfig {
   /** Set at login: how long the browser keeps the cookie, in seconds (the role's maximum life). */
   static final String COOKIE_MAX_AGE = SessionConfig.class.getName() + ".cookieMaxAge";
 
-  private final ShopSessionRepository repository;
+  private final ShopSessionRepository shopSessionRepository;
 
-  SessionConfig(JdbcTemplate jdbc, TransactionTemplate tx, ShopProperties shop) {
-    JdbcIndexedSessionRepository store = new JdbcIndexedSessionRepository(jdbc, tx);
-    store.setDefaultMaxInactiveInterval(shop.session().customerIdle());
+  SessionConfig(JdbcTemplate jdbcTemplate, TransactionTemplate transactionTemplate, ShopProperties shopProperties) {
+    JdbcIndexedSessionRepository store = new JdbcIndexedSessionRepository(jdbcTemplate, transactionTemplate);
+    store.setDefaultMaxInactiveInterval(shopProperties.session().customerIdle());
     store.setFlushMode(FlushMode.ON_SAVE);
     store.setSaveMode(SaveMode.ON_SET_ATTRIBUTE);
-    this.repository = new ShopSessionRepository(store, shop.session().activitySaveInterval());
+    this.shopSessionRepository = new ShopSessionRepository(store, shopProperties.session().activitySaveInterval());
   }
 
   @Bean
   ShopSessionRepository shopSessionRepository() {
-    return repository;
+    return shopSessionRepository;
   }
 
   @Bean
-  FilterRegistrationBean<Filter> shopSessionFilter(ShopProperties shop) {
-    SessionRepositoryFilter<ShopSessionRepository.ShopSession> sessions = new SessionRepositoryFilter<>(repository);
+  FilterRegistrationBean<Filter> shopSessionFilter(ShopProperties shopProperties) {
+    SessionRepositoryFilter<ShopSessionRepository.ShopSession> sessions = new SessionRepositoryFilter<>(shopSessionRepository);
     CookieHttpSessionIdResolver resolver = new CookieHttpSessionIdResolver();
-    resolver.setCookieSerializer(cookieSerializer(shop));
+    resolver.setCookieSerializer(cookieSerializer(shopProperties));
     sessions.setHttpSessionIdResolver(resolver);
 
     Filter filter = (request, response, chain) -> {
@@ -68,7 +68,7 @@ class SessionConfig {
     return registration;
   }
 
-  static CookieSerializer cookieSerializer(ShopProperties shop) {
+  static CookieSerializer cookieSerializer(ShopProperties shopProperties) {
     DefaultCookieSerializer serializer = new DefaultCookieSerializer() {
       @Override
       public void writeCookieValue(CookieValue cookieValue) {
@@ -83,13 +83,13 @@ class SessionConfig {
     serializer.setCookiePath("/");
     serializer.setUseHttpOnlyCookie(true);
     serializer.setSameSite("Lax");
-    serializer.setUseSecureCookie(shop.secureCookies());
+    serializer.setUseSecureCookie(shopProperties.secureCookies());
     return serializer;
   }
 
   /** Removes expired sessions. Safe when two copies run it together. */
   @Scheduled(fixedDelay = 10, initialDelay = 1, timeUnit = TimeUnit.MINUTES)
   void removeExpiredSessions() {
-    repository.cleanUpExpiredSessions();
+    shopSessionRepository.cleanUpExpiredSessions();
   }
 }

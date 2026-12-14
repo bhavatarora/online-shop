@@ -12,17 +12,17 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 @ShopTest
 class ShopApplicationTest {
 
-  @Autowired HealthEndpoint health;
-  @Autowired JdbcClient jdbc;
+  @Autowired HealthEndpoint healthEndpoint;
+  @Autowired JdbcClient jdbcClient;
 
   @Test
   void startsAndReportsHealthy() {
-    assertThat(health.health().getStatus()).isEqualTo(Status.UP);
+    assertThat(healthEndpoint.health().getStatus()).isEqualTo(Status.UP);
   }
 
   @Test
   void usesTheTestDatabaseAsTheAppUser() {
-    assertThat(jdbc.sql("select current_database()").query(String.class).single()).isEqualTo("shop_test");
-    assertThat(jdbc.sql("select current_user").query(String.class).single()).isEqualTo("shop_app");
+    assertThat(jdbcClient.sql("select current_database()").query(String.class).single()).isEqualTo("shop_test");
+    assertThat(jdbcClient.sql("select current_user").query(String.class).single()).isEqualTo("shop_app");
   }
 }

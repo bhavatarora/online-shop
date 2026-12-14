@@ -28,12 +28,12 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Admin: customers")
 class AdminCustomersController {
 
-  private final JdbcClient jdbc;
-  private final UserAdminApi users;
+  private final JdbcClient jdbcClient;
+  private final UserAdminApi userAdminApi;
 
-  AdminCustomersController(JdbcClient jdbc, UserAdminApi users) {
-    this.jdbc = jdbc;
-    this.users = users;
+  AdminCustomersController(JdbcClient jdbcClient, UserAdminApi userAdminApi) {
+    this.jdbcClient = jdbcClient;
+    this.userAdminApi = userAdminApi;
   }
 
   enum Source { WEBSITE, ADMIN }
@@ -102,9 +102,9 @@ class AdminCustomersController {
     params.put("like", likeOf(search));
     params.put("digits", digits.length() >= 3 ? digits : "");
     params.put("phoneLike", likeOf(digits));
-    long total = jdbc.sql("select count(*) from customer.account a " + SEARCH).params(params)
+    long total = jdbcClient.sql("select count(*) from customer.account a " + SEARCH).params(params)
         .query(Long.class).single();
-    List<CustomerRow> rows = jdbc.sql(SELECT + SEARCH + " order by a.id desc limit :limit offset :offset")
+    List<CustomerRow> rows = jdbcClient.sql(SELECT + SEARCH + " order by a.id desc limit :limit offset :offset")
         .params(params).param("limit", query.size()).param("offset", query.offset())
         .query((rs, i) -> new CustomerRow(
             rs.getObject("id", UUID.class), rs.getString("name"), rs.getString("phone"), rs.getString("contact_email"),
@@ -117,13 +117,13 @@ class AdminCustomersController {
   @Operation(summary = "One customer with the history of blocks, unblocks and role changes")
   @Transactional(readOnly = true)
   public CustomerDetail customer(@PathVariable UUID accountId) {
-    var detail = jdbc.sql(SELECT + " where a.id = :id").param("id", accountId)
+    var detail = jdbcClient.sql(SELECT + " where a.id = :id").param("id", accountId)
         .query((rs, i) -> new CustomerDetail(
             rs.getObject("id", UUID.class), rs.getString("name"), rs.getString("phone"), rs.getString("contact_email"),
             Source.valueOf(rs.getString("source")), status(rs.getString("user_status")), rs.getLong("order_count"),
             rs.getTimestamp("created_at").toInstant(), List.of()))
         .optional().orElseThrow(ApiException::notFound);
-    List<HistoryEntry> history = jdbc.sql("""
+    List<HistoryEntry> history = jdbcClient.sql("""
             select h.created_at, cast(h.action as text) as action, h.reason,
                    coalesce(actor.name, actor.contact_email, 'System') as actor_name
             from identity.user_history h
@@ -143,14 +143,14 @@ class AdminCustomersController {
   @PostMapping("/{accountId}/block")
   @Operation(summary = "Block a customer with a reason; they are logged out everywhere at once")
   public CustomerDetail block(@PathVariable UUID accountId, @RequestBody ReasonForm form) {
-    users.block(accountId, form.reason(), CurrentUser.require().userId());
+    userAdminApi.block(accountId, form.reason(), CurrentUser.require().userId());
     return customer(accountId);
   }
 
   @PostMapping("/{accountId}/unblock")
   @Operation(summary = "Unblock a customer with a reason")
   public CustomerDetail unblock(@PathVariable UUID accountId, @RequestBody ReasonForm form) {
-    users.unblock(accountId, form.reason(), CurrentUser.require().userId());
+    userAdminApi.unblock(accountId, form.reason(), CurrentUser.require().userId());
     return customer(accountId);
   }
 

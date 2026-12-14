@@ -49,19 +49,19 @@ class LoginAndSessionTest {
     }
   }
 
-  @Autowired MockMvc mvc;
-  @Autowired JdbcClient jdbc;
-  @Autowired TestClock clock;
-  @Autowired LoginService logins;
+  @Autowired MockMvc mockMvc;
+  @Autowired JdbcClient jdbcClient;
+  @Autowired TestClock testClock;
+  @Autowired LoginService loginService;
 
   @AfterEach
   void cleanUp() {
-    clock.reset();
-    jdbc.sql("update identity.app_user set status = 'ACTIVE'").update();
+    testClock.reset();
+    jdbcClient.sql("update identity.app_user set status = 'ACTIVE'").update();
   }
 
   private Browser browser() {
-    return new Browser(mvc);
+    return new Browser(mockMvc);
   }
 
   private static String json(MvcResult result, String path) throws Exception {
@@ -70,7 +70,7 @@ class LoginAndSessionTest {
   }
 
   private int count(String sql) {
-    return jdbc.sql(sql).query(Integer.class).single();
+    return jdbcClient.sql(sql).query(Integer.class).single();
   }
 
   @Test
@@ -125,12 +125,12 @@ class LoginAndSessionTest {
     assertThat(json(unverified.get("/api/v1/me"), "$.role")).isEqualTo("CUSTOMER");
 
     // The same Google person loses the admin role if Google no longer says the email is verified.
-    var subject = jdbc.sql("select provider_subject from identity.login_method where email = 'admin@example.com'")
+    var subject = jdbcClient.sql("select provider_subject from identity.login_method where email = 'admin@example.com'")
         .query(String.class).single();
-    var result = logins.login(new LoginService.GoogleIdentity(subject, "admin@example.com", false, "Admin"));
+    var result = loginService.login(new LoginService.GoogleIdentity(subject, "admin@example.com", false, "Admin"));
     assertThat(result).isInstanceOfSatisfying(LoginService.LoggedIn.class, in -> assertThat(in.role()).isEqualTo(UserRole.CUSTOMER));
     assertThat(count("select count(*) from identity.user_history where action = 'ROLE_CHANGED'")).isEqualTo(1);
-    logins.login(new LoginService.GoogleIdentity(subject, "admin@example.com", true, "Admin"));
+    loginService.login(new LoginService.GoogleIdentity(subject, "admin@example.com", true, "Admin"));
   }
 
   @Test
@@ -140,7 +140,7 @@ class LoginAndSessionTest {
     assertThat(json(priya.get("/api/v1/me"), "$.loggedIn")).isEqualTo("true");
     String sessionId = priya.sessionId();
 
-    jdbc.sql("update identity.app_user set status = 'BLOCKED' where id = (select user_id from identity.login_method"
+    jdbcClient.sql("update identity.app_user set status = 'BLOCKED' where id = (select user_id from identity.login_method"
         + " where email = 'priya@example.com')").update();
     assertThat(json(priya.get("/api/v1/me"), "$.loggedIn")).isEqualTo("false");
     assertThat(count("select count(*) from spring_session where session_id = '" + sessionId + "'")).isZero();
@@ -262,7 +262,7 @@ class LoginAndSessionTest {
     b.login("ravi");
     // Pretend the last activity was 3 minutes ago; the test idle limit is 2 minutes.
     long past = System.currentTimeMillis() - Duration.ofMinutes(3).toMillis();
-    jdbc.sql("update spring_session set last_access_time = :t, expiry_time = :t + max_inactive_interval * 1000"
+    jdbcClient.sql("update spring_session set last_access_time = :t, expiry_time = :t + max_inactive_interval * 1000"
         + " where session_id = :id").param("t", past).param("id", b.sessionId()).update();
     assertThat(json(b.get("/api/v1/me"), "$.loggedIn")).isEqualTo("false");
   }
@@ -271,9 +271,9 @@ class LoginAndSessionTest {
   void maximumLifeEndsTheSessionEvenWhenActive() throws Exception {
     Browser b = browser();
     b.login("ravi");
-    clock.advance(Duration.ofMinutes(9));
+    testClock.advance(Duration.ofMinutes(9));
     assertThat(json(b.get("/api/v1/me"), "$.loggedIn")).isEqualTo("true");
-    clock.advance(Duration.ofMinutes(2)); // 11 minutes after login; the test maximum is 10
+    testClock.advance(Duration.ofMinutes(2)); // 11 minutes after login; the test maximum is 10
     assertThat(json(b.get("/api/v1/me"), "$.loggedIn")).isEqualTo("false");
   }
 
@@ -283,7 +283,7 @@ class LoginAndSessionTest {
     b.login("ravi");
     String id = b.sessionId();
     long twentySecondsAgo = System.currentTimeMillis() - 20_000;
-    jdbc.sql("update spring_session set last_access_time = :t where session_id = :id")
+    jdbcClient.sql("update spring_session set last_access_time = :t where session_id = :id")
         .param("t", twentySecondsAgo).param("id", id).update();
 
     b.get("/api/v1/notifications"); // does not count as activity
@@ -298,7 +298,7 @@ class LoginAndSessionTest {
   }
 
   private long lastAccess(String sessionId) {
-    return jdbc.sql("select last_access_time from spring_session where session_id = :id")
+    return jdbcClient.sql("select last_access_time from spring_session where session_id = :id")
         .param("id", sessionId).query(Long.class).single();
   }
 
@@ -307,7 +307,7 @@ class LoginAndSessionTest {
     Browser b = browser();
     b.login("ravi");
     assertThat(b.post("/api/v1/test/recent-only").getResponse().getStatus()).isEqualTo(200);
-    clock.advance(Duration.ofMinutes(6)); // the test limit is 5 minutes
+    testClock.advance(Duration.ofMinutes(6)); // the test limit is 5 minutes
     MvcResult old = b.post("/api/v1/test/recent-only");
     assertThat(old.getResponse().getStatus()).isEqualTo(403);
     assertThat(json(old, "$.code")).isEqualTo("RECENT_LOGIN_REQUIRED");

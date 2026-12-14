@@ -30,13 +30,13 @@ import org.springframework.transaction.annotation.Transactional;
 class SettingsService implements SettingsApi {
 
   private final Map<String, SettingDefinition> definitions;
-  private final SettingRepository settings;
-  private final SettingChangeRepository changes;
+  private final SettingRepository settingRepository;
+  private final SettingChangeRepository settingChangeRepository;
   private final Clock clock;
 
-  SettingsService(List<SettingDefinitions> modules, SettingRepository settings, SettingChangeRepository changes) {
+  SettingsService(List<SettingDefinitions> settingDefinitions, SettingRepository settingRepository, SettingChangeRepository settingChangeRepository) {
     this.definitions = new TreeMap<>();
-    for (SettingDefinitions module : modules) {
+    for (SettingDefinitions module : settingDefinitions) {
       for (SettingDefinition d : module.definitions()) {
         if (definitions.put(d.key(), d) != null) {
           throw new IllegalStateException("Setting defined twice: " + d.key());
@@ -47,8 +47,8 @@ class SettingsService implements SettingsApi {
         }
       }
     }
-    this.settings = settings;
-    this.changes = changes;
+    this.settingRepository = settingRepository;
+    this.settingChangeRepository = settingChangeRepository;
     this.clock = Clock.systemUTC();
   }
 
@@ -65,7 +65,7 @@ class SettingsService implements SettingsApi {
 
   /** The stored value, or the code default if the row is missing. */
   private String value(SettingDefinition d) {
-    return settings.findById(d.key()).map(SettingEntity::value).orElse(d.defaultValue());
+    return settingRepository.findById(d.key()).map(SettingEntity::value).orElse(d.defaultValue());
   }
 
   @Override
@@ -95,7 +95,7 @@ class SettingsService implements SettingsApi {
   @Override
   @Transactional(readOnly = true)
   public List<Setting> all() {
-    Map<String, String> stored = settings.findAll().stream()
+    Map<String, String> stored = settingRepository.findAll().stream()
         .collect(Collectors.toMap(SettingEntity::key, SettingEntity::value));
     return definitions.values().stream()
         .map(d -> toSetting(d, stored.getOrDefault(d.key(), d.defaultValue())))
@@ -130,7 +130,7 @@ class SettingsService implements SettingsApi {
     }
 
     Instant now = clock.instant();
-    Map<String, SettingEntity> locked = settings.lockAll(clean.keySet()).stream()
+    Map<String, SettingEntity> locked = settingRepository.lockAll(clean.keySet()).stream()
         .collect(Collectors.toMap(SettingEntity::key, Function.identity()));
     clean.forEach((key, newValue) -> {
       SettingEntity row = locked.get(key);
@@ -139,11 +139,11 @@ class SettingsService implements SettingsApi {
         return;
       }
       if (row == null) {
-        settings.save(new SettingEntity(key, newValue, actorId, now));
+        settingRepository.save(new SettingEntity(key, newValue, actorId, now));
       } else {
         row.change(newValue, actorId, now);
       }
-      changes.save(new SettingChangeEntity(Ids.newId(), key, oldValue, newValue, actorId, now));
+      settingChangeRepository.save(new SettingChangeEntity(Ids.newId(), key, oldValue, newValue, actorId, now));
     });
     return all();
   }
@@ -151,15 +151,15 @@ class SettingsService implements SettingsApi {
   @Override
   @Transactional(readOnly = true)
   public Page<Change> changes(PageQuery query) {
-    List<Change> items = changes.page(query.size(), query.offset()).stream()
+    List<Change> items = settingChangeRepository.page(query.size(), query.offset()).stream()
         .map(c -> new Change(c.createdAt(), c.key(), c.oldValue(), c.newValue(), c.actorId()))
         .toList();
-    return Page.of(items, query, changes.count());
+    return Page.of(items, query, settingChangeRepository.count());
   }
 
   @Override
   @Transactional
   public void recordChange(String key, String oldValue, String newValue, UUID actorId) {
-    changes.save(new SettingChangeEntity(Ids.newId(), key, oldValue, newValue, actorId, clock.instant()));
+    settingChangeRepository.save(new SettingChangeEntity(Ids.newId(), key, oldValue, newValue, actorId, clock.instant()));
   }
 }

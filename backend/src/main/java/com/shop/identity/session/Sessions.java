@@ -22,13 +22,13 @@ public class Sessions {
   static final String LOGIN_AT = "shop.loginAt";
   static final String RETURN_TO = "shop.returnTo";
 
-  private final ShopSessionRepository repository;
-  private final ShopProperties shop;
+  private final ShopSessionRepository shopSessionRepository;
+  private final ShopProperties shopProperties;
   private final Clock clock;
 
-  Sessions(ShopSessionRepository repository, ShopProperties shop, Clock clock) {
-    this.repository = repository;
-    this.shop = shop;
+  Sessions(ShopSessionRepository shopSessionRepository, ShopProperties shopProperties, Clock clock) {
+    this.shopSessionRepository = shopSessionRepository;
+    this.shopProperties = shopProperties;
     this.clock = clock;
   }
 
@@ -54,8 +54,8 @@ public class Sessions {
     session.setAttribute(USER_ID, userId.toString());
     session.setAttribute(LOGIN_AT, clock.millis());
     session.setAttribute(FindByIndexNameSessionRepository.PRINCIPAL_NAME_INDEX_NAME, userId.toString());
-    session.setMaxInactiveInterval(seconds(shop.session().idle(admin)));
-    request.setAttribute(SessionConfig.COOKIE_MAX_AGE, seconds(shop.session().max(admin)));
+    session.setMaxInactiveInterval(seconds(shopProperties.session().idle(admin)));
+    request.setAttribute(SessionConfig.COOKIE_MAX_AGE, seconds(shopProperties.session().max(admin)));
     return returnTo;
   }
 
@@ -75,7 +75,7 @@ public class Sessions {
 
   /** Deletes every session of the user, from anywhere (used when an admin blocks someone). */
   public void endAllOf(UUID userId) {
-    repository.findByPrincipalName(userId.toString()).keySet().forEach(repository::deleteById);
+    shopSessionRepository.findByPrincipalName(userId.toString()).keySet().forEach(shopSessionRepository::deleteById);
   }
 
   static int seconds(Duration duration) {

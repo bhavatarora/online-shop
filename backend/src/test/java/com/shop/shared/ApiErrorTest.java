@@ -71,7 +71,7 @@ class ApiErrorTest {
     void form(@Valid @RequestBody Form form) {}
   }
 
-  @Autowired MockMvc mvc;
+  @Autowired MockMvc mockMvc;
 
   private static org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder get(String path) {
     return org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(path).with(user("ravi"));
@@ -80,7 +80,7 @@ class ApiErrorTest {
 
   @Test
   void apiErrorsUseProblemJsonWithCodeAndRequestId() throws Exception {
-    mvc.perform(get("/api/v1/test/conflict"))
+    mockMvc.perform(get("/api/v1/test/conflict"))
         .andExpect(status().isConflict())
         .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
         .andExpect(jsonPath("$.status").value(409))
@@ -94,7 +94,7 @@ class ApiErrorTest {
 
   /** Sends a form as a logged-in customer, with the CSRF header the UI copies from its cookie. */
   private MvcResult postForm(String json) throws Exception {
-    Browser ravi = new Browser(mvc);
+    Browser ravi = new Browser(mockMvc);
     ravi.login("ravi");
     return ravi.perform(ravi.withCsrf(MockMvcRequestBuilders.post("/api/v1/test/form")
         .contentType(MediaType.APPLICATION_JSON).content(json)));
@@ -118,21 +118,21 @@ class ApiErrorTest {
 
   @Test
   void unknownApiPathIsNotFound() throws Exception {
-    mvc.perform(get("/api/v1/does-not-exist"))
+    mockMvc.perform(get("/api/v1/does-not-exist"))
         .andExpect(status().isNotFound())
         .andExpect(jsonPath("$.code").value("NOT_FOUND"));
   }
 
   @Test
   void staleVersionIsVersionConflict() throws Exception {
-    mvc.perform(get("/api/v1/test/version"))
+    mockMvc.perform(get("/api/v1/test/version"))
         .andExpect(status().isConflict())
         .andExpect(jsonPath("$.code").value("VERSION_CONFLICT"));
   }
 
   @Test
   void unexpectedErrorsHideTheirDetails() throws Exception {
-    mvc.perform(get("/api/v1/test/crash"))
+    mockMvc.perform(get("/api/v1/test/crash"))
         .andExpect(status().isInternalServerError())
         .andExpect(jsonPath("$.code").value("SERVER_ERROR"))
         .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("secret"))));
@@ -140,16 +140,16 @@ class ApiErrorTest {
 
   @Test
   void apiAnswersAreNotCached() throws Exception {
-    mvc.perform(get("/api/v1/test/ok"))
+    mockMvc.perform(get("/api/v1/test/ok"))
         .andExpect(status().isOk())
         .andExpect(header().string("Cache-Control", "no-store"));
   }
 
   @Test
   void aSafeRequestIdFromTheIngressIsKept() throws Exception {
-    mvc.perform(get("/api/v1/test/ok").header(RequestId.HEADER, "ingress-1234abcd"))
+    mockMvc.perform(get("/api/v1/test/ok").header(RequestId.HEADER, "ingress-1234abcd"))
         .andExpect(header().string(RequestId.HEADER, "ingress-1234abcd"));
-    mvc.perform(get("/api/v1/test/ok").header(RequestId.HEADER, "bad id <script>"))
+    mockMvc.perform(get("/api/v1/test/ok").header(RequestId.HEADER, "bad id <script>"))
         .andExpect(header().string(RequestId.HEADER, matchesPattern(UUID_PATTERN)));
   }
 }

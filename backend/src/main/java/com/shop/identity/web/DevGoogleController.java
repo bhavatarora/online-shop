@@ -44,10 +44,10 @@ class DevGoogleController {
 
   private static final Pattern EMAIL = Pattern.compile("[^@\\s]+@[^@\\s]+\\.[^@\\s]+");
 
-  private final LoginFlow flow;
+  private final LoginFlow loginFlow;
 
-  DevGoogleController(LoginFlow flow) {
-    this.flow = flow;
+  DevGoogleController(LoginFlow loginFlow) {
+    this.loginFlow = loginFlow;
   }
 
   @GetMapping(produces = MediaType.TEXT_HTML_VALUE)
@@ -64,7 +64,7 @@ class DevGoogleController {
       HttpServletResponse response)
       throws IOException {
     if (choice.equals("cancel")) {
-      flow.fail(response, LoginFlow.Failure.CANCELLED);
+      loginFlow.fail(response, LoginFlow.Failure.CANCELLED);
       return null;
     }
     GoogleIdentity identity;
@@ -82,7 +82,7 @@ class DevGoogleController {
       }
       identity = new GoogleIdentity(subjectFor(account.email()), account.email(), account.verified(), account.name());
     }
-    flow.complete(request, response, identity);
+    loginFlow.complete(request, response, identity);
     return null;
   }
 

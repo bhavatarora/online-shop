@@ -19,14 +19,14 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 class UserAdminService implements UserAdminApi {
 
-  private final JdbcClient jdbc;
-  private final UserHistoryRepository history;
+  private final JdbcClient jdbcClient;
+  private final UserHistoryRepository userHistoryRepository;
   private final Sessions sessions;
   private final Clock clock;
 
-  UserAdminService(JdbcClient jdbc, UserHistoryRepository history, Sessions sessions, Clock clock) {
-    this.jdbc = jdbc;
-    this.history = history;
+  UserAdminService(JdbcClient jdbcClient, UserHistoryRepository userHistoryRepository, Sessions sessions, Clock clock) {
+    this.jdbcClient = jdbcClient;
+    this.userHistoryRepository = userHistoryRepository;
     this.sessions = sessions;
     this.clock = clock;
   }
@@ -51,14 +51,14 @@ class UserAdminService implements UserAdminApi {
     if (cleanReason.isEmpty() || cleanReason.length() > 200) {
       throw ApiException.validation(List.of(new FieldError("reason", "Enter a reason of up to 200 characters")));
     }
-    UUID userId = jdbc.sql("select id from identity.app_user where account_id = :account")
+    UUID userId = jdbcClient.sql("select id from identity.app_user where account_id = :account")
         .param("account", accountId).query(UUID.class).optional()
         .orElseThrow(ApiException::notFound);
     if (userId.equals(adminUserId)) {
       throw new ApiException(ErrorCode.FORBIDDEN, "An admin cannot block or unblock themselves");
     }
     // Status changes are plain SQL that checks the old status; no row changed means someone else got there first.
-    int changed = jdbc.sql("""
+    int changed = jdbcClient.sql("""
             update identity.app_user set status = cast(:to as identity.user_status), updated_at = now()
             where id = :id and status = cast(:from as identity.user_status)""")
         .param("to", to.name()).param("from", from.name()).param("id", userId)
@@ -66,7 +66,7 @@ class UserAdminService implements UserAdminApi {
     if (changed == 0) {
       throw new ApiException(ErrorCode.STATUS_CHANGED);
     }
-    history.save(new UserHistoryEntity(Ids.newId(), userId, action, cleanReason, adminUserId, clock.instant()));
+    userHistoryRepository.save(new UserHistoryEntity(Ids.newId(), userId, action, cleanReason, adminUserId, clock.instant()));
     return userId;
   }
 }

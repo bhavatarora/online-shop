@@ -58,7 +58,7 @@ class IsolationTest {
       "PUT /api/v1/addresses/{id}", "address",
       "DELETE /api/v1/addresses/{id}", "address");
 
-  @Autowired MockMvc mvc;
+  @Autowired MockMvc mockMvc;
   @Autowired org.springframework.jdbc.core.simple.JdbcClient jdbc;
 
   @Autowired
@@ -122,13 +122,13 @@ class IsolationTest {
     List<String> customerEndpoints = new ArrayList<>(CUSTOMER);
     customerEndpoints.addAll(CALLS_WITH_ANOTHER_CUSTOMERS_ID.keySet());
     for (String endpoint : customerEndpoints) {
-      assertThat(call(new Browser(mvc), endpoint).getResponse().getStatus()).as(endpoint).isEqualTo(401);
+      assertThat(call(new Browser(mockMvc), endpoint).getResponse().getStatus()).as(endpoint).isEqualTo(401);
     }
   }
 
   @Test
   void raviGets404WithPriyasIdsAndNothingChanges() throws Exception {
-    Browser priya = new Browser(mvc);
+    Browser priya = new Browser(mockMvc);
     priya.login("priya");
     priya.perform(priya.withCsrf(MockMvcRequestBuilders.post("/api/v1/addresses").contentType("application/json")
         .content("""
@@ -140,7 +140,7 @@ class IsolationTest {
         "address", jdbc.sql("select id::text from customer.address where recipient_name = 'Priya Sharma'")
             .query(String.class).single());
 
-    Browser ravi = new Browser(mvc);
+    Browser ravi = new Browser(mockMvc);
     ravi.login("ravi");
     for (var entry : CALLS_WITH_ANOTHER_CUSTOMERS_ID.entrySet()) {
       String[] parts = entry.getKey().split(" ");
@@ -161,11 +161,11 @@ class IsolationTest {
 
   @Test
   void adminEndpointsAreClosedToVisitorsAndCustomers() throws Exception {
-    Browser ravi = new Browser(mvc);
+    Browser ravi = new Browser(mockMvc);
     ravi.login("ravi");
     List<String> admin = new ArrayList<>(endpoints().stream().filter(IsolationTest::isAdmin).toList());
     for (String endpoint : admin) {
-      assertThat(call(new Browser(mvc), endpoint).getResponse().getStatus()).as("visitor " + endpoint).isEqualTo(401);
+      assertThat(call(new Browser(mockMvc), endpoint).getResponse().getStatus()).as("visitor " + endpoint).isEqualTo(401);
       assertThat(call(ravi, endpoint).getResponse().getStatus()).as("customer " + endpoint).isEqualTo(403);
     }
   }

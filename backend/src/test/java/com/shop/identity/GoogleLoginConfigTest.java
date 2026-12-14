@@ -26,11 +26,11 @@ import org.springframework.test.web.servlet.MvcResult;
     "spring.security.oauth2.client.registration.google.client-secret=test-secret"})
 class GoogleLoginConfigTest {
 
-  @Autowired MockMvc mvc;
+  @Autowired MockMvc mockMvc;
 
   @Test
   void loginGoesToGoogleAndComesBackToTheShop() throws Exception {
-    Browser b = new Browser(mvc);
+    Browser b = new Browser(mockMvc);
     MvcResult start = b.get("/api/v1/auth/google?returnTo=/cart");
     assertThat(start.getResponse().getRedirectedUrl()).isEqualTo("http://localhost:3000/api/v1/auth/oauth2/google");
 
@@ -46,12 +46,12 @@ class GoogleLoginConfigTest {
 
   @Test
   void theTestLoginPageDoesNotExist() throws Exception {
-    assertThat(new Browser(mvc).get("/api/v1/dev/google").getResponse().getStatus()).isEqualTo(404);
+    assertThat(new Browser(mockMvc).get("/api/v1/dev/google").getResponse().getStatus()).isEqualTo(404);
   }
 
   @Test
   void aCancelledGoogleLoginGoesBackToTheLoginPage() throws Exception {
-    Browser b = new Browser(mvc);
+    Browser b = new Browser(mockMvc);
     b.get("/api/v1/auth/google");
     String state = URLDecoder.decode(URI.create(b.get("/api/v1/auth/oauth2/google").getResponse().getRedirectedUrl())
         .getRawQuery(), StandardCharsets.UTF_8).replaceAll(".*state=([^&]+).*", "$1");

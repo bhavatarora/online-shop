@@ -16,15 +16,15 @@ import org.springframework.session.jdbc.JdbcIndexedSessionRepository;
  */
 public class ShopSessionRepository implements FindByIndexNameSessionRepository<ShopSessionRepository.ShopSession> {
 
-  private final JdbcIndexedSessionRepository jdbc;
+  private final JdbcIndexedSessionRepository jdbcIndexedSessionRepository;
   /** The same store, through its public interface (its session class is not public). */
   private final FindByIndexNameSessionRepository<Session> store;
   private final Duration activitySaveInterval;
 
   @SuppressWarnings({"unchecked", "rawtypes"})
-  public ShopSessionRepository(JdbcIndexedSessionRepository jdbc, Duration activitySaveInterval) {
-    this.jdbc = jdbc;
-    this.store = (FindByIndexNameSessionRepository) jdbc;
+  public ShopSessionRepository(JdbcIndexedSessionRepository jdbcIndexedSessionRepository, Duration activitySaveInterval) {
+    this.jdbcIndexedSessionRepository = jdbcIndexedSessionRepository;
+    this.store = (FindByIndexNameSessionRepository) jdbcIndexedSessionRepository;
     this.activitySaveInterval = activitySaveInterval;
   }
 
@@ -56,7 +56,7 @@ public class ShopSessionRepository implements FindByIndexNameSessionRepository<S
   }
 
   public void cleanUpExpiredSessions() {
-    jdbc.cleanUpExpiredSessions();
+    jdbcIndexedSessionRepository.cleanUpExpiredSessions();
   }
 
   /** A session whose last-activity time is written only when it is due. */

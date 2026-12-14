@@ -28,13 +28,13 @@ import org.springframework.web.bind.annotation.RestController;
 class AuthController {
 
   private final Sessions sessions;
-  private final CustomerApi customers;
-  private final ShopProperties shop;
+  private final CustomerApi customerApi;
+  private final ShopProperties shopProperties;
 
-  AuthController(Sessions sessions, CustomerApi customers, ShopProperties shop) {
+  AuthController(Sessions sessions, CustomerApi customerApi, ShopProperties shopProperties) {
     this.sessions = sessions;
-    this.customers = customers;
-    this.shop = shop;
+    this.customerApi = customerApi;
+    this.shopProperties = shopProperties;
   }
 
   enum Role { CUSTOMER, ADMIN }
@@ -51,7 +51,7 @@ class AuthController {
   @Transactional(readOnly = true)
   public Me me() {
     return CurrentUser.get()
-        .flatMap(user -> customers.find(user.accountId())
+        .flatMap(user -> customerApi.find(user.accountId())
             .map(a -> new Me(true, a.name(), a.email(), user.admin() ? Role.ADMIN : Role.CUSTOMER)))
         .orElse(new Me(false, null, null, null));
   }
@@ -69,10 +69,10 @@ class AuthController {
       throw new ApiException(ErrorCode.BAD_REQUEST, "returnTo must be a path on this site");
     }
     sessions.rememberReturnTo(request, path);
-    String next = shop.login().provider() == ShopProperties.LoginProvider.SIMULATOR
+    String next = shopProperties.login().provider() == ShopProperties.LoginProvider.SIMULATOR
         ? "/api/v1/dev/google"
         : "/api/v1/auth/oauth2/google";
-    response.sendRedirect(shop.siteUrl(next));
+    response.sendRedirect(shopProperties.siteUrl(next));
   }
 
   @PostMapping("/auth/logout")

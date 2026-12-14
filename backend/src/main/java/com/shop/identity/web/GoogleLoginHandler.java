@@ -21,22 +21,22 @@ class GoogleLoginHandler implements AuthenticationSuccessHandler, Authentication
 
   private static final Logger log = LoggerFactory.getLogger(GoogleLoginHandler.class);
 
-  private final LoginFlow flow;
+  private final LoginFlow loginFlow;
 
-  GoogleLoginHandler(LoginFlow flow) {
-    this.flow = flow;
+  GoogleLoginHandler(LoginFlow loginFlow) {
+    this.loginFlow = loginFlow;
   }
 
   @Override
   public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response, Authentication auth)
       throws IOException {
     if (!(auth.getPrincipal() instanceof OidcUser google) || google.getEmail() == null) {
-      flow.fail(response, LoginFlow.Failure.FAILED);
+      loginFlow.fail(response, LoginFlow.Failure.FAILED);
       return;
     }
     boolean verified = Boolean.TRUE.equals(google.getEmailVerified());
     String name = google.getFullName() != null ? google.getFullName() : google.getEmail();
-    flow.complete(request, response, new GoogleIdentity(google.getSubject(), google.getEmail(), verified, name));
+    loginFlow.complete(request, response, new GoogleIdentity(google.getSubject(), google.getEmail(), verified, name));
   }
 
   @Override
@@ -47,6 +47,6 @@ class GoogleLoginHandler implements AuthenticationSuccessHandler, Authentication
     if (!cancelled) {
       log.warn("Google login failed: {}", e.getMessage());
     }
-    flow.fail(response, cancelled ? LoginFlow.Failure.CANCELLED : LoginFlow.Failure.FAILED);
+    loginFlow.fail(response, cancelled ? LoginFlow.Failure.CANCELLED : LoginFlow.Failure.FAILED);
   }
 }

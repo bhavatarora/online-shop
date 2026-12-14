@@ -20,19 +20,19 @@ public class Browser {
 
   public static final String SESSION_COOKIE = "SHOP_SESSION";
 
-  private final MockMvc mvc;
+  private final MockMvc mockMvc;
   private final Map<String, String> cookies = new LinkedHashMap<>();
   private final List<String> setCookieHeaders = new java.util.ArrayList<>();
 
-  public Browser(MockMvc mvc) {
-    this.mvc = mvc;
+  public Browser(MockMvc mockMvc) {
+    this.mockMvc = mockMvc;
   }
 
   public MvcResult perform(MockHttpServletRequestBuilder request) throws Exception {
     if (!cookies.isEmpty()) {
       request.cookie(cookies.entrySet().stream().map(e -> new Cookie(e.getKey(), e.getValue())).toArray(Cookie[]::new));
     }
-    MvcResult result = mvc.perform(request).andReturn();
+    MvcResult result = mockMvc.perform(request).andReturn();
     setCookieHeaders.clear();
     for (String header : result.getResponse().getHeaders("Set-Cookie")) {
       setCookieHeaders.add(header);

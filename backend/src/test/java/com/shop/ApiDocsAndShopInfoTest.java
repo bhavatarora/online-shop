@@ -24,11 +24,11 @@ class ApiDocsAndShopInfoTest {
 
   static final Path FRONTEND_COPY = Path.of("..", "frontend", "lib", "api", "openapi.json");
 
-  @Autowired MockMvc mvc;
+  @Autowired MockMvc mockMvc;
 
   @Test
   void shopInfoComesFromTheSettings() throws Exception {
-    mvc.perform(get("/api/v1/shop-info"))
+    mockMvc.perform(get("/api/v1/shop-info"))
         .andExpect(status().isOk())
         .andExpect(header().string("Cache-Control", "no-store"))
         .andExpect(jsonPath("$.name").value("HappyBag"))
@@ -44,7 +44,7 @@ class ApiDocsAndShopInfoTest {
 
   @Test
   void apiDescriptionListsShopInfoWithRequiredFields() throws Exception {
-    String json = mvc.perform(get("/api/v1/openapi"))
+    String json = mockMvc.perform(get("/api/v1/openapi"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.paths['/api/v1/shop-info'].get").exists())
         .andExpect(jsonPath("$.components.schemas.ShopInfo.required.length()").value(7))
@@ -56,6 +56,6 @@ class ApiDocsAndShopInfoTest {
 
   @Test
   void swaggerUiOpens() throws Exception {
-    mvc.perform(get("/api/v1/swagger-ui/index.html")).andExpect(status().isOk());
+    mockMvc.perform(get("/api/v1/swagger-ui/index.html")).andExpect(status().isOk());
   }
 }

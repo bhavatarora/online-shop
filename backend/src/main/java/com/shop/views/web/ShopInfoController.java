@@ -21,12 +21,12 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Public")
 class ShopInfoController {
 
-  private final SettingsApi settings;
-  private final ShopProperties shop;
+  private final SettingsApi settingsApi;
+  private final ShopProperties shopProperties;
 
-  ShopInfoController(SettingsApi settings, ShopProperties shop) {
-    this.settings = settings;
-    this.shop = shop;
+  ShopInfoController(SettingsApi settingsApi, ShopProperties shopProperties) {
+    this.settingsApi = settingsApi;
+    this.shopProperties = shopProperties;
   }
 
   enum PaymentMethod { ONLINE, COD }
@@ -52,23 +52,23 @@ class ShopInfoController {
   public ShopInfo shopInfo() {
     // Online payment needs a payment provider; until a real one exists, production is COD only.
     List<PaymentMethod> methods = new ArrayList<>();
-    if (settings.bool(PaymentSettings.ONLINE_ENABLED) && shop.payments().provider() != ShopProperties.PaymentProvider.NONE) {
+    if (settingsApi.bool(PaymentSettings.ONLINE_ENABLED) && shopProperties.payments().provider() != ShopProperties.PaymentProvider.NONE) {
       methods.add(PaymentMethod.ONLINE);
     }
-    if (settings.bool(PaymentSettings.COD_ENABLED)) {
+    if (settingsApi.bool(PaymentSettings.COD_ENABLED)) {
       methods.add(PaymentMethod.COD);
     }
     return new ShopInfo(
-        settings.text(NotificationSettings.SHOP_NAME),
-        settings.text(NotificationSettings.SHOP_EMAIL),
-        settings.text(NotificationSettings.SHOP_PHONE),
-        settings.text(NotificationSettings.SHOP_ADDRESS),
-        new Delivery(settings.number(DeliverySettings.CHARGE_PAISE), settings.number(DeliverySettings.FREE_FROM_PAISE)),
+        settingsApi.text(NotificationSettings.SHOP_NAME),
+        settingsApi.text(NotificationSettings.SHOP_EMAIL),
+        settingsApi.text(NotificationSettings.SHOP_PHONE),
+        settingsApi.text(NotificationSettings.SHOP_ADDRESS),
+        new Delivery(settingsApi.number(DeliverySettings.CHARGE_PAISE), settingsApi.number(DeliverySettings.FREE_FROM_PAISE)),
         new ReturnPolicy(
-            settings.bool(OrderSettings.RETURNS_ACCEPTED),
-            (int) settings.number(OrderSettings.RETURN_DAYS),
-            settings.list(OrderSettings.RETURN_REASONS).stream().map(ReturnReason::valueOf).toList(),
-            settings.text(OrderSettings.RETURN_POLICY_TEXT)),
+            settingsApi.bool(OrderSettings.RETURNS_ACCEPTED),
+            (int) settingsApi.number(OrderSettings.RETURN_DAYS),
+            settingsApi.list(OrderSettings.RETURN_REASONS).stream().map(ReturnReason::valueOf).toList(),
+            settingsApi.text(OrderSettings.RETURN_POLICY_TEXT)),
         methods);
   }
 }

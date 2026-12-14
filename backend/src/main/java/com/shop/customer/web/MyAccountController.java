@@ -27,10 +27,10 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "My account")
 class MyAccountController {
 
-  private final MyAccountService service;
+  private final MyAccountService myAccountService;
 
-  MyAccountController(MyAccountService service) {
-    this.service = service;
+  MyAccountController(MyAccountService myAccountService) {
+    this.myAccountService = myAccountService;
   }
 
   record Account(
@@ -78,40 +78,40 @@ class MyAccountController {
   @GetMapping("/account")
   @Operation(summary = "My name, email (from Google, read-only) and phone")
   public Account account() {
-    var p = service.profile(CurrentUser.require().accountId());
+    var p = myAccountService.profile(CurrentUser.require().accountId());
     return new Account(p.name(), p.email(), p.phone());
   }
 
   @PutMapping("/account")
   @Operation(summary = "Change my name and phone")
   public Account changeAccount(@RequestBody AccountForm form) {
-    var p = service.changeProfile(CurrentUser.require().accountId(), form.name(), form.phone());
+    var p = myAccountService.changeProfile(CurrentUser.require().accountId(), form.name(), form.phone());
     return new Account(p.name(), p.email(), p.phone());
   }
 
   @GetMapping("/addresses")
   @Operation(summary = "My addresses, the default first")
   public List<Address> addresses() {
-    return service.addresses(CurrentUser.require().accountId()).stream().map(Address::of).toList();
+    return myAccountService.addresses(CurrentUser.require().accountId()).stream().map(Address::of).toList();
   }
 
   @PostMapping("/addresses")
   @ResponseStatus(HttpStatus.CREATED)
   @Operation(summary = "Add an address (at most 10; the first becomes the default)")
   public Address addAddress(@RequestBody AddressForm form) {
-    return Address.of(service.add(CurrentUser.require().accountId(), form.input()));
+    return Address.of(myAccountService.add(CurrentUser.require().accountId(), form.input()));
   }
 
   @PutMapping("/addresses/{id}")
   @Operation(summary = "Change one of my addresses")
   public Address changeAddress(@PathVariable UUID id, @RequestBody AddressForm form) {
-    return Address.of(service.change(CurrentUser.require().accountId(), id, form.input()));
+    return Address.of(myAccountService.change(CurrentUser.require().accountId(), id, form.input()));
   }
 
   @DeleteMapping("/addresses/{id}")
   @ResponseStatus(HttpStatus.NO_CONTENT)
   @Operation(summary = "Delete one of my addresses; if it was the default, the newest one becomes the default")
   public void deleteAddress(@PathVariable UUID id) {
-    service.delete(CurrentUser.require().accountId(), id);
+    myAccountService.delete(CurrentUser.require().accountId(), id);
   }
 }
