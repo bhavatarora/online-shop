@@ -23,4 +23,19 @@ public interface ProductRepository extends JpaRepository<ProductEntity, UUID> {
   @Modifying
   @Query(value = "update catalogue.product set updated_at = :now, updated_by = :adminId where id = :id", nativeQuery = true)
   void photosChanged(UUID id, UUID adminId, Instant now);
+
+  @Modifying(clearAutomatically = true)
+  @Query(value = """
+      update catalogue.product
+      set status = 'PUBLISHED', first_published_at = coalesce(first_published_at, :now), version = version + 1,
+          updated_at = :now, updated_by = :adminId
+      where id = :id and status in ('DRAFT', 'ARCHIVED')""", nativeQuery = true)
+  int publish(UUID id, UUID adminId, Instant now);
+
+  @Modifying(clearAutomatically = true)
+  @Query(value = """
+      update catalogue.product
+      set status = 'ARCHIVED', version = version + 1, updated_at = :now, updated_by = :adminId
+      where id = :id and status = 'PUBLISHED'""", nativeQuery = true)
+  int archive(UUID id, UUID adminId, Instant now);
 }

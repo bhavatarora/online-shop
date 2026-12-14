@@ -1,8 +1,10 @@
 package com.shop.catalogue.domain;
 
 import com.shop.catalogue.Price;
+import com.shop.catalogue.ProductStatus;
 import com.shop.catalogue.SearchText;
 import com.shop.catalogue.data.ProductEntity;
+import com.shop.catalogue.data.ProductImageRepository;
 import com.shop.catalogue.data.ProductOptionEntity;
 import com.shop.catalogue.data.ProductOptionEntity.Kind;
 import com.shop.catalogue.data.ProductOptionRepository;
@@ -40,6 +42,7 @@ public class ProductAdminService {
   private final ProductRepository productRepository;
   private final ProductOptionRepository productOptionRepository;
   private final ProductVariantRepository productVariantRepository;
+  private final ProductImageRepository productImageRepository;
   private final ProductPhotoService productPhotoService;
   private final JdbcClient jdbcClient;
   private final Clock clock;
@@ -48,12 +51,14 @@ public class ProductAdminService {
       ProductRepository productRepository,
       ProductOptionRepository productOptionRepository,
       ProductVariantRepository productVariantRepository,
+      ProductImageRepository productImageRepository,
       ProductPhotoService productPhotoService,
       JdbcClient jdbcClient,
       Clock clock) {
     this.productRepository = productRepository;
     this.productOptionRepository = productOptionRepository;
     this.productVariantRepository = productVariantRepository;
+    this.productImageRepository = productImageRepository;
     this.productPhotoService = productPhotoService;
     this.jdbcClient = jdbcClient;
     this.clock = clock;
@@ -68,12 +73,53 @@ public class ProductAdminService {
 
   @Transactional
   public ProductForm update(UUID id, ProductForm form, UUID adminId) {
-    ProductEntity product = productRepository.lock(id).orElseThrow(ApiException::notFound);
-    if (form.version() == null || form.version() != product.version()) {
-      throw new ApiException(ErrorCode.VERSION_CONFLICT);
-    }
+    ProductEntity product = lock(id, form.version());
     save(product, form, productOptionRepository.ofProduct(id), productVariantRepository.ofProduct(id), adminId);
     return get(id);
+  }
+
+  @Transactional
+  public ProductForm publish(UUID id, Integer version, UUID adminId) {
+    lock(id, version);
+    checkReady(id, productVariantRepository.ofProduct(id).stream().anyMatch(ProductVariantEntity::active));
+    if (productRepository.publish(id, adminId, clock.instant()) == 0) {
+      throw new ApiException(ErrorCode.STATUS_CHANGED);
+    }
+    return get(id);
+  }
+
+  @Transactional
+  public ProductForm archive(UUID id, Integer version, UUID adminId) {
+    lock(id, version);
+    if (productRepository.archive(id, adminId, clock.instant()) == 0) {
+      throw new ApiException(ErrorCode.STATUS_CHANGED);
+    }
+    return get(id);
+  }
+
+  private ProductEntity lock(UUID id, Integer version) {
+    ProductEntity product = productRepository.lock(id).orElseThrow(ApiException::notFound);
+    if (version == null || version != product.version()) {
+      throw new ApiException(ErrorCode.VERSION_CONFLICT);
+    }
+    return product;
+  }
+
+  public enum Requirement { VARIANT, IMAGE }
+
+  public record NotReady(List<Requirement> missing) {}
+
+  private void checkReady(UUID productId, boolean hasActiveVariant) {
+    List<Requirement> missing = new ArrayList<>();
+    if (!hasActiveVariant) {
+      missing.add(Requirement.VARIANT);
+    }
+    if (productImageRepository.countByProductId(productId) == 0) {
+      missing.add(Requirement.IMAGE);
+    }
+    if (!missing.isEmpty()) {
+      throw new ApiException(ErrorCode.PRODUCT_NOT_READY, "Missing: " + missing, new NotReady(missing));
+    }
   }
 
   @Transactional(readOnly = true)
@@ -154,6 +200,9 @@ public class ProductAdminService {
     }
     if (!errors.isEmpty()) {
       throw ApiException.validation(errors);
+    }
+    if (product.status() == ProductStatus.PUBLISHED) {
+      checkReady(product.id(), variants.stream().anyMatch(VariantLine::active));
     }
 
     long price = Price.of(form.mrpPaise(), form.discountPercent());

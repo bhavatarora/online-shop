@@ -64,6 +64,8 @@ class AdminProductsController {
 
   record PricePreview(long pricePaise) {}
 
+  record ProductVersion(int version) {}
+
   @GetMapping("/products")
   @Operation(summary = "Products of every status, last changed first; search by words or SKU")
   @Transactional(readOnly = true)
@@ -132,6 +134,18 @@ class AdminProductsController {
   @Operation(summary = "Save the whole product form; an old version is 409 VERSION_CONFLICT")
   public ProductForm update(@PathVariable UUID id, @RequestBody ProductForm form) {
     return productAdminService.update(id, form, CurrentUser.require().userId());
+  }
+
+  @PostMapping("/products/{id}/publish")
+  @Operation(summary = "Show a draft or archived product in the shop; 409 PRODUCT_NOT_READY without a variant on sale or a photo")
+  public ProductForm publish(@PathVariable UUID id, @RequestBody ProductVersion body) {
+    return productAdminService.publish(id, body.version(), CurrentUser.require().userId());
+  }
+
+  @PostMapping("/products/{id}/archive")
+  @Operation(summary = "Take a published product out of the shop")
+  public ProductForm archive(@PathVariable UUID id, @RequestBody ProductVersion body) {
+    return productAdminService.archive(id, body.version(), CurrentUser.require().userId());
   }
 
   @PostMapping(path = "/products/{id}/images", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
