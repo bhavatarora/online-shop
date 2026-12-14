@@ -44,15 +44,22 @@ class IsolationTest {
   /** Customer endpoints without the ID of another record. */
   static final Set<String> CUSTOMER = Set.of(
       "POST /api/v1/auth/logout",
-      "POST /api/v1/auth/logout-all");
+      "POST /api/v1/auth/logout-all",
+      "GET /api/v1/account",
+      "PUT /api/v1/account",
+      "GET /api/v1/addresses",
+      "POST /api/v1/addresses");
 
   /**
    * Customer endpoints with an ID in the path or body: how Ravi calls them with Priya's ID. Each must give 404 and
    * change nothing.
    */
-  static final Map<String, String> CALLS_WITH_ANOTHER_CUSTOMERS_ID = Map.of();
+  static final Map<String, String> CALLS_WITH_ANOTHER_CUSTOMERS_ID = Map.of(
+      "PUT /api/v1/addresses/{id}", "address",
+      "DELETE /api/v1/addresses/{id}", "address");
 
   @Autowired MockMvc mvc;
+  @Autowired org.springframework.jdbc.core.simple.JdbcClient jdbc;
 
   @Autowired
   @Qualifier("requestMappingHandlerMapping")
@@ -120,12 +127,43 @@ class IsolationTest {
   }
 
   @Test
+  void raviGets404WithPriyasIdsAndNothingChanges() throws Exception {
+    Browser priya = new Browser(mvc);
+    priya.login("priya");
+    priya.perform(priya.withCsrf(MockMvcRequestBuilders.post("/api/v1/addresses").contentType("application/json")
+        .content("""
+            {"recipientName":"Priya Sharma","phone":"9876500003","line1":"7 Beach Road","city":"Chennai",
+             "state":"TAMIL_NADU","pinCode":"600001"}""")));
+    String before = jdbc.sql("select string_agg(id || recipient_name || is_default || updated_at, ',')"
+        + " from customer.address").query(String.class).single();
+    Map<String, String> priyasIds = Map.of(
+        "address", jdbc.sql("select id::text from customer.address where recipient_name = 'Priya Sharma'")
+            .query(String.class).single());
+
+    Browser ravi = new Browser(mvc);
+    ravi.login("ravi");
+    for (var entry : CALLS_WITH_ANOTHER_CUSTOMERS_ID.entrySet()) {
+      String[] parts = entry.getKey().split(" ");
+      String path = parts[1].replaceAll("\\{[^}]+}", priyasIds.get(entry.getValue()));
+      var request = MockMvcRequestBuilders.request(HttpMethod.valueOf(parts[0]), path).contentType("application/json")
+          .content("""
+              {"recipientName":"Ravi","phone":"9876500001","line1":"x","city":"x","state":"KARNATAKA",
+               "pinCode":"560038","isDefault":true}""");
+      MvcResult result = ravi.perform(parts[0].equals("GET") ? request : ravi.withCsrf(request));
+      assertThat(result.getResponse().getStatus()).as(entry.getKey()).isEqualTo(404);
+    }
+    String after = jdbc.sql("select string_agg(id || recipient_name || is_default || updated_at, ',')"
+        + " from customer.address").query(String.class).single();
+    assertThat(after).isEqualTo(before);
+    assertThat(ravi.get("/api/v1/addresses").getResponse().getContentAsString()).doesNotContain("Priya");
+    jdbc.sql("delete from customer.address").update();
+  }
+
+  @Test
   void adminEndpointsAreClosedToVisitorsAndCustomers() throws Exception {
     Browser ravi = new Browser(mvc);
     ravi.login("ravi");
     List<String> admin = new ArrayList<>(endpoints().stream().filter(IsolationTest::isAdmin).toList());
-    // Also check the /admin rule on an address that does not exist, so the rule is tested without admin endpoints.
-    admin.add("GET /api/v1/admin/customers");
     for (String endpoint : admin) {
       assertThat(call(new Browser(mvc), endpoint).getResponse().getStatus()).as("visitor " + endpoint).isEqualTo(401);
       assertThat(call(ravi, endpoint).getResponse().getStatus()).as("customer " + endpoint).isEqualTo(403);

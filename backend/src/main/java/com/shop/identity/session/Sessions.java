@@ -69,8 +69,13 @@ public class Sessions {
 
   /** "Log out of all devices": deletes every session of the user. */
   public void endAll(HttpServletRequest request, UUID userId) {
-    repository.findByPrincipalName(userId.toString()).keySet().forEach(repository::deleteById);
+    endAllOf(userId);
     end(request);
+  }
+
+  /** Deletes every session of the user, from anywhere (used when an admin blocks someone). */
+  public void endAllOf(UUID userId) {
+    repository.findByPrincipalName(userId.toString()).keySet().forEach(repository::deleteById);
   }
 
   static int seconds(Duration duration) {

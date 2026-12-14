@@ -73,6 +73,12 @@ public class AccountEntity {
     return phone;
   }
 
+  public void changeProfile(String name, String phone, Instant now) {
+    this.name = name;
+    this.phone = phone;
+    this.updatedAt = now;
+  }
+
   public void changeContactEmail(String email, Instant now) {
     this.contactEmail = email;
     this.updatedAt = now;

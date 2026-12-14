@@ -17,6 +17,8 @@ public class TestDatabaseConfig {
 
   public static final String TEST_DATABASE = "shop_test";
 
+  private static final java.util.concurrent.atomic.AtomicBoolean CLEANED = new java.util.concurrent.atomic.AtomicBoolean();
+
   @Bean
   @Primary
   TestClock testClock() {
@@ -35,7 +37,11 @@ public class TestDatabaseConfig {
       if (!TEST_DATABASE.equals(flywayDatabase)) {
         throw new IllegalStateException("Flyway would clean '" + flywayDatabase + "'; only " + TEST_DATABASE);
       }
-      flyway.clean();
+      // Only the first application context of a test run empties the database. Later contexts (tests with other
+      // settings) only migrate: emptying it again would drop tables and types under the contexts still in use.
+      if (CLEANED.compareAndSet(false, true)) {
+        flyway.clean();
+      }
       flyway.migrate();
     };
   }
