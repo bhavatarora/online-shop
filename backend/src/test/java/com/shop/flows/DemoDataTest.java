@@ -8,6 +8,7 @@ import static org.mockito.Mockito.when;
 import com.shop.ShopTest;
 import com.shop.catalogue.DemoProducts;
 import com.shop.catalogue.ImageProperties;
+import com.shop.delivery.DeliveryApi;
 import com.shop.inventory.StockIntake;
 import com.shop.shared.ShopProperties;
 import java.util.List;
@@ -22,12 +23,15 @@ class DemoDataTest {
 
   @Autowired DemoProducts demoProducts;
   @Autowired StockIntake stockIntake;
+  @Autowired DeliveryApi deliveryApi;
   @Autowired ShopProperties shopProperties;
   @Autowired ImageProperties imageProperties;
   @Autowired JdbcClient jdbcClient;
 
   @AfterEach
   void cleanUp() throws Exception {
+    jdbcClient.sql("delete from delivery.service_area").update();
+    jdbcClient.sql("delete from settings.setting_change").update();
     jdbcClient.sql("delete from inventory.stock_movement").update();
     jdbcClient.sql("delete from inventory.stock_level").update();
     jdbcClient.sql("delete from catalogue.product_image").update();
@@ -38,7 +42,7 @@ class DemoDataTest {
   }
 
   private void start(DemoData.Mode mode) {
-    new DemoData(demoProducts, stockIntake, shopProperties, mode).run(null);
+    new DemoData(demoProducts, stockIntake, deliveryApi, shopProperties, mode).run(null);
   }
 
   private long count(String sql) {
@@ -71,6 +75,7 @@ class DemoDataTest {
             values (gen_random_uuid(), 'Test', 'test', 'x', '', ' test', 9000, 0, 9000, 'DRAFT', gen_random_uuid())""").update();
     start(DemoData.Mode.WHEN_EMPTY);
     assertThat(count("catalogue.product")).isEqualTo(1);
+    assertThat(count("delivery.service_area where active")).as("PIN codes, as there were none").isEqualTo(5);
     start(DemoData.Mode.ADD);
     assertThat(count("catalogue.product")).isEqualTo(13);
     assertThat(jdbcClient.sql("select name || status from catalogue.product where slug = 'test'").query(String.class).list())
@@ -81,8 +86,8 @@ class DemoDataTest {
   void isRefusedInProduction() {
     ShopProperties production = mock(ShopProperties.class);
     when(production.isLocal()).thenReturn(false);
-    assertThatThrownBy(() -> new DemoData(demoProducts, stockIntake, production, DemoData.Mode.WHEN_EMPTY))
+    assertThatThrownBy(() -> new DemoData(demoProducts, stockIntake, deliveryApi, production, DemoData.Mode.WHEN_EMPTY))
         .hasMessageContaining("only for shop.environment local");
-    new DemoData(demoProducts, stockIntake, production, DemoData.Mode.OFF); // fine
+    new DemoData(demoProducts, stockIntake, deliveryApi, production, DemoData.Mode.OFF); // fine
   }
 }

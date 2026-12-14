@@ -2,6 +2,7 @@ package com.shop.settings;
 
 import com.shop.shared.Page;
 import com.shop.shared.PageQuery;
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -28,7 +29,11 @@ public interface SettingsApi {
   /** Records a change of something stored elsewhere, such as a PIN code ({@code delivery.pin.<code>}). */
   void recordChange(String key, String oldValue, String newValue, UUID actorId);
 
-  record Setting(String key, SettingType type, String value, Long min, Long max, List<String> allowed) {}
+  record Setting(
+      String key, SettingType type, String value,
+      @Schema(types = {"integer", "null"}) Long min,
+      @Schema(types = {"integer", "null"}) Long max,
+      List<String> allowed) {}
 
   record Change(Instant at, String key, String oldValue, String newValue, UUID actorId) {}
 }
