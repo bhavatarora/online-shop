@@ -13,13 +13,15 @@ export function cartImage(p: Product, colourId?: string | null) {
 }
 
 export function addItem(items: CartItem[], p: Product, variantId: string, quantity = 1): CartItem[] {
+  const v = p.variants.find((x) => x.id === variantId);
+  if (!v || v.maxQuantity < 1) return items;
   const existing = items.find((i) => i.variantId === variantId);
   if (existing) {
-    return items.map((i) => (i.variantId === variantId ? { ...i, quantity: Math.min(i.quantity + quantity, i.maxQuantity, MAX_EACH) } : i));
+    return items.map((i) =>
+      i.variantId === variantId ? { ...i, quantity: Math.min(i.quantity + quantity, v.maxQuantity), maxQuantity: v.maxQuantity } : i,
+    );
   }
   if (items.length >= MAX_ITEMS) return items;
-  const v = p.variants.find((x) => x.id === variantId);
-  if (!v) return items;
   return [
     ...items,
     {
@@ -31,8 +33,8 @@ export function addItem(items: CartItem[], p: Product, variantId: string, quanti
       image: cartImage(p, v.colourId),
       mrpPaise: p.mrpPaise,
       pricePaise: p.pricePaise,
-      quantity: Math.min(quantity, MAX_EACH),
-      maxQuantity: MAX_EACH,
+      quantity: Math.min(quantity, v.maxQuantity),
+      maxQuantity: v.maxQuantity,
       problem: null,
     },
   ];

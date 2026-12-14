@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { formatRupees } from "@/lib/format";
 import type { Product, ReturnPolicy } from "@/lib/types";
 import { mainButton } from "@/features/ui/button";
 import { MAX_EACH } from "@/features/cart/cart-items";
@@ -42,6 +43,9 @@ export function ProductDetails({ product, returnPolicy }: { product: Product; re
     setMessage(`Added to cart: ${quantity}${what ? ` × ${what}` : ""}.`);
   };
 
+  const max = variant?.maxQuantity ?? 0;
+  const number = inCart ? inCart.quantity : quantity;
+
   let action: React.ReactNode;
   if (!variant) {
     action = (
@@ -52,8 +56,8 @@ export function ProductDetails({ product, returnPolicy }: { product: Product; re
   } else if (variant.inStock && inCart) {
     action = (
       <div className="flex items-center gap-3">
-        <QuantityStepper value={inCart.quantity} max={inCart.maxQuantity} label="Quantity in the cart"
-          onChange={(n) => { cart.setQuantity(variant.id, n); setMessage(null); }} />
+        <QuantityStepper value={number} max={max} label="Quantity in the cart"
+          onChange={(n) => { cart.setQuantity(variant.id, Math.min(n, max)); setMessage(null); }} />
         <Link href="/cart" className={`${mainButton} flex-1`}>
           Go to cart
         </Link>
@@ -62,7 +66,7 @@ export function ProductDetails({ product, returnPolicy }: { product: Product; re
   } else if (variant.inStock) {
     action = (
       <div className="flex items-center gap-3">
-        <QuantityStepper value={quantity} max={MAX_EACH} onChange={setQuantity} label="Quantity" />
+        <QuantityStepper value={number} max={max} onChange={setQuantity} label="Quantity" />
         <button type="button" className={`${mainButton} flex-1`} onClick={add}>
           Add to cart
         </button>
@@ -77,7 +81,7 @@ export function ProductDetails({ product, returnPolicy }: { product: Product; re
   }
 
   return (
-    <div className="grid gap-8 pb-24 md:grid-cols-2 md:pb-0">
+    <div className="grid gap-8 pb-40 md:grid-cols-2 md:pb-0">
       <section aria-label="Photos" className="flex flex-col gap-3">
         <ProductPhoto image={shown} sizes="(min-width: 768px) 50vw, 100vw" />
         {photos.length > 1 && (
@@ -143,6 +147,19 @@ export function ProductDetails({ product, returnPolicy }: { product: Product; re
         {variant && !variant.inStock && <p className="font-medium text-problem">This item is sold out.</p>}
 
         <div className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-page p-4 md:static md:border-0 md:p-0">
+          {max > 0 && (
+            <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4">
+              <p aria-live="polite">
+                Total: <strong className="text-lg font-semibold">{formatRupees(product.pricePaise * number)}</strong>
+                {number > 1 && <span className="text-sm text-muted"> ({number} × {formatRupees(product.pricePaise)})</span>}
+              </p>
+              {number >= max && (
+                <p className={`text-sm ${number > max ? "text-problem" : "text-waiting"}`}>
+                  {max < MAX_EACH ? `Only ${max} in stock` : `At most ${MAX_EACH} per customer`}
+                </p>
+              )}
+            </div>
+          )}
           {action}
           <p role="status" className="mt-2 text-sm text-good empty:hidden">
             {message}

@@ -22,13 +22,14 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** What visitors see: published products only, and whether something is in stock but never how many. */
+/** What visitors see: published products only, and of the stock only how many one customer may buy. */
 @RestController
 @RequestMapping("/api/v1")
 @Tag(name = "Public")
 class PublicProductsController {
 
   private static final int HOME_SIZE = 12;
+  private static final int MAX_EACH = 10;
 
   private final JdbcClient jdbcClient;
   private final ImageProperties imageProperties;
@@ -61,11 +62,12 @@ class PublicProductsController {
 
   record ProductOption(UUID id, String value) {}
 
+  /** {@code maxQuantity} is the smaller of 10 and the available number. */
   record ProductVariant(
       UUID id,
       @Schema(types = {"string", "null"}, format = "uuid") UUID sizeId,
       @Schema(types = {"string", "null"}, format = "uuid") UUID colourId,
-      boolean inStock) {}
+      boolean inStock, int maxQuantity) {}
 
   record ProductPhoto(
       String baseUrl, String alt, int width, int height,
@@ -141,12 +143,12 @@ class PublicProductsController {
             List.of(), List.of(), List.of(), List.of()))
         .optional().orElseThrow(ApiException::notFound);
     List<ProductVariant> variants = jdbcClient.sql("""
-            select v.id, v.size_id, v.colour_id, coalesce(s.on_hand > s.reserved, false) as in_stock
+            select v.id, v.size_id, v.colour_id, least(:maxEach, greatest(0, coalesce(s.on_hand - s.reserved, 0))) as max_quantity
             from catalogue.product_variant v left join inventory.stock_level s on s.variant_id = v.id
             where v.product_id = :id and v.active order by v.id""")
-        .param("id", p.id())
+        .param("id", p.id()).param("maxEach", MAX_EACH)
         .query((rs, i) -> new ProductVariant(rs.getObject("id", UUID.class), rs.getObject("size_id", UUID.class),
-            rs.getObject("colour_id", UUID.class), rs.getBoolean("in_stock")))
+            rs.getObject("colour_id", UUID.class), rs.getInt("max_quantity") > 0, rs.getInt("max_quantity")))
         .list();
     List<ProductPhoto> photos = jdbcClient.sql("""
             select storage_key, alt_text, width, height, colour_id from catalogue.product_image

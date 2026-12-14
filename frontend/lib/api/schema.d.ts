@@ -711,6 +711,8 @@ export interface components {
             /** Format: uuid */
             colourId?: string | null;
             inStock: boolean;
+            /** Format: int32 */
+            maxQuantity: number;
         };
         Me: {
             loggedIn: boolean;

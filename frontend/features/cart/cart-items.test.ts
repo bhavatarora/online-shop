@@ -24,6 +24,13 @@ describe("prototype cart", () => {
     expect(addItem([], shirt, "v-shirt-m-white", 12)[0].quantity).toBe(10);
   });
 
+  it("adds no more than there are in stock", () => {
+    const items = addItem([], shirt, "v-shirt-xl-sky", 5);
+    expect(items[0]).toMatchObject({ quantity: 2, maxQuantity: 2 });
+    expect(setQuantity(items, "v-shirt-xl-sky", 3)[0].quantity).toBe(2);
+    expect(addItem([], shirt, "v-shirt-l-sky", 1)).toEqual([]);
+  });
+
   it("updates the count when an item is removed", () => {
     let items = addItem([], shirt, "v-shirt-m-white");
     items = setQuantity(addItem(items, shirt, "v-shirt-s-white"), "v-shirt-s-white", 3);

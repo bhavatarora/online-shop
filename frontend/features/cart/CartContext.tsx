@@ -9,7 +9,7 @@ import { addItem, itemCount, removeItem, setQuantity } from "./cart-items";
  * in this browser tab (sessionStorage), so it survives a reload; nothing is sent to
  * a server.
  */
-const KEY = "happybag-preview-cart";
+const KEY = "happybag-preview-cart-2";
 const EMPTY: CartItem[] = [];
 const listeners = new Set<() => void>();
 let items: CartItem[] | null = null;

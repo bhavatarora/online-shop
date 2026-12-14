@@ -210,8 +210,18 @@ class PublicProductsTest {
         .containsExactly("/api/v1/media/products/x/first", "/api/v1/media/products/x/second");
     assertThat(PublicProductsTest.<String>at(get("/products"), "$.items[0].image.baseUrl"))
         .isEqualTo("/api/v1/media/products/x/first");
-    // Visitors, and so competitors, do not learn how many there are.
+    // Visitors, and so competitors, do not learn the real stock.
     assertThat(details.getResponse().getContentAsString()).doesNotContainIgnoringCase("onHand").doesNotContain("sku");
+  }
+
+  @Test
+  void aCustomerMayBuyWhatIsAvailableButAtMost10() throws Exception {
+    UUID shirt = published("Shirt");
+    variant(shirt, option(shirt, "SIZE", "S", 0), true, 5, 2);
+    variant(shirt, option(shirt, "SIZE", "M", 1), true, 500, 0);
+    variant(shirt, option(shirt, "SIZE", "L", 2), true, 3, 4);
+    assertThat(PublicProductsTest.<List<Integer>>at(get("/products/shirt"), "$.variants[*].maxQuantity"))
+        .containsExactly(3, 10, 0);
   }
 
   @Test
