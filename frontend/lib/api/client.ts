@@ -67,19 +67,25 @@ export function loginRedirectMiddleware(currentPath: () => string, go: (url: str
 export function browserApi(
   fetchFn: typeof fetch = (...a) => fetch(...a),
   origin: string = typeof window === "undefined" ? "" : window.location.origin,
+  toLogin = true,
 ) {
   const client = createClient<paths>({ baseUrl: origin, fetch: fetchFn });
   if (typeof document !== "undefined") {
     client.use(csrfMiddleware(() => document.cookie));
-    client.use(
-      loginRedirectMiddleware(
-        () => window.location.pathname + window.location.search,
-        (url) => window.location.assign(url),
-      ),
-    );
+    if (toLogin) {
+      client.use(
+        loginRedirectMiddleware(
+          () => window.location.pathname + window.location.search,
+          (url) => window.location.assign(url),
+        ),
+      );
+    }
   }
   return client;
 }
+
+/** For reads in the background of public pages: an ended login must not send the visitor to the login page. */
+export const quietBrowserApi = () => browserApi(undefined, undefined, false);
 
 export function serverApi(fetchFn: typeof fetch = (...a) => fetch(...a)) {
   return createClient<paths>({

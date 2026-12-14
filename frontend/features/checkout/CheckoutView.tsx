@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useState } from "react";
 import type { Address, PaymentMethod, ReturnPolicy } from "@/lib/types";
-import { useCart } from "@/features/cart/CartContext";
+import { Loading } from "@/features/ui/Spinner";
+import { useCart } from "@/features/cart/useCart";
 import { deliveryChargeFor, sampleCodLimitPaise, sampleServedPins } from "@/lib/sample-data";
 import { formatRupees } from "@/lib/format";
 import { linkText, mainButton, outlineButton } from "@/features/ui/button";
@@ -29,8 +30,8 @@ export function CheckoutView({
   const [method, setMethod] = useState<PaymentMethod>("ONLINE");
   const [placed, setPlaced] = useState(false);
   const cart = useCart();
-  const items = cart.items.filter((i) => i.problem === null);
-  const blocked = cart.items.some((i) => i.problem !== null);
+  const items = cart.items.filter((i) => !i.problem);
+  const blocked = cart.items.some((i) => i.problem);
 
   const address = addresses.find((a) => a.id === addressId);
   const areaServed = address ? sampleServedPins.includes(address.pinCode) : null;
@@ -40,6 +41,7 @@ export function CheckoutView({
   const codAllowed = total <= sampleCodLimitPaise;
   const canPlace = !!address && areaServed === true && (method === "ONLINE" || codAllowed);
 
+  if (cart.isLoading) return <Loading>Loading your cart…</Loading>;
   if (!placed && (items.length === 0 || blocked)) {
     return (
       <div className="rounded-[8px] bg-grey px-4 py-12 text-center">

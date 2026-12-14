@@ -4,6 +4,24 @@
  */
 
 export interface paths {
+    "/api/v1/cart/items/{variantId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Add an item or set its quantity, 1 to 10; at most 50 different items */
+        put: operations["setQuantity"];
+        post?: never;
+        /** Take an item out of the cart */
+        delete: operations["remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/products/{id}": {
         parameters: {
             query?: never;
@@ -70,6 +88,40 @@ export interface paths {
         /** Change my name and phone */
         put: operations["changeAccount"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cart/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The cart of a visitor, from the items in their browser; nothing is saved */
+        post: operations["preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cart/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** After login: add the items collected as a visitor; the larger quantity counts */
+        post: operations["merge"];
         delete?: never;
         options?: never;
         head?: never;
@@ -333,6 +385,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cart": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The customer's cart with current prices and stock */
+        get: operations["cart"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/google": {
         parameters: {
             query?: never;
@@ -473,6 +542,43 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        QuantityForm: {
+            /** Format: int32 */
+            quantity: number;
+        };
+        Cart: {
+            items: components["schemas"]["CartItem"][];
+            /** Format: int64 */
+            itemsTotalPaise: number;
+            canCheckout: boolean;
+        };
+        CartItem: {
+            /** Format: uuid */
+            variantId: string;
+            slug: string;
+            name: string;
+            size?: string | null;
+            colour?: string | null;
+            image?: components["schemas"]["Photo"];
+            /** Format: int64 */
+            mrpPaise: number;
+            /** Format: int64 */
+            pricePaise: number;
+            /** Format: int32 */
+            quantity: number;
+            /** Format: int32 */
+            maxQuantity: number;
+            /** @enum {string|null} */
+            problem?: "NOT_SOLD" | "OUT_OF_STOCK" | "NOT_ENOUGH" | null;
+        };
+        Photo: {
+            baseUrl: string;
+            alt: string;
+            /** Format: int32 */
+            width: number;
+            /** Format: int32 */
+            height: number;
+        };
         Image: {
             /** Format: uuid */
             id: string;
@@ -567,6 +673,12 @@ export interface components {
             email?: string | null;
             phone?: string | null;
         };
+        CartLine: {
+            /** Format: uuid */
+            variantId: string;
+            /** Format: int32 */
+            quantity: number;
+        };
         StockEntryForm: {
             /** @enum {string} */
             type: "RECEIVED" | "DAMAGED" | "COUNTED";
@@ -659,14 +771,6 @@ export interface components {
             totalItems: number;
             /** Format: int32 */
             totalPages: number;
-        };
-        Photo: {
-            baseUrl: string;
-            alt: string;
-            /** Format: int32 */
-            width: number;
-            /** Format: int32 */
-            height: number;
         };
         Product: {
             /** Format: uuid */
@@ -847,6 +951,54 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    setQuantity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                variantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuantityForm"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Cart"];
+                };
+            };
+        };
+    };
+    remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                variantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Cart"];
+                };
+            };
+        };
+    };
     product: {
         parameters: {
             query?: never;
@@ -1038,6 +1190,54 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Account"];
+                };
+            };
+        };
+    };
+    preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CartLine"][];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Cart"];
+                };
+            };
+        };
+    };
+    merge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CartLine"][];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Cart"];
                 };
             };
         };
@@ -1430,6 +1630,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Home"];
+                };
+            };
+        };
+    };
+    cart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Cart"];
                 };
             };
         };

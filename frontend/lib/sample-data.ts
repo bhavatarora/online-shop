@@ -6,8 +6,6 @@ import type {
   Address,
   AdminOrderRow,
   Attention,
-  Cart,
-  CartItem,
   Order,
   OrderRow,
   ShopInfo,
@@ -56,14 +54,6 @@ export const sampleNotices = [
     createdAt: "2026-12-09T08:00:00Z",
   },
 ];
-
-export function buildCart(items: CartItem[]): Cart {
-  return {
-    items,
-    itemsTotalPaise: items.reduce((t, i) => t + i.pricePaise * i.quantity, 0),
-    canCheckout: items.length > 0 && items.every((i) => i.problem === null),
-  };
-}
 
 export const deliveryChargeFor = (itemsTotalPaise: number) =>
   itemsTotalPaise >= sampleShop.delivery.freeFromPaise ? 0 : sampleShop.delivery.chargePaise;

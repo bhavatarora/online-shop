@@ -5,10 +5,11 @@ import { useState } from "react";
 import { formatRupees } from "@/lib/format";
 import type { Product, ReturnPolicy } from "@/lib/types";
 import { mainButton } from "@/features/ui/button";
-import { MAX_EACH } from "@/features/cart/cart-items";
-import { useCart } from "@/features/cart/CartContext";
+import { MAX_EACH } from "@/features/cart/cart-lines";
+import { cartFailureText, useCart } from "@/features/cart/useCart";
 import { Price } from "@/features/ui/Price";
 import { QuantityStepper } from "@/features/ui/QuantityStepper";
+import { Spinner } from "@/features/ui/Spinner";
 import { ProductPhoto } from "./ProductPhoto";
 import { chooseColour, chosenVariant, colourStates, initialChoice, photosFor, sizeStates, type Choice } from "./choice";
 
@@ -19,7 +20,8 @@ export function ProductDetails({ product, returnPolicy }: { product: Product; re
   const [choice, setChoice] = useState<Choice>(() => initialChoice(product));
   const [photo, setPhoto] = useState(0);
   const [quantity, setQuantity] = useState(1);
-  const [message, setMessage] = useState<string | null>(null);
+  const [message, setMessage] = useState<{ good: boolean; text: string } | null>(null);
+  const [adding, setAdding] = useState(false);
   const cart = useCart();
 
   const photos = photosFor(product, choice.colourId);
@@ -36,11 +38,28 @@ export function ProductDetails({ product, returnPolicy }: { product: Product; re
     setQuantity(1);
     setMessage(null);
   };
-  const add = () => {
+  const add = async () => {
     if (!variant) return;
-    cart.add(product, variant.id, quantity);
+    setMessage(null);
+    setAdding(true);
     const what = [sizeName, colourName].filter(Boolean).join(", ");
-    setMessage(`Added to cart: ${quantity}${what ? ` × ${what}` : ""}.`);
+    try {
+      await cart.setQuantity(variant.id, quantity);
+      setMessage({ good: true, text: `Added to cart: ${quantity}${what ? ` × ${what}` : ""}.` });
+    } catch (e) {
+      setMessage({ good: false, text: cartFailureText(e) });
+    } finally {
+      setAdding(false);
+    }
+  };
+  const changeInCart = async (n: number) => {
+    if (!variant) return;
+    setMessage(null);
+    try {
+      await cart.setQuantity(variant.id, n);
+    } catch (e) {
+      setMessage({ good: false, text: cartFailureText(e) });
+    }
   };
 
   const max = variant?.maxQuantity ?? 0;
@@ -57,7 +76,7 @@ export function ProductDetails({ product, returnPolicy }: { product: Product; re
     action = (
       <div className="flex items-center gap-3">
         <QuantityStepper value={number} max={max} label="Quantity in the cart"
-          onChange={(n) => { cart.setQuantity(variant.id, Math.min(n, max)); setMessage(null); }} />
+          onChange={(n) => changeInCart(Math.min(n, max))} />
         <Link href="/cart" className={`${mainButton} flex-1`}>
           Go to cart
         </Link>
@@ -67,7 +86,8 @@ export function ProductDetails({ product, returnPolicy }: { product: Product; re
     action = (
       <div className="flex items-center gap-3">
         <QuantityStepper value={number} max={max} onChange={setQuantity} label="Quantity" />
-        <button type="button" className={`${mainButton} flex-1`} onClick={add}>
+        <button type="button" className={`${mainButton} flex-1`} disabled={adding || cart.isLoading} onClick={add}>
+          {(adding || cart.isLoading) && <Spinner />}
           Add to cart
         </button>
       </div>
@@ -161,8 +181,8 @@ export function ProductDetails({ product, returnPolicy }: { product: Product; re
             </div>
           )}
           {action}
-          <p role="status" className="mt-2 text-sm text-good empty:hidden">
-            {message}
+          <p role="status" className={`mt-2 text-sm empty:hidden ${message?.good ? "text-good" : "text-problem"}`}>
+            {message?.text}
           </p>
         </div>
 

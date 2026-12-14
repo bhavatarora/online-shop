@@ -24,23 +24,9 @@ export type Address = {
   isDefault: boolean;
 };
 
-export type CartProblem = "NOT_SOLD" | "OUT_OF_STOCK" | "NOT_ENOUGH";
-
-export type CartItem = {
-  variantId: string;
-  slug: string;
-  name: string;
-  size?: string;
-  colour?: string;
-  image: Image | null;
-  mrpPaise: number;
-  pricePaise: number;
-  quantity: number;
-  maxQuantity: number;
-  problem: CartProblem | null;
-};
-
-export type Cart = { items: CartItem[]; itemsTotalPaise: number; canCheckout: boolean };
+export type Cart = Schemas["Cart"];
+export type CartItem = Schemas["CartItem"];
+export type CartProblem = NonNullable<CartItem["problem"]>;
 
 export type ReturnReason = "DEFECTIVE" | "DAMAGED" | "WRONG_ITEM";
 export type ReturnPolicy = { accepted: boolean; days: number; reasons: ReturnReason[]; text: string };

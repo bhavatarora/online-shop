@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { CartIcon } from "@/features/ui/icons";
-import { useCart } from "./CartContext";
+import { useCart } from "./useCart";
 
 export function CartBadge() {
   const { count } = useCart();
