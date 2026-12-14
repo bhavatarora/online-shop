@@ -5,6 +5,8 @@ shop:
     provider: simulator
   payments:
     provider: simulator
+    # Only signs messages from the simulator on this computer to itself.
+    webhook-secret: ${SHOP_WEBHOOK_SECRET:only-for-the-local-simulator}
   # Demo products: when-empty (only if there is no product at all), add (next to existing ones) or off.
   demo-data: ${SHOP_DEMO_DATA:when-empty}
   admin-emails: ${SHOP_ADMIN_EMAILS:admin@example.com}
@@ -17,6 +19,11 @@ shop:
     admin-max: ${SHOP_SESSION_MAX:2h}
     recent-login: 5m
     activity-save-interval: 15s
+
+spring:
+  flyway:
+    # The second folder holds the tables of the payment simulator.
+    locations: classpath:db/migration,classpath:db/simulator
 
 springdoc:
   api-docs:

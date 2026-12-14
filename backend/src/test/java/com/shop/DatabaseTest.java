@@ -29,7 +29,7 @@ class DatabaseTest {
   }
 
   @Test
-  void createsThe32ShopTables() {
+  void createsThe32ShopTablesAndTheTwoOfThePaymentSimulator() {
     assertThat(tables(MODULE_SCHEMAS.toArray(String[]::new))).containsExactlyInAnyOrder(
         "identity.app_user", "identity.login_method", "identity.user_history",
         "customer.account", "customer.address",
@@ -40,6 +40,7 @@ class DatabaseTest {
         "orders.return_item", "orders.return_history",
         "payments.payment", "payments.payment_history", "payments.provider_message", "payments.refund",
         "payments.refund_history",
+        "payments.simulator_payment", "payments.simulator_refund",
         "delivery.service_area", "delivery.shipment", "delivery.shipment_history",
         "notification.notification", "notification.message_delivery", "notification.stock_alert",
         "settings.setting", "settings.setting_change");

@@ -30,7 +30,8 @@ public record ShopProperties(
 
   public record Login(LoginProvider provider) {}
 
-  public record Payments(PaymentProvider provider) {}
+  /** The secret signs the provider's messages; not needed without a provider. */
+  public record Payments(PaymentProvider provider, String webhookSecret) {}
 
   public record Session(
       Duration customerIdle,

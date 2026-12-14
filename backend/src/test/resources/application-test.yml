@@ -5,6 +5,7 @@ spring:
     url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/shop_test
   flyway:
     clean-disabled: false
+    locations: classpath:db/migration,classpath:db/simulator
 
 shop:
   environment: local
@@ -12,6 +13,13 @@ shop:
     provider: simulator
   payments:
     provider: simulator
+    webhook-secret: test-secret
+  # Nothing listens here: a test must never send messages to a shop that is running on this computer.
+  backend-url: http://localhost:9
+  # Tests start the jobs themselves.
+  jobs:
+    check-payments: 24h
+    send-refunds: 24h
   admin-emails: admin@example.com
   images:
     folder: ./target/test-images
