@@ -35,7 +35,6 @@ export function ProductDetails({ product, returnPolicy }: { product: Product; re
       </button>
     );
   } else if (variant.inStock && cart.items.some((i) => i.variantId === variant.id)) {
-    // The chosen size and colour are already in the cart: the main button takes the customer there.
     action = (
       <Link href="/cart" className={`${mainButton} w-full`}>
         Go to cart
