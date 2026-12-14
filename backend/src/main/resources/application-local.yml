@@ -1,3 +1,13 @@
 # Profile "local": daily work on the owner's computer.
 shop:
   environment: local
+  login:
+    provider: simulator
+  payments:
+    provider: simulator
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true

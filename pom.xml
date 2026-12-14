@@ -29,5 +29,24 @@
     <!-- Node for the frontend build; Maven downloads it into frontend/node. -->
     <node.version>v24.18.1</node.version>
     <frontend-maven-plugin.version>2.0.2</frontend-maven-plugin.version>
+    <spring-modulith.version>2.2.0</spring-modulith.version>
+    <springdoc.version>3.3.0</springdoc.version>
   </properties>
+
+  <dependencyManagement>
+    <dependencies>
+      <dependency>
+        <groupId>org.springframework.modulith</groupId>
+        <artifactId>spring-modulith-bom</artifactId>
+        <version>${spring-modulith.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+      <dependency>
+        <groupId>org.springdoc</groupId>
+        <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+        <version>${springdoc.version}</version>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
 </project>

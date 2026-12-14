@@ -4,18 +4,60 @@ spring:
   config:
     # Local settings and passwords; the file is never committed.
     import: optional:file:../.env[.properties]
+
+  # The application works as shop_app, which can only read and change rows (LLD section 7).
   datasource:
     url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:shop}
     username: ${DB_APP_USER:shop_app}
     password: ${DB_APP_PASSWORD:}
+    hikari:
+      minimum-idle: ${DB_POOL_MIN:10}
+      maximum-pool-size: ${DB_POOL_MAX:20}
+      # After 5 seconds without a free connection the request gets 503 TRY_AGAIN.
+      connection-timeout: 5000
+
+  # Flyway works as shop_owner, which owns the schemas.
+  flyway:
+    user: ${DB_OWNER_USER:shop_owner}
+    password: ${DB_OWNER_PASSWORD:}
+    default-schema: public
+    schemas: public,identity,customer,catalogue,inventory,cart,orders,payments,delivery,notification,settings
+    placeholders:
+      appUser: ${DB_APP_USER:shop_app}
+
+  jpa:
+    # A connection is held only during a transaction.
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
 
 server:
   port: ${SERVER_PORT:8090}
+  shutdown: graceful
 
 shop:
+  # Required, no default (LLD section 7): local or production.
   environment: ${SHOP_ENVIRONMENT}
   public-url: ${SHOP_PUBLIC_URL:http://localhost:3000}
   backend-url: ${SHOP_BACKEND_URL:http://localhost:8090}
+  login:
+    provider: google
+  payments:
+    provider: none
+
+# The API description and Swagger UI exist only locally (application-local.yml).
+springdoc:
+  api-docs:
+    enabled: false
+    path: /api/v1/openapi
+  swagger-ui:
+    enabled: false
+    path: /api/v1/swagger-ui
+
+logging:
+  # Every log line of a request carries its request ID.
+  pattern:
+    level: "%5p [%X{requestId:-}]"
 
 # Health and metrics on a separate port that is not public.
 management:
@@ -24,7 +66,7 @@ management:
   endpoints:
     web:
       exposure:
-        include: health
+        include: health,metrics
   endpoint:
     health:
       probes:
