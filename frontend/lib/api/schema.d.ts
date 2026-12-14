@@ -110,6 +110,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/stock/{variantId}/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Goods received, damaged items or a count; repeating the same key changes the stock once */
+        post: operations["add"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/products": {
         parameters: {
             query?: never;
@@ -274,6 +291,57 @@ export interface paths {
         };
         /** Start the Google login; returns to the given path afterwards */
         get: operations["startGoogleLogin"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/stock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Stock of every variant by product name; search by words or SKU */
+        get: operations["stock"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/stock/{variantId}/reservations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Orders waiting for this item, oldest first, at most 100 */
+        get: operations["reservations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/stock/{variantId}/movements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every change of the number on hand, newest first */
+        get: operations["movements"];
         put?: never;
         post?: never;
         delete?: never;
@@ -448,6 +516,23 @@ export interface components {
             email?: string | null;
             phone?: string | null;
         };
+        StockEntryForm: {
+            /** @enum {string} */
+            type: "RECEIVED" | "DAMAGED" | "COUNTED";
+            /** Format: int32 */
+            quantity: number;
+            /** Format: int32 */
+            expectedOnHand?: number | null;
+            note?: string | null;
+        };
+        StockNumbers: {
+            /** Format: int32 */
+            onHand: number;
+            /** Format: int32 */
+            reserved: number;
+            /** Format: int32 */
+            available: number;
+        };
         ProductVersion: {
             /** Format: int32 */
             version: number;
@@ -507,6 +592,68 @@ export interface components {
             email?: string | null;
             /** @enum {string|null} */
             role?: "CUSTOMER" | "ADMIN" | null;
+        };
+        PageStockRow: {
+            items: components["schemas"]["StockRow"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalItems: number;
+            /** Format: int32 */
+            totalPages: number;
+        };
+        StockRow: {
+            /** Format: uuid */
+            variantId: string;
+            /** Format: uuid */
+            productId: string;
+            productName: string;
+            size?: string | null;
+            colour?: string | null;
+            sku?: string | null;
+            /** Format: int32 */
+            onHand: number;
+            /** Format: int32 */
+            reserved: number;
+            /** Format: int32 */
+            available: number;
+            /** Format: int32 */
+            waitingCustomers: number;
+        };
+        StockReservation: {
+            orderNumber?: string | null;
+            /** Format: int32 */
+            quantity: number;
+            /** @enum {string} */
+            status: "HELD" | "CONFIRMED" | "PACKED" | "RELEASED";
+            /** Format: date-time */
+            at: string;
+        };
+        PageStockMovement: {
+            items: components["schemas"]["StockMovement"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalItems: number;
+            /** Format: int32 */
+            totalPages: number;
+        };
+        StockMovement: {
+            /** Format: date-time */
+            at: string;
+            /** @enum {string} */
+            type: "RECEIVED" | "DAMAGED" | "COUNTED" | "PACKED" | "RETURNED";
+            /** Format: int32 */
+            change: number;
+            /** Format: int32 */
+            onHandAfter: number;
+            note?: string | null;
+            orderNumber?: string | null;
+            actorName: string;
         };
         PageProductRow: {
             items: components["schemas"]["ProductRow"][];
@@ -799,6 +946,34 @@ export interface operations {
             };
         };
     };
+    add: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                variantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockEntryForm"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StockNumbers"];
+                };
+            };
+        };
+    };
     products: {
         parameters: {
             query?: {
@@ -1076,6 +1251,76 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    stock: {
+        parameters: {
+            query?: {
+                q?: string;
+                filter?: "ALL" | "OUT_OF_STOCK" | "SHORTFALL";
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageStockRow"];
+                };
+            };
+        };
+    };
+    reservations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                variantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StockReservation"][];
+                };
+            };
+        };
+    };
+    movements: {
+        parameters: {
+            query?: {
+                page?: number;
+            };
+            header?: never;
+            path: {
+                variantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageStockMovement"];
+                };
             };
         };
     };

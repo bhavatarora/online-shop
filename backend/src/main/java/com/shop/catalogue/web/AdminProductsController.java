@@ -1,8 +1,8 @@
 package com.shop.catalogue.web;
 
+import com.shop.catalogue.AdminSearch;
 import com.shop.catalogue.ImageProperties;
 import com.shop.catalogue.ProductStatus;
-import com.shop.catalogue.SearchQuery;
 import com.shop.catalogue.domain.ProductAdminService;
 import com.shop.catalogue.domain.ProductForm;
 import com.shop.catalogue.domain.ProductPhotoService;
@@ -19,7 +19,6 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -80,21 +79,11 @@ class AdminProductsController {
       where.add("p.status = cast(:status as catalogue.product_status)");
       params.put("status", status.name());
     }
-    String typed = q == null ? "" : q.trim();
-    if (!typed.isEmpty()) {
-      List<String> words = new ArrayList<>();
-      List<String> patterns = SearchQuery.patterns(typed);
-      for (int i = 0; i < patterns.size(); i++) {
-        words.add("p.search_text like :w" + i);
-        params.put("w" + i, patterns.get(i));
-      }
-      String sku = "exists (select 1 from catalogue.product_variant v where v.product_id = p.id"
-          + " and lower(v.sku) like :sku escape '\\')";
-      params.put("sku", "%" + typed.toLowerCase(Locale.ROOT).replace("\\", "\\\\").replace("%", "\\%")
-          .replace("_", "\\_") + "%");
-      where.add("(" + (words.isEmpty() ? "false" : String.join(" and ", words)) + " or " + sku + ")");
-    }
-    String filter = where.isEmpty() ? "" : " where " + String.join(" and ", where);
+    AdminSearch search = AdminSearch.of(q, "exists (select 1 from catalogue.product_variant v where v.product_id = p.id"
+        + " and lower(v.sku) like :sku escape '\\')");
+    where.add(search.condition());
+    params.putAll(search.params());
+    String filter = " where " + String.join(" and ", where);
     long total = jdbcClient.sql("select count(*) from catalogue.product p" + filter).params(params)
         .query(Long.class).single();
     List<ProductRow> rows = jdbcClient.sql("""
