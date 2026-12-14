@@ -6,6 +6,7 @@ import { OrderActions } from "@/features/orders/OrderActions";
 import { StatusBadge, statusText } from "@/features/ui/StatusBadge";
 import { formatDate, formatDateTime, formatRupees } from "@/lib/format";
 import { findSampleOrder, sampleOrders, sampleShop } from "@/lib/sample-data";
+import { stateName } from "@/lib/indian-states";
 
 export function generateStaticParams() {
   return sampleOrders.map((o) => ({ n: o.orderNumber }));
@@ -175,7 +176,7 @@ async function OrderContent({ params }: { params: PageProps<"/orders/[n]">["para
               {a.line2 && `, ${a.line2}`}
               {a.landmark && `, ${a.landmark}`}
               <br />
-              {a.city}, {a.state} {a.pinCode}
+              {a.city}, {stateName(a.state)} {a.pinCode}
             </p>
           </div>
           <p className="text-sm text-muted" title="The receipt page comes in session 12">

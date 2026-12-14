@@ -4,6 +4,42 @@
  */
 
 export interface paths {
+    "/api/v1/addresses/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change one of my addresses */
+        put: operations["changeAddress"];
+        post?: never;
+        /** Delete one of my addresses; if it was the default, the newest one becomes the default */
+        delete: operations["deleteAddress"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My name, email (from Google, read-only) and phone */
+        get: operations["account"];
+        /** Change my name and phone */
+        put: operations["changeAccount"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/logout": {
         parameters: {
             query?: never;
@@ -32,6 +68,58 @@ export interface paths {
         put?: never;
         /** Log out of all devices: deletes every session of this user */
         post: operations["logoutAll"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/customers/{accountId}/unblock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Unblock a customer with a reason */
+        post: operations["unblock"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/customers/{accountId}/block": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Block a customer with a reason; they are logged out everywhere at once */
+        post: operations["block"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/addresses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My addresses, the default first */
+        get: operations["addresses"];
+        put?: never;
+        /** Add an address (at most 10; the first becomes the default) */
+        post: operations["addAddress"];
         delete?: never;
         options?: never;
         head?: never;
@@ -89,10 +177,106 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/customers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Customers, newest first; search in name, phone and email */
+        get: operations["customers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/customers/{accountId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One customer with the history of blocks, unblocks and role changes */
+        get: operations["customer"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AddressForm: {
+            recipientName: string;
+            phone: string;
+            line1: string;
+            line2?: string | null;
+            landmark?: string | null;
+            city: string;
+            /** @enum {string} */
+            state: "ANDHRA_PRADESH" | "ARUNACHAL_PRADESH" | "ASSAM" | "BIHAR" | "CHHATTISGARH" | "GOA" | "GUJARAT" | "HARYANA" | "HIMACHAL_PRADESH" | "JHARKHAND" | "KARNATAKA" | "KERALA" | "MADHYA_PRADESH" | "MAHARASHTRA" | "MANIPUR" | "MEGHALAYA" | "MIZORAM" | "NAGALAND" | "ODISHA" | "PUNJAB" | "RAJASTHAN" | "SIKKIM" | "TAMIL_NADU" | "TELANGANA" | "TRIPURA" | "UTTAR_PRADESH" | "UTTARAKHAND" | "WEST_BENGAL" | "ANDAMAN_AND_NICOBAR_ISLANDS" | "CHANDIGARH" | "DADRA_AND_NAGAR_HAVELI_AND_DAMAN_AND_DIU" | "DELHI" | "JAMMU_AND_KASHMIR" | "LADAKH" | "LAKSHADWEEP" | "PUDUCHERRY";
+            pinCode: string;
+            isDefault?: boolean | null;
+        };
+        Address: {
+            /** Format: uuid */
+            id: string;
+            recipientName: string;
+            phone: string;
+            line1: string;
+            line2?: string | null;
+            landmark?: string | null;
+            city: string;
+            /** @enum {string} */
+            state: "ANDHRA_PRADESH" | "ARUNACHAL_PRADESH" | "ASSAM" | "BIHAR" | "CHHATTISGARH" | "GOA" | "GUJARAT" | "HARYANA" | "HIMACHAL_PRADESH" | "JHARKHAND" | "KARNATAKA" | "KERALA" | "MADHYA_PRADESH" | "MAHARASHTRA" | "MANIPUR" | "MEGHALAYA" | "MIZORAM" | "NAGALAND" | "ODISHA" | "PUNJAB" | "RAJASTHAN" | "SIKKIM" | "TAMIL_NADU" | "TELANGANA" | "TRIPURA" | "UTTAR_PRADESH" | "UTTARAKHAND" | "WEST_BENGAL" | "ANDAMAN_AND_NICOBAR_ISLANDS" | "CHANDIGARH" | "DADRA_AND_NAGAR_HAVELI_AND_DAMAN_AND_DIU" | "DELHI" | "JAMMU_AND_KASHMIR" | "LADAKH" | "LAKSHADWEEP" | "PUDUCHERRY";
+            pinCode: string;
+            isDefault: boolean;
+        };
+        AccountForm: {
+            name: string;
+            phone?: string | null;
+        };
+        Account: {
+            name?: string | null;
+            email?: string | null;
+            phone?: string | null;
+        };
+        ReasonForm: {
+            reason: string;
+        };
+        CustomerDetail: {
+            /** Format: uuid */
+            accountId: string;
+            name?: string | null;
+            phone?: string | null;
+            email?: string | null;
+            /** @enum {string} */
+            source: "WEBSITE" | "ADMIN";
+            /** @enum {string|null} */
+            userStatus?: "ACTIVE" | "BLOCKED" | "DELETED" | null;
+            /** Format: int64 */
+            orderCount: number;
+            /** Format: date-time */
+            createdAt: string;
+            userHistory: components["schemas"]["HistoryEntry"][];
+        };
+        HistoryEntry: {
+            /** Format: date-time */
+            at: string;
+            /** @enum {string} */
+            action: "BLOCKED" | "UNBLOCKED" | "ROLE_CHANGED" | "DELETED";
+            reason?: string | null;
+            actorName: string;
+        };
         Delivery: {
             /** Format: int64 */
             chargePaise: number;
@@ -122,6 +306,30 @@ export interface components {
             /** @enum {string|null} */
             role?: "CUSTOMER" | "ADMIN" | null;
         };
+        CustomerRow: {
+            /** Format: uuid */
+            accountId: string;
+            name?: string | null;
+            phone?: string | null;
+            email?: string | null;
+            /** @enum {string} */
+            source: "WEBSITE" | "ADMIN";
+            /** @enum {string|null} */
+            userStatus?: "ACTIVE" | "BLOCKED" | "DELETED" | null;
+            /** Format: int64 */
+            orderCount: number;
+        };
+        PageCustomerRow: {
+            items: components["schemas"]["CustomerRow"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalItems: number;
+            /** Format: int32 */
+            totalPages: number;
+        };
     };
     responses: never;
     parameters: never;
@@ -131,6 +339,96 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    changeAddress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddressForm"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Address"];
+                };
+            };
+        };
+    };
+    deleteAddress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    account: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Account"];
+                };
+            };
+        };
+    };
+    changeAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountForm"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Account"];
+                };
+            };
+        };
+    };
     logout: {
         parameters: {
             query?: never;
@@ -164,6 +462,102 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    unblock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonForm"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CustomerDetail"];
+                };
+            };
+        };
+    };
+    block: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonForm"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CustomerDetail"];
+                };
+            };
+        };
+    };
+    addresses: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Address"][];
+                };
+            };
+        };
+    };
+    addAddress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddressForm"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Address"];
+                };
             };
         };
     };
@@ -224,6 +618,51 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    customers: {
+        parameters: {
+            query?: {
+                q?: string;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageCustomerRow"];
+                };
+            };
+        };
+    };
+    customer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CustomerDetail"];
+                };
             };
         };
     };

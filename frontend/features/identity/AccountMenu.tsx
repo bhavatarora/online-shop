@@ -63,6 +63,9 @@ export function AccountMenu() {
               Admin pages
             </Link>
           )}
+          <Link role="menuitem" href="/account" className={item} onClick={() => setOpen(false)}>
+            My account
+          </Link>
           <Link role="menuitem" href="/orders" className={item} onClick={() => setOpen(false)}>
             My orders
           </Link>

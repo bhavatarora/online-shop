@@ -30,3 +30,9 @@ export const formatDateTime = (iso: string) => dateTime.format(new Date(iso));
 /** A date without time, such as "2026-12-10". */
 export const formatDate = (isoDate: string) =>
   dateOnly.format(new Date(isoDate.length === 10 ? `${isoDate}T12:00:00+05:30` : isoDate));
+
+/** "+919876543210" → "+91 98765 43210"; anything else unchanged. */
+export function formatPhone(phone: string): string {
+  const m = /^\+91(\d{5})(\d{5})$/.exec(phone);
+  return m ? `+91 ${m[1]} ${m[2]}` : phone;
+}

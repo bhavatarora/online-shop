@@ -14,7 +14,7 @@ const MENU = [
   { href: "/admin/orders", label: "Orders", ready: true },
   { href: "/admin/products", label: "Products", ready: true },
   { href: "/admin/stock", label: "Stock", ready: false },
-  { href: "/admin/customers", label: "Customers", ready: false },
+  { href: "/admin/customers", label: "Customers", ready: true },
   { href: "/admin/settings", label: "Settings", ready: false },
 ];
 

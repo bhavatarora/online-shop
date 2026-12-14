@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDate, formatDateTime, formatRupees } from "./format";
+import { formatDate, formatDateTime, formatPhone, formatRupees } from "./format";
 
 describe("formatRupees", () => {
   it("shows whole rupees without paise", () => {
@@ -25,5 +25,12 @@ describe("dates", () => {
 
   it("shows a plain date on the same day everywhere", () => {
     expect(formatDate("2026-12-10")).toBe("10 Dec 2026");
+  });
+});
+
+describe("formatPhone", () => {
+  it("groups an Indian mobile number", () => {
+    expect(formatPhone("+919876543210")).toBe("+91 98765 43210");
+    expect(formatPhone("12345")).toBe("12345");
   });
 });

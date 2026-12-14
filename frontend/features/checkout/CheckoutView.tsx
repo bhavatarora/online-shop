@@ -7,7 +7,9 @@ import { useCart } from "@/features/cart/CartContext";
 import { deliveryChargeFor, sampleCodLimitPaise, sampleServedPins } from "@/lib/sample-data";
 import { formatRupees } from "@/lib/format";
 import { linkText, mainButton, outlineButton } from "@/features/ui/button";
-import { AddressForm } from "./AddressForm";
+import { AddressForm } from "@/features/account/AddressForm";
+import { normalisePhone } from "@/lib/address-rules";
+import { stateName } from "@/lib/indian-states";
 
 const METHOD_TEXT: Record<"ONLINE" | "COD", { title: string; hint: string }> = {
   ONLINE: { title: "Pay online", hint: "UPI, cards or net banking" },
@@ -82,7 +84,7 @@ export function CheckoutView({
                   <span className="block font-medium text-base">{a.recipientName}</span>
                   {a.line1}
                   {a.line2 && `, ${a.line2}`}
-                  {a.landmark && `, ${a.landmark}`}, {a.city}, {a.state} {a.pinCode}
+                  {a.landmark && `, ${a.landmark}`}, {a.city}, {stateName(a.state)} {a.pinCode}
                   <span className="block text-muted">{a.phone}</span>
                 </span>
               </label>
@@ -92,14 +94,30 @@ export function CheckoutView({
             <p className="mt-2 text-sm font-medium text-problem">We do not deliver to PIN code {address?.pinCode} yet. Please choose another address.</p>
           )}
           {adding ? (
-            <AddressForm
-              onCancel={addresses.length ? () => setAdding(false) : undefined}
-              onSave={(a) => {
-                setAddresses([...addresses, a]);
-                setAddressId(a.id);
-                setAdding(false);
-              }}
-            />
+            <div className="mt-3">
+              <AddressForm
+                title="New address"
+                submitLabel="Use this address"
+                onCancel={addresses.length ? () => setAdding(false) : undefined}
+                onSave={async (v) => {
+                  const a: Address = {
+                    id: `new-${Date.now()}`,
+                    recipientName: v.recipientName.trim(),
+                    phone: normalisePhone(v.phone)!,
+                    line1: v.line1.trim(),
+                    line2: v.line2.trim() || undefined,
+                    landmark: v.landmark.trim() || undefined,
+                    city: v.city.trim(),
+                    state: v.state,
+                    pinCode: v.pinCode.trim(),
+                    isDefault: false,
+                  };
+                  setAddresses([...addresses, a]);
+                  setAddressId(a.id);
+                  setAdding(false);
+                }}
+              />
+            </div>
           ) : (
             <button type="button" className={`${outlineButton} mt-3`} onClick={() => setAdding(true)}>
               Add an address
