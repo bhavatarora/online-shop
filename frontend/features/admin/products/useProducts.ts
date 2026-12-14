@@ -53,6 +53,24 @@ export function useSaveProduct() {
   });
 }
 
+export function useProductStatus() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, version, action }: { id: string; version: number; action: "publish" | "archive" }) => {
+      const options = { params: { path: { id } }, body: { version } };
+      const { data, error } = action === "publish"
+        ? await browserApi().POST("/api/v1/admin/products/{id}/publish", options)
+        : await browserApi().POST("/api/v1/admin/products/{id}/archive", options);
+      if (!data) throw new ApiFailure(error as ApiError);
+      return data;
+    },
+    onSuccess: (data) => {
+      queryClient.setQueryData(["admin", "product", data.id], data);
+      queryClient.invalidateQueries({ queryKey: ["admin", "products"] });
+    },
+  });
+}
+
 export function usePricePreview(mrpPaise: number, discountPercent: number) {
   const [args, setArgs] = useState({ mrpPaise, discountPercent });
   useEffect(() => {

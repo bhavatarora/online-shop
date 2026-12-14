@@ -2,8 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
-import { useEffect } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { useMe } from "@/features/identity/useMe";
 import { Logo } from "@/features/layout/Logo";
 import { mainButton } from "@/features/ui/button";
@@ -18,12 +17,20 @@ const MENU = [
   { href: "/admin/settings", label: "Settings", ready: false },
 ];
 
+const noChanges = () => () => {};
+
+/** False on the server and for the first drawing in the browser, which must match what the server sent. */
+function useInBrowser() {
+  return useSyncExternalStore(noChanges, () => true, () => false);
+}
+
 /**
  * Only admins see the admin pages: visitors go to the login page and back, customers see "Admins only". The
  * backend refuses /api/v1/admin/** to everyone else anyway; this only gives a clear screen.
  */
 function AdminOnly({ children }: { children: React.ReactNode }) {
   const { data: me, isPending, isError } = useMe();
+  const inBrowser = useInBrowser();
   const pathname = usePathname();
   const visitor = me && !me.loggedIn;
 
@@ -31,7 +38,7 @@ function AdminOnly({ children }: { children: React.ReactNode }) {
     if (visitor) window.location.assign(loginUrl(pathname));
   }, [visitor, pathname]);
 
-  if (isPending || visitor) {
+  if (!inBrowser || isPending || visitor) {
     return <p className="p-8 text-muted">Checking your login…</p>;
   }
   if (isError) {

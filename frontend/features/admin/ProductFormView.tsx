@@ -3,10 +3,13 @@
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { formatRupees } from "@/lib/format";
-import { mainButton, outlineButton } from "@/features/ui/button";
+import { dangerButton, mainButton, outlineButton } from "@/features/ui/button";
 import { ApiFailure } from "@/features/account/useAccount";
-import { fillVariants, optionInUse } from "./variants";
-import { usePricePreview, useSaveProduct, type ProductForm } from "./products/useProducts";
+import { fillVariants, missingForPublish, optionInUse } from "./variants";
+import { missingText } from "./products/photos";
+import { PhotosEditor } from "./products/PhotosEditor";
+import { usePhotos } from "./products/usePhotos";
+import { usePricePreview, useProductStatus, useSaveProduct, type ProductForm } from "./products/useProducts";
 
 const input = "min-h-11 w-full rounded-[8px] border border-line bg-page px-3 focus:border-brand focus:outline-none aria-[invalid=true]:border-problem";
 const label = "mb-1 block text-sm font-medium";
@@ -58,7 +61,7 @@ function OptionEditor({ kind, options, onChange, inUse, error }: {
           <li key={o.id ?? o.value} className="flex min-h-11 items-center gap-1 rounded-[8px] border border-line pl-3">
             {o.value}
             <button type="button" disabled={inUse(o.value)}
-              title={inUse(o.value) ? "A saved variant uses it; switch the variant off instead" : `Remove ${o.value}`}
+              title={inUse(o.value) ? "A saved variant or photo uses it" : `Remove ${o.value}`}
               aria-label={`Remove ${o.value}`} onClick={() => onChange(options.filter((x) => x !== o))}
               className="flex size-11 items-center justify-center text-problem disabled:text-line">
               ×
@@ -78,15 +81,28 @@ function OptionEditor({ kind, options, onChange, inUse, error }: {
   );
 }
 
-export function ProductFormView({ initial }: { initial: ProductForm }) {
+/** What saving would send, without the parts the server decides. */
+function content(form: ProductForm): string {
+  return JSON.stringify({
+    ...form, version: undefined, status: undefined, slug: undefined, pricePaise: undefined, images: undefined,
+    variants: fillVariants(form.sizes.map((s) => s.value), form.colours.map((c) => c.value), form.variants),
+  });
+}
+
+export function ProductFormView({ initial, onCreated }: { initial: ProductForm; onCreated?: () => void }) {
   const router = useRouter();
+  const formId = useId(); // Next.js can keep another product form on the page, hidden
   const save = useSaveProduct();
+  const changeStatus = useProductStatus();
+  const [savedContent, setSavedContent] = useState(() => content(initial));
   const [form, setForm] = useState(initial);
+  const photos = usePhotos(form.id, initial.images ?? []);
   const [hasSizes, setHasSizes] = useState(initial.sizes.length > 0);
   const [hasColours, setHasColours] = useState(initial.colours.length > 0);
   const [mrpText, setMrpText] = useState(initial.mrpPaise ? String(initial.mrpPaise / 100) : "");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState<{ text: string; good: boolean; reload?: boolean } | null>(null);
+  const [leaving, setLeaving] = useState(false);
   const isNew = !form.id;
 
   const sizes = hasSizes ? form.sizes : [];
@@ -103,34 +119,77 @@ export function ProductFormView({ initial }: { initial: ProductForm }) {
   const err = (field: string) => errors[field];
   const variantErrors = Object.entries(errors).filter(([k]) => k.startsWith("variants"));
 
+  const body: ProductForm = {
+    ...form, mrpPaise, sizes, colours, variants,
+    keywords: form.keywords ?? "", pricePaise: undefined, images: undefined,
+  };
+  const changed = content(body) !== savedContent;
+  const missing = missingForPublish(variants, photos.photos.length);
+  const busy = save.isPending || changeStatus.isPending || leaving;
+
+  const showFailure = (e: unknown) => {
+    const error = e instanceof ApiFailure ? e.error : undefined;
+    if (error?.code === "VALIDATION_FAILED" && error.fieldErrors) {
+      setErrors(Object.fromEntries(error.fieldErrors.map((f) => [f.field, f.message])));
+      setMessage({ good: false, text: "Please correct the marked fields." });
+    } else if (error?.code === "VERSION_CONFLICT" || error?.code === "STATUS_CHANGED") {
+      setMessage({ good: false, reload: true,
+        text: "Someone else saved this product in the meantime. Your changes are still here; reload to see the latest and enter them again." });
+    } else if (error?.code === "SKU_ALREADY_USED") {
+      setMessage({ good: false, text: "One of the SKUs is already used by another product." });
+    } else if (error?.code === "PRODUCT_NOT_READY") {
+      const { missing } = error.details as { missing: ("VARIANT" | "IMAGE")[] };
+      setMessage({ good: false, text: `A published product needs ${missingText(missing)}.` });
+    } else {
+      setMessage({ good: false, text: "Could not save. Please try again." });
+    }
+  };
+
+  const saveForm = async () => {
+    const saved = await save.mutateAsync(body);
+    setErrors({});
+    if (isNew) return saved;
+    setForm(saved);
+    setSavedContent(content(saved));
+    return saved;
+  };
+
   const submit = async () => {
     setMessage(null);
-    const body: ProductForm = {
-      ...form, mrpPaise, sizes, colours, variants,
-      keywords: form.keywords ?? "", pricePaise: undefined, images: undefined,
-    };
     try {
-      const saved = await save.mutateAsync(body);
-      setErrors({});
+      const saved = await saveForm();
       if (isNew) {
+        setLeaving(true);
+        onCreated?.();
         router.replace(`/admin/products/${saved.id}`);
-        return;
-      }
-      setForm(saved);
-      setMessage({ good: true, text: "Saved." });
-    } catch (e) {
-      const error = e instanceof ApiFailure ? e.error : undefined;
-      if (error?.code === "VALIDATION_FAILED" && error.fieldErrors) {
-        setErrors(Object.fromEntries(error.fieldErrors.map((f) => [f.field, f.message])));
-        setMessage({ good: false, text: "Please correct the marked fields." });
-      } else if (error?.code === "VERSION_CONFLICT") {
-        setMessage({ good: false, reload: true,
-          text: "Someone else saved this product in the meantime. Your changes are still here; reload to see the latest and enter them again." });
-      } else if (error?.code === "SKU_ALREADY_USED") {
-        setMessage({ good: false, text: "One of the SKUs is already used by another product." });
       } else {
-        setMessage({ good: false, text: "Could not save. Please try again." });
+        setMessage({ good: true, text: "Saved." });
       }
+    } catch (e) {
+      showFailure(e);
+    }
+  };
+
+  const publish = async () => {
+    setMessage(null);
+    try {
+      const current = changed ? await saveForm() : form;
+      const { version, status, slug } = await changeStatus.mutateAsync({ id: current.id!, version: current.version!, action: "publish" });
+      setForm((f) => ({ ...f, version, status, slug }));
+      setMessage({ good: true, text: "Published." });
+    } catch (e) {
+      showFailure(e);
+    }
+  };
+
+  const archive = async () => {
+    setMessage(null);
+    try {
+      const { version, status } = await changeStatus.mutateAsync({ id: form.id!, version: form.version!, action: "archive" });
+      setForm((f) => ({ ...f, version, status })); // keeps what is typed but not saved
+      setMessage({ good: true, text: "Archived. Customers no longer see this product." });
+    } catch (e) {
+      showFailure(e);
     }
   };
 
@@ -147,32 +206,32 @@ export function ProductFormView({ initial }: { initial: ProductForm }) {
 
       <section className="grid gap-4">
         <div>
-          <label htmlFor="name" className={label}>Name</label>
-          <input id="name" className={input} maxLength={150} value={form.name} aria-invalid={!!err("name")} onChange={(e) => set("name", e.target.value)} />
+          <label htmlFor={`${formId}-name`} className={label}>Name</label>
+          <input id={`${formId}-name`} className={input} maxLength={150} value={form.name} aria-invalid={!!err("name")} onChange={(e) => set("name", e.target.value)} />
           {err("name") && <p className="mt-1 text-sm text-problem">{err("name")}</p>}
           {form.slug && <p className="mt-1 text-sm text-muted">Page address: /products/{form.slug}</p>}
         </div>
         <div>
-          <label htmlFor="description" className={label}>Description</label>
-          <textarea id="description" rows={4} className={`${input} py-2`} value={form.description} aria-invalid={!!err("description")} onChange={(e) => set("description", e.target.value)} />
+          <label htmlFor={`${formId}-description`} className={label}>Description</label>
+          <textarea id={`${formId}-description`} rows={4} className={`${input} py-2`} value={form.description} aria-invalid={!!err("description")} onChange={(e) => set("description", e.target.value)} />
           {err("description") && <p className="mt-1 text-sm text-problem">{err("description")}</p>}
         </div>
         <div>
-          <label htmlFor="keywords" className={label}>Keywords <span className="font-normal text-muted">(optional)</span></label>
-          <input id="keywords" className={input} maxLength={300} aria-describedby="keywords-hint" value={form.keywords} onChange={(e) => set("keywords", e.target.value)} />
-          <p id="keywords-hint" className="mt-1 text-sm text-muted">Words customers may search, such as clothes, clothing, men</p>
+          <label htmlFor={`${formId}-keywords`} className={label}>Keywords <span className="font-normal text-muted">(optional)</span></label>
+          <input id={`${formId}-keywords`} className={input} maxLength={300} aria-describedby={`${formId}-keywords-hint`} value={form.keywords} onChange={(e) => set("keywords", e.target.value)} />
+          <p id={`${formId}-keywords-hint`} className="mt-1 text-sm text-muted">Words customers may search, such as clothes, clothing, men</p>
         </div>
       </section>
 
       <section className="grid gap-4 sm:grid-cols-3">
         <div>
-          <label htmlFor="mrp" className={label}>MRP (₹)</label>
-          <input id="mrp" className={input} inputMode="decimal" value={mrpText} aria-invalid={!!err("mrpPaise")} onChange={(e) => setMrpText(e.target.value.replace(/[^\d.]/g, ""))} />
+          <label htmlFor={`${formId}-mrp`} className={label}>MRP (₹)</label>
+          <input id={`${formId}-mrp`} className={input} inputMode="decimal" value={mrpText} aria-invalid={!!err("mrpPaise")} onChange={(e) => setMrpText(e.target.value.replace(/[^\d.]/g, ""))} />
           {err("mrpPaise") && <p className="mt-1 text-sm text-problem">{err("mrpPaise")}</p>}
         </div>
         <div>
-          <label htmlFor="discount" className={label}>Discount (%)</label>
-          <input id="discount" type="number" min={0} max={90} className={input} value={form.discountPercent} aria-invalid={!!err("discountPercent")}
+          <label htmlFor={`${formId}-discount`} className={label}>Discount (%)</label>
+          <input id={`${formId}-discount`} type="number" min={0} max={90} className={input} value={form.discountPercent} aria-invalid={!!err("discountPercent")}
             onChange={(e) => set("discountPercent", Math.min(90, Math.max(0, Number(e.target.value) || 0)))} />
           {err("discountPercent") && <p className="mt-1 text-sm text-problem">{err("discountPercent")}</p>}
         </div>
@@ -183,8 +242,8 @@ export function ProductFormView({ initial }: { initial: ProductForm }) {
           </p>
         </div>
         <div>
-          <label htmlFor="featured" className={label}>Featured position <span className="font-normal text-muted">(optional)</span></label>
-          <input id="featured" type="number" min={1} className={input} value={form.featuredRank ?? ""}
+          <label htmlFor={`${formId}-featured`} className={label}>Featured position <span className="font-normal text-muted">(optional)</span></label>
+          <input id={`${formId}-featured`} type="number" min={1} className={input} value={form.featuredRank ?? ""}
             onChange={(e) => set("featuredRank", e.target.value ? Number(e.target.value) : null)} />
           {err("featuredRank") && <p className="mt-1 text-sm text-problem">{err("featuredRank")}</p>}
         </div>
@@ -200,7 +259,7 @@ export function ProductFormView({ initial }: { initial: ProductForm }) {
         <Switch checked={hasColours} disabled={hasColours && savedColourInUse} onChange={setHasColours}>Comes in colours</Switch>
         {hasColours && (
           <OptionEditor kind="colour" options={form.colours} onChange={(v) => set("colours", v)}
-            inUse={(v) => optionInUse("colour", v, form.variants)} error={err("colours")} />
+            inUse={(v) => optionInUse("colour", v, form.variants) || photos.photos.some((p) => p.colourId && p.colourId === form.colours.find((c) => c.value === v)?.id)} error={err("colours")} />
         )}
 
         <div className="overflow-x-auto">
@@ -243,28 +302,41 @@ export function ProductFormView({ initial }: { initial: ProductForm }) {
       <section className="grid gap-4 sm:grid-cols-2">
         <h2 className="text-xl font-semibold sm:col-span-2">Packaging details</h2>
         <div>
-          <label htmlFor="net" className={label}>Net quantity</label>
-          <input id="net" className={input} maxLength={60} value={form.netQuantity ?? ""} onChange={(e) => set("netQuantity", e.target.value)} />
+          <label htmlFor={`${formId}-net`} className={label}>Net quantity</label>
+          <input id={`${formId}-net`} className={input} maxLength={60} value={form.netQuantity ?? ""} onChange={(e) => set("netQuantity", e.target.value)} />
         </div>
         <div>
-          <label htmlFor="origin" className={label}>Country of origin</label>
-          <input id="origin" className={input} maxLength={60} value={form.countryOfOrigin ?? ""} onChange={(e) => set("countryOfOrigin", e.target.value)} />
+          <label htmlFor={`${formId}-origin`} className={label}>Country of origin</label>
+          <input id={`${formId}-origin`} className={input} maxLength={60} value={form.countryOfOrigin ?? ""} onChange={(e) => set("countryOfOrigin", e.target.value)} />
         </div>
         <div className="sm:col-span-2">
-          <label htmlFor="maker" className={label}>Manufacturer name and address</label>
-          <input id="maker" className={input} maxLength={300} value={form.manufacturerDetails ?? ""} onChange={(e) => set("manufacturerDetails", e.target.value)} />
+          <label htmlFor={`${formId}-maker`} className={label}>Manufacturer name and address</label>
+          <input id={`${formId}-maker`} className={input} maxLength={300} value={form.manufacturerDetails ?? ""} onChange={(e) => set("manufacturerDetails", e.target.value)} />
         </div>
       </section>
 
       <section className="flex flex-col gap-2">
-        <h2 className="text-xl font-semibold">Photos and publishing</h2>
-        <p className="rounded-[8px] bg-grey p-4 text-muted">Coming soon. New products are saved as drafts.</p>
+        <h2 className="text-xl font-semibold">Photos</h2>
+        {isNew
+          ? <p className="rounded-[8px] bg-grey p-4 text-muted">Create the product first; then you can add photos and publish it.</p>
+          : <PhotosEditor editor={photos} colours={colours} />}
       </section>
 
       <div className="sticky bottom-0 flex flex-wrap items-center gap-3 border-t border-line bg-page py-3">
-        <button type="submit" className={mainButton} disabled={save.isPending}>
+        <button type="submit" className={mainButton} disabled={busy}>
           {save.isPending ? "Saving…" : isNew ? "Create product" : "Save"}
         </button>
+        {!isNew && form.status !== "PUBLISHED" && (
+          <button type="button" className={outlineButton} disabled={busy || photos.busy || missing.length > 0} onClick={publish}>
+            {changed ? "Save and publish" : "Publish"}
+          </button>
+        )}
+        {form.status === "PUBLISHED" && (
+          <button type="button" className={dangerButton} disabled={busy} onClick={archive}>Archive</button>
+        )}
+        {!isNew && form.status !== "PUBLISHED" && missing.length > 0 && (
+          <p className="text-sm text-muted">To publish, this product needs {missingText(missing)}.</p>
+        )}
         {message?.reload && (
           <button type="button" className={outlineButton} onClick={() => window.location.reload()}>Reload</button>
         )}
