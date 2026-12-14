@@ -4,12 +4,14 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { UserIcon } from "@/features/ui/icons";
+import { useInBrowser } from "@/features/ui/useInBrowser";
 import { loginUrl } from "@/lib/api/client";
 import { useLogout, useMe } from "./useMe";
 import { Spinner } from "@/features/ui/Spinner";
 
 export function AccountMenu() {
   const { data: me, isPending } = useMe();
+  const inBrowser = useInBrowser();
   const logout = useLogout();
   const pathname = usePathname();
   const inAdmin = pathname.startsWith("/admin");
@@ -28,7 +30,7 @@ export function AccountMenu() {
     };
   }, [open]);
 
-  if (isPending) {
+  if (!inBrowser || isPending) {
     return <span className="flex size-11 items-center justify-center text-muted" role="status" aria-label="Checking login"><Spinner /></span>;
   }
   if (!me?.loggedIn) {

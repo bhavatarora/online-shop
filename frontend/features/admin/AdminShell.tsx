@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import { AccountMenu } from "@/features/identity/AccountMenu";
 import { useMe } from "@/features/identity/useMe";
 import { Logo } from "@/features/layout/Logo";
 import { mainButton } from "@/features/ui/button";
 import { MenuIcon } from "@/features/ui/icons";
+import { useInBrowser } from "@/features/ui/useInBrowser";
 import { loginUrl } from "@/lib/api/client";
 import { Loading } from "@/features/ui/Spinner";
 
@@ -18,13 +19,6 @@ const MENU = [
   { href: "/admin/customers", label: "Customers", ready: true },
   { href: "/admin/settings", label: "Settings", ready: false },
 ];
-
-const noChanges = () => () => {};
-
-/** False on the server and for the first drawing in the browser, which must match what the server sent. */
-function useInBrowser() {
-  return useSyncExternalStore(noChanges, () => true, () => false);
-}
 
 /**
  * Only admins see the admin pages: visitors go to the login page and back, customers see "Admins only". The

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import type { Product, ReturnPolicy } from "@/lib/types";
-import { mainButton, outlineButton } from "@/features/ui/button";
+import { mainButton } from "@/features/ui/button";
 import { useCart } from "@/features/cart/CartContext";
 import { Price } from "@/features/ui/Price";
 import { ProductPhoto } from "./ProductPhoto";
@@ -16,7 +16,6 @@ export function ProductDetails({ product, returnPolicy }: { product: Product; re
   const [choice, setChoice] = useState<Choice>(() => initialChoice(product));
   const [photo, setPhoto] = useState(0);
   const [message, setMessage] = useState<string | null>(null);
-  const [alert, setAlert] = useState(false);
   const cart = useCart();
 
   const photos = photosFor(product, choice.colourId);
@@ -46,13 +45,9 @@ export function ProductDetails({ product, returnPolicy }: { product: Product; re
       </button>
     );
   } else {
-    action = alert ? (
-      <button type="button" className={`${outlineButton} w-full`} onClick={() => { setAlert(false); setMessage("Alert cancelled."); }}>
-        Cancel alert
-      </button>
-    ) : (
-      <button type="button" className={`${mainButton} w-full`} onClick={() => { setAlert(true); setMessage("We will email you when it is back in stock."); }}>
-        Notify me
+    action = (
+      <button type="button" className={`${mainButton} w-full`} disabled>
+        Sold out
       </button>
     );
   }
@@ -132,17 +127,19 @@ export function ProductDetails({ product, returnPolicy }: { product: Product; re
 
         <div>
           <h2 className="mb-1 font-semibold">Description</h2>
-          <p className="text-ink">{product.description}</p>
+          <p className="whitespace-pre-line break-words text-ink">{product.description}</p>
         </div>
 
-        <div>
-          <h2 className="mb-1 font-semibold">Packaging details</h2>
-          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-            {product.netQuantity && (<><dt className="text-muted">Net quantity</dt><dd>{product.netQuantity}</dd></>)}
-            {product.countryOfOrigin && (<><dt className="text-muted">Country of origin</dt><dd>{product.countryOfOrigin}</dd></>)}
-            {product.manufacturerDetails && (<><dt className="text-muted">Manufacturer</dt><dd>{product.manufacturerDetails}</dd></>)}
-          </dl>
-        </div>
+        {(product.netQuantity || product.countryOfOrigin || product.manufacturerDetails) && (
+          <div>
+            <h2 className="mb-1 font-semibold">Packaging details</h2>
+            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+              {product.netQuantity && (<><dt className="text-muted">Net quantity</dt><dd>{product.netQuantity}</dd></>)}
+              {product.countryOfOrigin && (<><dt className="text-muted">Country of origin</dt><dd>{product.countryOfOrigin}</dd></>)}
+              {product.manufacturerDetails && (<><dt className="text-muted">Manufacturer</dt><dd>{product.manufacturerDetails}</dd></>)}
+            </dl>
+          </div>
+        )}
 
         <div>
           <h2 className="mb-1 font-semibold">Returns</h2>

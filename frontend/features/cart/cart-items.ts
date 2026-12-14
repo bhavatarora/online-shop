@@ -3,7 +3,7 @@ import type { CartItem, Product } from "@/lib/types";
 export const MAX_ITEMS = 50;
 export const MAX_EACH = 10;
 
-export function cartImage(p: Product, colourId?: string) {
+export function cartImage(p: Product, colourId?: string | null) {
   return (
     (colourId && p.images.find((i) => i.colourId === colourId)) ||
     p.images.find((i) => !i.colourId) ||

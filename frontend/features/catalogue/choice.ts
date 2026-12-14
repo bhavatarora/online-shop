@@ -12,7 +12,7 @@ export function initialChoice(p: Product): Choice {
 export function chosenVariant(p: Product, c: Choice) {
   if (p.sizes.length > 0 && !c.sizeId) return undefined;
   if (p.colours.length > 0 && !c.colourId) return undefined;
-  return p.variants.find((v) => v.sizeId === c.sizeId && v.colourId === c.colourId);
+  return p.variants.find((v) => (v.sizeId ?? undefined) === c.sizeId && (v.colourId ?? undefined) === c.colourId);
 }
 
 /**

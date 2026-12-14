@@ -1,9 +1,5 @@
 import type { Image } from "@/lib/types";
 
-/**
- * The prototype's sample photos (baseUrl "/sample/...") are single drawings in public/sample; real photos come as
- * {baseUrl}/400.jpg, /800.jpg and /1600.jpg.
- */
 export function ProductPhoto({
   image,
   sizes = "(min-width: 1024px) 25vw, 50vw",
@@ -21,15 +17,12 @@ export function ProductPhoto({
       </div>
     );
   }
-  const sample = image.baseUrl.startsWith("/sample/");
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      src={sample ? `${image.baseUrl}.svg` : `${image.baseUrl}/800.jpg`}
-      srcSet={
-        sample ? undefined : `${image.baseUrl}/400.jpg 400w, ${image.baseUrl}/800.jpg 800w, ${image.baseUrl}/1600.jpg 1600w`
-      }
-      sizes={sample ? undefined : sizes}
+      src={`${image.baseUrl}/800.jpg`}
+      srcSet={`${image.baseUrl}/400.jpg 400w, ${image.baseUrl}/800.jpg 800w, ${image.baseUrl}/1600.jpg 1600w`}
+      sizes={sizes}
       alt={image.alt}
       width={image.width}
       height={image.height}

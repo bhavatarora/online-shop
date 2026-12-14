@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { findSampleProduct } from "@/lib/sample-data";
+import { bottle, giftBox, shirt } from "@/lib/test-products";
 import { chooseColour, chosenVariant, initialChoice, photosFor, sizeStates } from "./choice";
-
-const shirt = findSampleProduct("classic-cotton-shirt-men")!;
-const bottle = findSampleProduct("steel-water-bottle")!;
-const giftBox = findSampleProduct("festive-gift-box")!;
 
 describe("product choice", () => {
   it("preselects nothing when there are several choices", () => {
@@ -40,6 +36,7 @@ describe("product choice", () => {
   });
 
   it("works for a product with sizes only", () => {
+    expect(chosenVariant(bottle, { sizeId: "b-500" })?.id).toBe("v-bottle-500");
     expect(sizeStates(bottle, {}).find((s) => s.value === "1 litre")).toMatchObject({ exists: true, soldOut: true });
   });
 });

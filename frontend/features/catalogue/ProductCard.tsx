@@ -6,7 +6,7 @@ import { ProductPhoto } from "./ProductPhoto";
 export function ProductCard({ card }: { card: Card }) {
   return (
     <Link href={`/products/${card.slug}`} className="group flex flex-col gap-2 rounded-[8px]">
-      <ProductPhoto image={card.image} />
+      <ProductPhoto image={card.image ?? null} />
       <div className="flex flex-col gap-0.5 px-0.5">
         <h3 className="line-clamp-2 text-base leading-snug group-hover:text-brand">{card.name}</h3>
         <Price pricePaise={card.pricePaise} mrpPaise={card.mrpPaise} discountPercent={card.discountPercent} />

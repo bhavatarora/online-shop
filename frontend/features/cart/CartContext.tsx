@@ -2,7 +2,6 @@
 
 import { useSyncExternalStore } from "react";
 import type { CartItem, Product } from "@/lib/types";
-import { sampleCartItems } from "@/lib/sample-data";
 import { addItem, itemCount, removeItem, setQuantity } from "./cart-items";
 
 /*
@@ -10,7 +9,8 @@ import { addItem, itemCount, removeItem, setQuantity } from "./cart-items";
  * in this browser tab (sessionStorage), so it survives a reload; nothing is sent to
  * a server.
  */
-const KEY = "happybag-prototype-cart";
+const KEY = "happybag-preview-cart";
+const EMPTY: CartItem[] = [];
 const listeners = new Set<() => void>();
 let items: CartItem[] | null = null;
 
@@ -18,9 +18,9 @@ function read(): CartItem[] {
   if (items === null) {
     try {
       const saved = sessionStorage.getItem(KEY);
-      items = saved ? (JSON.parse(saved) as CartItem[]) : sampleCartItems;
+      items = saved ? (JSON.parse(saved) as CartItem[]) : EMPTY;
     } catch {
-      items = sampleCartItems;
+      items = EMPTY;
     }
   }
   return items;
@@ -42,7 +42,7 @@ const subscribe = (l: () => void) => {
 };
 
 export function useCart() {
-  const current = useSyncExternalStore(subscribe, read, () => sampleCartItems);
+  const current = useSyncExternalStore(subscribe, read, () => EMPTY);
   return {
     items: current,
     count: itemCount(current),

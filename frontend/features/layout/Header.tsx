@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { CartBadge } from "@/features/cart/CartBadge";
 import { AccountMenu, IfLoggedIn } from "@/features/identity/AccountMenu";
 import { Bell } from "./Bell";
@@ -16,7 +17,10 @@ export function Header() {
             <Bell notices={sampleNotices} />
           </IfLoggedIn>
           <CartBadge />
-          <AccountMenu />
+          {/* It needs the page address, which for a product is known only when the page is asked for. */}
+          <Suspense fallback={<span className="size-11" />}>
+            <AccountMenu />
+          </Suspense>
         </nav>
       </div>
     </header>

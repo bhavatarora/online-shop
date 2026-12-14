@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { findSampleProduct } from "@/lib/sample-data";
+import { shirt } from "@/lib/test-products";
 import { addItem, itemCount, removeItem, setQuantity } from "./cart-items";
-
-const shirt = findSampleProduct("classic-cotton-shirt-men")!;
 
 describe("prototype cart", () => {
   it("adds a new item with the picture of its colour", () => {

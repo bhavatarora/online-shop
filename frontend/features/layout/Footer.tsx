@@ -32,7 +32,7 @@ export function Footer() {
       </div>
       <div className="border-t border-line">
         <p className="mx-auto max-w-[1200px] px-4 py-4 text-sm text-muted">
-          Prototype with sample data; nothing is saved.{" "}
+          Products are real; the cart, checkout and orders are still a preview.{" "}
           <Link href="/admin/orders" className="text-brand underline">
             Open the admin pages
           </Link>

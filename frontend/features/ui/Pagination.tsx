@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LinkSpinner } from "./LinkSpinner";
 
 export function Pagination({
   page,
@@ -13,12 +14,13 @@ export function Pagination({
   const pages = Array.from({ length: totalPages }, (_, i) => i + 1).filter(
     (n) => n === 1 || n === totalPages || Math.abs(n - page) <= 1,
   );
-  const cell = "flex min-h-11 min-w-11 items-center justify-center rounded-[8px] px-3";
+  const cell = "relative flex min-h-11 min-w-11 items-center justify-center rounded-[8px] px-3";
   return (
     <nav aria-label="Pages" className="mt-8 flex flex-wrap items-center justify-center gap-1">
       {page > 1 && (
         <Link href={hrefFor(page - 1)} className={`${cell} text-brand hover:bg-grey`}>
           Previous
+          <LinkSpinner />
         </Link>
       )}
       {pages.map((n, i) => (
@@ -31,6 +33,7 @@ export function Pagination({
           ) : (
             <Link href={hrefFor(n)} className={`${cell} hover:bg-grey`}>
               {n}
+              <LinkSpinner />
             </Link>
           )}
         </span>
@@ -38,6 +41,7 @@ export function Pagination({
       {page < totalPages && (
         <Link href={hrefFor(page + 1)} className={`${cell} text-brand hover:bg-grey`}>
           Next
+          <LinkSpinner />
         </Link>
       )}
     </nav>

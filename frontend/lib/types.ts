@@ -3,32 +3,11 @@
  * types generated from the backend's OpenAPI description as each page is connected.
  */
 
+import type { Schemas } from "./api/client";
+
 export type Image = { baseUrl: string; alt: string; width: number; height: number };
-export type Option = { id: string; value: string };
-
-export type Card = {
-  slug: string;
-  name: string;
-  mrpPaise: number;
-  discountPercent: number;
-  pricePaise: number;
-  image: Image | null;
-  inStock: boolean;
-};
-
-export type Variant = { id: string; sizeId?: string; colourId?: string; inStock: boolean };
-
-export type Product = Omit<Card, "image" | "inStock"> & {
-  id: string;
-  description: string;
-  countryOfOrigin?: string;
-  manufacturerDetails?: string;
-  netQuantity?: string;
-  sizes: Option[];
-  colours: Option[];
-  variants: Variant[];
-  images: (Image & { colourId?: string })[];
-};
+export type Card = Schemas["Card"];
+export type Product = Schemas["Product"];
 
 export type IndianState = string;
 

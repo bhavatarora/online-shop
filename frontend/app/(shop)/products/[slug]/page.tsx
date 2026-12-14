@@ -3,32 +3,30 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ProductDetails } from "@/features/catalogue/ProductDetails";
-import { findSampleProduct, sampleProducts, sampleShop } from "@/lib/sample-data";
 import { Loading } from "@/features/ui/Spinner";
-
-export function generateStaticParams() {
-  return sampleProducts.map((p) => ({ slug: p.slug }));
-}
+import { getProduct, getShopInfo } from "@/lib/api/shop";
 
 export async function generateMetadata({ params }: PageProps<"/products/[slug]">): Promise<Metadata> {
   const { slug } = await params;
-  return { title: findSampleProduct(slug)?.name ?? "Product not found" };
+  // If the backend cannot be reached, the page itself shows the error.
+  const product = await getProduct(slug).catch(() => null);
+  return { title: product?.name ?? "Product" };
 }
 
 async function ProductContent({ params }: { params: PageProps<"/products/[slug]">["params"] }) {
   const { slug } = await params;
-  const product = findSampleProduct(slug);
+  const [product, shop] = await Promise.all([getProduct(slug), getShopInfo()]);
   if (!product) notFound();
   return (
     <>
-      <nav aria-label="Breadcrumb" className="mb-4 text-sm text-muted">
+      <nav aria-label="Breadcrumb" className="mb-4 text-sm break-words text-muted">
         <Link href="/products" className="hover:text-brand">
           All products
         </Link>
         <span aria-hidden="true"> / </span>
         <span>{product.name}</span>
       </nav>
-      <ProductDetails product={product} returnPolicy={sampleShop.returnPolicy} />
+      <ProductDetails key={product.id} product={product} returnPolicy={shop.returnPolicy} />
     </>
   );
 }
