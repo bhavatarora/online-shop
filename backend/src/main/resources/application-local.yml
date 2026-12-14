@@ -5,6 +5,16 @@ shop:
     provider: simulator
   payments:
     provider: simulator
+  admin-emails: ${SHOP_ADMIN_EMAILS:admin@example.com}
+  # Local limits, decided by the owner (Open points): 30 minutes idle and 2 hours at most. For the session 4 check,
+  # start the backend with SHOP_SESSION_IDLE=2m and SHOP_SESSION_MAX=10m (see README).
+  session:
+    customer-idle: ${SHOP_SESSION_IDLE:30m}
+    customer-max: ${SHOP_SESSION_MAX:2h}
+    admin-idle: ${SHOP_SESSION_IDLE:30m}
+    admin-max: ${SHOP_SESSION_MAX:2h}
+    recent-login: 5m
+    activity-save-interval: 15s
 
 springdoc:
   api-docs:

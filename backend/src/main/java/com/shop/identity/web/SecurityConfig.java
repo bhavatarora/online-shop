@@ -1,0 +1,96 @@
+package com.shop.identity.web;
+
+import com.shop.identity.data.AppUserRepository;
+import com.shop.identity.session.SessionAuthFilter;
+import com.shop.shared.ApiErrorWriter;
+import com.shop.shared.ErrorCode;
+import com.shop.shared.ShopProperties;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.time.Clock;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.context.RequestAttributeSecurityContextRepository;
+import org.springframework.security.web.context.SecurityContextHolderFilter;
+import org.springframework.security.web.csrf.CsrfFilter;
+import org.springframework.security.web.csrf.CsrfToken;
+import org.springframework.web.filter.OncePerRequestFilter;
+
+/**
+ * LLD sections 2 and 6. Everything under /api needs login except the public endpoints; /api/v1/admin/** needs the
+ * admin role. Changes need the CSRF header X-XSRF-TOKEN, copied from the cookie XSRF-TOKEN; only the payment
+ * webhook is exempt. The login itself is kept in our own session (see SessionAuthFilter), not by Spring Security.
+ */
+@Configuration(proxyBeanMethods = false)
+@EnableWebSecurity
+class SecurityConfig {
+
+  /** LLD section 8, public endpoints (some arrive in later sessions). */
+  static final String[] PUBLIC_GET = {
+    "/api/v1/home", "/api/v1/products", "/api/v1/products/*", "/api/v1/product-urls", "/api/v1/media/**",
+    "/api/v1/shop-info", "/api/v1/me", "/api/v1/auth/google", "/api/v1/auth/oauth2/**", "/api/v1/auth/*/callback",
+    "/api/v1/dev/**", "/api/v1/openapi", "/api/v1/openapi/**", "/api/v1/swagger-ui", "/api/v1/swagger-ui/**",
+    "/api/v1/swagger-ui.html"
+  };
+
+  static final String[] PUBLIC_POST = {"/api/v1/cart/preview", "/api/v1/payments/webhook/*", "/api/v1/dev/**"};
+
+  static final String WEBHOOK = "/api/v1/payments/webhook/**";
+
+  @Bean
+  SecurityFilterChain apiSecurity(
+      HttpSecurity http, AppUserRepository users, ShopProperties shop, Clock clock, LoginFlow flow) throws Exception {
+    http
+        .securityContext(c -> c.securityContextRepository(new RequestAttributeSecurityContextRepository()))
+        // No session settings here on purpose: Spring Security keeps no login in the session (our own login gives
+        // every session a new ID in Sessions.start), and a session policy would make it change the session ID on
+        // every request (see LoginAndSessionTest.theSessionKeepsItsIdBetweenRequests).
+        .requestCache(c -> c.disable())
+        .formLogin(f -> f.disable())
+        .httpBasic(b -> b.disable())
+        .logout(l -> l.disable())
+        .anonymous(a -> {})
+        .csrf(c -> c.spa().ignoringRequestMatchers(WEBHOOK))
+        .headers(h -> h.cacheControl(cc -> cc.disable()))
+        .addFilterAfter(new SessionAuthFilter(users, shop, clock), SecurityContextHolderFilter.class)
+        .addFilterAfter(new CsrfCookieFilter(), CsrfFilter.class)
+        .authorizeHttpRequests(a -> a
+            .requestMatchers(HttpMethod.GET, PUBLIC_GET).permitAll()
+            .requestMatchers(HttpMethod.POST, PUBLIC_POST).permitAll()
+            .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
+            .requestMatchers("/api/**").authenticated()
+            .anyRequest().permitAll())
+        .exceptionHandling(e -> e
+            .authenticationEntryPoint((req, res, ex) -> ApiErrorWriter.write(res, ErrorCode.LOGIN_REQUIRED))
+            .accessDeniedHandler((req, res, ex) -> ApiErrorWriter.write(res, ErrorCode.FORBIDDEN)));
+
+    if (shop.login().provider() == ShopProperties.LoginProvider.GOOGLE) {
+      GoogleLoginHandler google = new GoogleLoginHandler(flow);
+      http.oauth2Login(o -> o
+          .authorizationEndpoint(a -> a.baseUri("/api/v1/auth/oauth2"))
+          .redirectionEndpoint(r -> r.baseUri("/api/v1/auth/*/callback"))
+          .successHandler(google)
+          .failureHandler(google));
+    }
+    return http.build();
+  }
+
+  /** Sends the XSRF-TOKEN cookie to the browser on its first visit, so the UI can copy it into the header. */
+  static final class CsrfCookieFilter extends OncePerRequestFilter {
+    @Override
+    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
+        throws ServletException, IOException {
+      if (request.getAttribute(CsrfToken.class.getName()) instanceof CsrfToken token) {
+        token.getToken();
+      }
+      chain.doFilter(request, response);
+    }
+  }
+}

@@ -15,7 +15,10 @@ class EnvironmentCheckTest {
   @EnableConfigurationProperties(ShopProperties.class)
   static class Config {}
 
-  final ApplicationContextRunner runner = new ApplicationContextRunner().withUserConfiguration(Config.class);
+  final ApplicationContextRunner runner = new ApplicationContextRunner().withUserConfiguration(Config.class)
+      .withPropertyValues(
+          "shop.session.customer-idle=2m", "shop.session.customer-max=10m", "shop.session.admin-idle=2m",
+          "shop.session.admin-max=10m", "shop.session.recent-login=5m", "shop.session.activity-save-interval=15s");
 
   private ApplicationContextRunner with(String environment, String publicUrl, String login, String payments) {
     ApplicationContextRunner r = runner.withPropertyValues(
@@ -55,6 +58,14 @@ class EnvironmentCheckTest {
   @Test
   void productionRefusesTheLoginSimulator() {
     refuses(with("production", "https://shop.example.in", "simulator", "none"), "login simulator");
+  }
+
+  @Test
+  void sessionLimitsAreRequired() {
+    new ApplicationContextRunner().withUserConfiguration(Config.class)
+        .withPropertyValues("shop.environment=local", "shop.public-url=http://localhost:3000",
+            "shop.login.provider=simulator", "shop.payments.provider=simulator")
+        .run(context -> assertThat(context.getStartupFailure()).rootCause().hasMessageContaining("shop.session needs"));
   }
 
   @Test

@@ -1,14 +1,15 @@
 package com.shop.shared;
 
-import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.matchesPattern;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.jayway.jsonpath.JsonPath;
+import com.shop.Browser;
 import com.shop.ShopTest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -23,12 +24,17 @@ import org.springframework.context.annotation.Import;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
-/** LLD section 2: the error format, the request ID and private answers. */
+/**
+ * LLD section 2: the error format, the request ID and private answers. The test endpoints are under /api, so they
+ * are called as a logged-in user, with the CSRF header for changes.
+ */
 @ShopTest
 @AutoConfigureMockMvc
 @Import(ApiErrorTest.FailingController.class)
@@ -67,6 +73,11 @@ class ApiErrorTest {
 
   @Autowired MockMvc mvc;
 
+  private static org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder get(String path) {
+    return org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(path).with(user("ravi"));
+  }
+
+
   @Test
   void apiErrorsUseProblemJsonWithCodeAndRequestId() throws Exception {
     mvc.perform(get("/api/v1/test/conflict"))
@@ -81,21 +92,28 @@ class ApiErrorTest {
         .andExpect(header().string(RequestId.HEADER, matchesPattern(UUID_PATTERN)));
   }
 
+  /** Sends a form as a logged-in customer, with the CSRF header the UI copies from its cookie. */
+  private MvcResult postForm(String json) throws Exception {
+    Browser ravi = new Browser(mvc);
+    ravi.login("ravi");
+    return ravi.perform(ravi.withCsrf(MockMvcRequestBuilders.post("/api/v1/test/form")
+        .contentType(MediaType.APPLICATION_JSON).content(json)));
+  }
+
   @Test
   void validationErrorsListTheFields() throws Exception {
-    mvc.perform(post("/api/v1/test/form").contentType(MediaType.APPLICATION_JSON)
-            .content("{\"name\":\" \",\"pinCode\":\"5600381\"}"))
-        .andExpect(status().is(422))
-        .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
-        .andExpect(jsonPath("$.fieldErrors[*].field").value(hasItem("name")))
-        .andExpect(jsonPath("$.fieldErrors[*].field").value(hasItem("pinCode")));
+    MvcResult result = postForm("{\"name\":\" \",\"pinCode\":\"5600381\"}");
+    assertThat(result.getResponse().getStatus()).isEqualTo(422);
+    String body = result.getResponse().getContentAsString();
+    assertThat(JsonPath.<String>read(body, "$.code")).isEqualTo("VALIDATION_FAILED");
+    assertThat(JsonPath.<List<String>>read(body, "$.fieldErrors[*].field")).contains("name", "pinCode");
   }
 
   @Test
   void brokenJsonIsBadRequest() throws Exception {
-    mvc.perform(post("/api/v1/test/form").contentType(MediaType.APPLICATION_JSON).content("{nope"))
-        .andExpect(status().isBadRequest())
-        .andExpect(jsonPath("$.code").value("BAD_REQUEST"));
+    MvcResult result = postForm("{nope");
+    assertThat(result.getResponse().getStatus()).isEqualTo(400);
+    assertThat(JsonPath.<String>read(result.getResponse().getContentAsString(), "$.code")).isEqualTo("BAD_REQUEST");
   }
 
   @Test

@@ -25,6 +25,17 @@ spring:
     placeholders:
       appUser: ${DB_APP_USER:shop_app}
 
+  # Real Google login (shop.login.provider = google): client ID and secret from .env, never committed.
+  security:
+    oauth2:
+      client:
+        registration:
+          google:
+            client-id: ${GOOGLE_CLIENT_ID:not-set}
+            client-secret: ${GOOGLE_CLIENT_SECRET:not-set}
+            scope: openid,email,profile
+            redirect-uri: ${shop.public-url}/api/v1/auth/google/callback
+
   jpa:
     # A connection is held only during a transaction.
     open-in-view: false
@@ -44,6 +55,16 @@ shop:
     provider: google
   payments:
     provider: none
+  # Admin role only for these emails, and only if Google says the email is verified (LLD section 6).
+  admin-emails: ${SHOP_ADMIN_EMAILS:}
+  # Production limits (LLD section 7); application-local.yml has the local ones.
+  session:
+    customer-idle: 14d
+    customer-max: 90d
+    admin-idle: 30m
+    admin-max: 8h
+    recent-login: 10m
+    activity-save-interval: 1m
 
 # The API description and Swagger UI exist only locally (application-local.yml).
 springdoc:

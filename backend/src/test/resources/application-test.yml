@@ -12,6 +12,15 @@ shop:
     provider: simulator
   payments:
     provider: simulator
+  admin-emails: admin@example.com
+  # The session tests use the short local limits of LLD section 7.
+  session:
+    customer-idle: 2m
+    customer-max: 10m
+    admin-idle: 2m
+    admin-max: 10m
+    recent-login: 5m
+    activity-save-interval: 15s
 
 springdoc:
   api-docs:
