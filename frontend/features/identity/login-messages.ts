@@ -1,6 +1,6 @@
 export const LOGIN_ERRORS: Record<string, string> = {
   cancelled: "The login was cancelled. You can try again whenever you like.",
-  blocked: "This account cannot log in. Please contact us if you think this is a mistake.",
+  blocked: "Your account has been blocked, so you cannot log in. If you think this is a mistake, please contact us. Our email address and phone number are at the bottom of this page.",
   failed: "The login did not work. Please try again.",
 };
 
