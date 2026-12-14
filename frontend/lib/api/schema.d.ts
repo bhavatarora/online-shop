@@ -248,6 +248,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Published products; every searched word must appear in the name, keywords or colours */
+        get: operations["products_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/products/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One published product with the sizes, colours and variants on sale */
+        get: operations["product_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/media/products/{productId}/{imageId}/{width}.jpg": {
         parameters: {
             query?: never;
@@ -274,6 +308,23 @@ export interface paths {
         };
         /** Who is logged in; the UI keeps no login data of its own */
         get: operations["me"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/home": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Featured products by their position, and the newest ones; at most 12 each */
+        get: operations["home"];
         put?: never;
         post?: never;
         delete?: never;
@@ -586,12 +637,91 @@ export interface components {
             returnPolicy: components["schemas"]["ReturnPolicy"];
             paymentMethods: ("ONLINE" | "COD")[];
         };
+        Card: {
+            slug: string;
+            name: string;
+            /** Format: int64 */
+            mrpPaise: number;
+            /** Format: int32 */
+            discountPercent: number;
+            /** Format: int64 */
+            pricePaise: number;
+            image?: components["schemas"]["Photo"];
+            inStock: boolean;
+        };
+        PageCard: {
+            items: components["schemas"]["Card"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalItems: number;
+            /** Format: int32 */
+            totalPages: number;
+        };
+        Photo: {
+            baseUrl: string;
+            alt: string;
+            /** Format: int32 */
+            width: number;
+            /** Format: int32 */
+            height: number;
+        };
+        Product: {
+            /** Format: uuid */
+            id: string;
+            slug: string;
+            name: string;
+            description: string;
+            /** Format: int64 */
+            mrpPaise: number;
+            /** Format: int32 */
+            discountPercent: number;
+            /** Format: int64 */
+            pricePaise: number;
+            countryOfOrigin?: string | null;
+            manufacturerDetails?: string | null;
+            netQuantity?: string | null;
+            sizes: components["schemas"]["ProductOption"][];
+            colours: components["schemas"]["ProductOption"][];
+            variants: components["schemas"]["ProductVariant"][];
+            images: components["schemas"]["ProductPhoto"][];
+        };
+        ProductOption: {
+            /** Format: uuid */
+            id: string;
+            value: string;
+        };
+        ProductPhoto: {
+            baseUrl: string;
+            alt: string;
+            /** Format: int32 */
+            width: number;
+            /** Format: int32 */
+            height: number;
+            /** Format: uuid */
+            colourId?: string | null;
+        };
+        ProductVariant: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            sizeId?: string | null;
+            /** Format: uuid */
+            colourId?: string | null;
+            inStock: boolean;
+        };
         Me: {
             loggedIn: boolean;
             name?: string | null;
             email?: string | null;
             /** @enum {string|null} */
             role?: "CUSTOMER" | "ADMIN" | null;
+        };
+        Home: {
+            featured: components["schemas"]["Card"][];
+            newest: components["schemas"]["Card"][];
         };
         PageStockRow: {
             items: components["schemas"]["StockRow"][];
@@ -1190,6 +1320,54 @@ export interface operations {
             };
         };
     };
+    products_1: {
+        parameters: {
+            query?: {
+                q?: string;
+                sort?: "newest" | "price_asc" | "price_desc";
+                inStock?: boolean;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageCard"];
+                };
+            };
+        };
+    };
+    product_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Product"];
+                };
+            };
+        };
+    };
     photo: {
         parameters: {
             query?: never;
@@ -1230,6 +1408,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Me"];
+                };
+            };
+        };
+    };
+    home: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Home"];
                 };
             };
         };
