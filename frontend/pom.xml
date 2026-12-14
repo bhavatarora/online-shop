@@ -48,6 +48,17 @@
             </configuration>
           </execution>
           <execution>
+            <!-- TypeScript types from lib/api/openapi.json, which the backend tests write (backend builds first). -->
+            <id>api-types</id>
+            <phase>generate-sources</phase>
+            <goals>
+              <goal>npm</goal>
+            </goals>
+            <configuration>
+              <arguments>run api:types</arguments>
+            </configuration>
+          </execution>
+          <execution>
             <id>npm-test</id>
             <phase>test</phase>
             <goals>

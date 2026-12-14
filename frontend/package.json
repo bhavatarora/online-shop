@@ -9,10 +9,12 @@
     "lint": "eslint",
     "test": "vitest run",
     "predev": "node scripts/copy-brand.mjs",
-    "prebuild": "node scripts/copy-brand.mjs"
+    "prebuild": "node scripts/copy-brand.mjs",
+    "api:types": "openapi-typescript lib/api/openapi.json -o lib/api/schema.d.ts"
   },
   "dependencies": {
     "next": "16.5.1",
+    "openapi-fetch": "0.17.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
@@ -23,6 +25,7 @@
     "@types/react-dom": "19.3.0",
     "eslint": "10.17.0",
     "eslint-config-next": "16.5.1",
+    "openapi-typescript": "7.13.0",
     "tailwindcss": "4.3.3",
     "typescript": "5.9.3",
     "vitest": "5.1.2"
