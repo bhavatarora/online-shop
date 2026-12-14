@@ -1,8 +1,8 @@
 "use client";
 
-import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { ME_KEY, type Me } from "./useMe";
+import { ME_KEY, useMe } from "./useMe";
 
 /**
  * TanStack Query for personal data loaded in the browser. When the logged-in user changes, all held
@@ -22,7 +22,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
 
 function ClearOnUserChange() {
   const queryClient = useQueryClient();
-  const { data } = useQuery<Me>({ queryKey: ME_KEY, enabled: false });
+  const { data } = useMe();
   const previous = useRef<string | null | undefined>(undefined);
   const current = data ? (data.loggedIn ? `${data.email}` : null) : undefined;
 
