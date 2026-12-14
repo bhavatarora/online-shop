@@ -1,7 +1,8 @@
 # Secrets and local data
 .env
 .env.local
-data/
+/data/
+/backend/data/
 
 # Backend
 target/
@@ -56,4 +57,4 @@ Thumbs.db
 /nbbuild/
 /nbdist/
 /nbproject/private/
-build/
+/build/
