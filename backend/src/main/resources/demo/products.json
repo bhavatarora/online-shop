@@ -1,0 +1,105 @@
+[
+  {
+    "name": "Canvas tote bag", "keywords": "bags, shopping bag, cotton, men, women", "mrpRupees": 299, "discountPercent": 0, "featured": 6,
+    "description": "A sturdy canvas bag with an inside pocket, big enough for a day's shopping.", "netQuantity": "1 bag",
+    "sizes": [], "colours": ["Natural", "Black"],
+    "stock": [{ "colour": "Natural", "quantity": 30 }, { "colour": "Black", "quantity": 25 }],
+    "photos": [{ "file": "tote-natural", "colour": "Natural", "alt": "Natural canvas tote bag" }, { "file": "tote-black", "colour": "Black", "alt": "Black canvas tote bag" }]
+  },
+  {
+    "name": "Ruled notebook", "keywords": "diary, stationery, office, school, gift", "mrpRupees": 249, "discountPercent": 20, "featured": null,
+    "description": "192 ruled pages of smooth paper, a hard cover and an elastic band.", "netQuantity": "1 notebook",
+    "sizes": ["A5", "A6"], "colours": [],
+    "stock": [{ "size": "A5", "quantity": 40 }, { "size": "A6", "quantity": 0 }],
+    "photos": [{ "file": "notebook-blue", "colour": null, "alt": "Blue notebook with an elastic band" }]
+  },
+  {
+    "name": "Cotton T-shirt for women", "keywords": "clothes, clothing, tshirt, top, casual", "mrpRupees": 499, "discountPercent": 0, "featured": null,
+    "description": "A soft round-neck T-shirt in combed cotton.", "netQuantity": "1 T-shirt",
+    "sizes": ["S", "M", "L"], "colours": ["Pink", "Grey"],
+    "stock": [
+      { "size": "S", "colour": "Pink", "quantity": 12 }, { "size": "M", "colour": "Pink", "quantity": 15 },
+      { "size": "L", "colour": "Pink", "quantity": 9 }, { "size": "M", "colour": "Grey", "quantity": 10 }
+    ],
+    "photos": [{ "file": "tee-pink", "colour": "Pink", "alt": "Pink cotton T-shirt" }, { "file": "tee-grey", "colour": "Grey", "alt": "Grey cotton T-shirt" }]
+  },
+  {
+    "name": "Folding umbrella", "keywords": "rain, monsoon, men, women", "mrpRupees": 499, "discountPercent": 20, "featured": 4,
+    "description": "Compact three-fold umbrella with a strong frame and a quick-dry canopy.", "netQuantity": "1 umbrella",
+    "sizes": [], "colours": ["Black", "Navy", "Maroon"],
+    "stock": [{ "colour": "Black", "quantity": 18 }, { "colour": "Navy", "quantity": 0 }, { "colour": "Maroon", "quantity": 7 }],
+    "photos": [
+      { "file": "umbrella-black", "colour": "Black", "alt": "Black folding umbrella" },
+      { "file": "umbrella-navy", "colour": "Navy", "alt": "Navy folding umbrella" },
+      { "file": "umbrella-maroon", "colour": "Maroon", "alt": "Maroon folding umbrella" }
+    ]
+  },
+  {
+    "name": "Ceramic coffee mug", "keywords": "cup, tea, kitchen, gift", "mrpRupees": 349, "discountPercent": 0, "featured": null,
+    "description": "A hand-glazed mug for 300 ml of coffee or chai. Safe in the microwave and the dishwasher.", "netQuantity": "1 mug",
+    "sizes": [], "colours": [],
+    "stock": [{ "quantity": 22 }],
+    "photos": [{ "file": "mug-terracotta", "colour": null, "alt": "Terracotta ceramic mug" }]
+  },
+  {
+    "name": "Steel water bottle", "keywords": "flask, sports, office, school, travel", "mrpRupees": 599, "discountPercent": 0, "featured": 3,
+    "description": "Double-wall stainless steel bottle. Keeps water cold for 24 hours and hot for 12.", "netQuantity": "1 bottle",
+    "sizes": ["500 ml", "750 ml", "1 litre"], "colours": [],
+    "stock": [{ "size": "500 ml", "quantity": 20 }, { "size": "750 ml", "quantity": 14 }, { "size": "1 litre", "quantity": 0 }],
+    "photos": [{ "file": "bottle-steel", "colour": null, "alt": "Steel water bottle" }]
+  },
+  {
+    "name": "Cotton cap", "keywords": "hat, sports, summer, men, women, clothing", "mrpRupees": 399, "discountPercent": 10, "featured": null,
+    "description": "A light cotton cap with an adjustable strap.", "netQuantity": "1 cap",
+    "sizes": [], "colours": ["Black", "Red"],
+    "stock": [{ "colour": "Black", "quantity": 16 }, { "colour": "Red", "quantity": 11 }],
+    "photos": [{ "file": "cap-black", "colour": "Black", "alt": "Black cotton cap" }, { "file": "cap-red", "colour": "Red", "alt": "Red cotton cap" }]
+  },
+  {
+    "name": "Cotton kurta for men", "keywords": "clothes, clothing, festive, ethnic", "mrpRupees": 1099, "discountPercent": 25, "featured": 5,
+    "description": "A straight-cut cotton kurta for festivals and everyday comfort.", "netQuantity": "1 kurta",
+    "sizes": ["M", "L", "XL"], "colours": [],
+    "stock": [{ "size": "M", "quantity": 8 }, { "size": "L", "quantity": 10 }, { "size": "XL", "quantity": 6 }],
+    "photos": [{ "file": "kurta-cream", "colour": null, "alt": "Cream cotton kurta" }]
+  },
+  {
+    "name": "Classic cotton shirt for men", "keywords": "clothes, clothing, formal, office", "mrpRupees": 999, "discountPercent": 15, "featured": 1,
+    "description": "A soft, breathable cotton shirt with a regular fit. Easy to wash and iron, and smart enough for the office.", "netQuantity": "1 shirt",
+    "sizes": ["S", "M", "L", "XL"], "colours": ["White", "Sky blue"],
+    "stock": [
+      { "size": "S", "colour": "White", "quantity": 10 }, { "size": "M", "colour": "White", "quantity": 12 }, { "size": "L", "colour": "White", "quantity": 8 },
+      { "size": "S", "colour": "Sky blue", "quantity": 6 }, { "size": "M", "colour": "Sky blue", "quantity": 9 },
+      { "size": "L", "colour": "Sky blue", "quantity": 0 }, { "size": "XL", "colour": "Sky blue", "quantity": 4 }
+    ],
+    "photos": [
+      { "file": "shirt-white", "colour": "White", "alt": "White cotton shirt, front" },
+      { "file": "shirt-white-back", "colour": "White", "alt": "White cotton shirt, back" },
+      { "file": "shirt-sky", "colour": "Sky blue", "alt": "Sky blue cotton shirt, front" },
+      { "file": "fabric-white", "colour": null, "alt": "Close-up of the cotton fabric" }
+    ]
+  },
+  {
+    "name": "Striped wool scarf", "keywords": "winter, warm, men, women, clothing", "mrpRupees": 799, "discountPercent": 30, "featured": null,
+    "description": "A soft, warm scarf with light stripes and fringes.", "netQuantity": "1 scarf",
+    "sizes": [], "colours": ["Maroon"],
+    "stock": [{ "colour": "Maroon", "quantity": 13 }],
+    "photos": [{ "file": "scarf-maroon", "colour": "Maroon", "alt": "Maroon wool scarf" }]
+  },
+  {
+    "name": "Festive gift box", "keywords": "diwali, present, hamper", "mrpRupees": 1499, "discountPercent": 0, "featured": null,
+    "description": "A ready-to-give box with a bottle, a tote bag and a handwritten card.", "netQuantity": "1 box with 3 items",
+    "sizes": [], "colours": [],
+    "stock": [{ "quantity": 0 }],
+    "photos": [{ "file": "gift-box", "colour": null, "alt": "Festive gift box" }]
+  },
+  {
+    "name": "Linen shirt for women", "keywords": "clothes, clothing, summer, office", "mrpRupees": 1299, "discountPercent": 10, "featured": 2,
+    "description": "A light linen shirt with a relaxed fit, roll-up sleeves and wooden buttons.", "netQuantity": "1 shirt",
+    "sizes": ["XS", "S", "M", "L"], "colours": ["Beige", "Olive"],
+    "stock": [
+      { "size": "XS", "colour": "Beige", "quantity": 5 }, { "size": "S", "colour": "Beige", "quantity": 9 }, { "size": "M", "colour": "Beige", "quantity": 11 },
+      { "size": "L", "colour": "Beige", "quantity": 7 }, { "size": "S", "colour": "Olive", "quantity": 6 }, { "size": "M", "colour": "Olive", "quantity": 8 }
+    ],
+    "photos": [{ "file": "linen-beige", "colour": "Beige", "alt": "Beige linen shirt" }, { "file": "linen-olive", "colour": "Olive", "alt": "Olive linen shirt" }]
+  }
+]

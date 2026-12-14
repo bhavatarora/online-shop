@@ -5,6 +5,8 @@ shop:
     provider: simulator
   payments:
     provider: simulator
+  # Demo products: when-empty (only if there is no product at all), add (next to existing ones) or off.
+  demo-data: ${SHOP_DEMO_DATA:when-empty}
   admin-emails: ${SHOP_ADMIN_EMAILS:admin@example.com}
   # Local limits: 30 minutes idle and 2 hours at most. For short limits, start the backend with
   # SHOP_SESSION_IDLE=2m and SHOP_SESSION_MAX=10m (see README).

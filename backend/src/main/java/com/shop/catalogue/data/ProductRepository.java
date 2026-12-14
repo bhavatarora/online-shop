@@ -11,6 +11,8 @@ import org.springframework.data.jpa.repository.Query;
 
 public interface ProductRepository extends JpaRepository<ProductEntity, UUID> {
 
+  boolean existsByName(String name);
+
   /** Locks the product row; saves of one product happen one at a time. */
   @Lock(LockModeType.PESSIMISTIC_WRITE)
   @Query("select p from ProductEntity p where p.id = :id")

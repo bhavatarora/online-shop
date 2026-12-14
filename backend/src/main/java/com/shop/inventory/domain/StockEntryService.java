@@ -1,6 +1,7 @@
 package com.shop.inventory.domain;
 
 import com.shop.inventory.MovementType;
+import com.shop.inventory.StockIntake;
 import com.shop.shared.ApiError.FieldError;
 import com.shop.shared.ApiException;
 import com.shop.shared.ErrorCode;
@@ -17,7 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /** What an admin enters by hand: goods received, damaged items, and the result of counting the shelf. */
 @Service
-public class StockEntryService {
+public class StockEntryService implements StockIntake {
 
   public static final int MAX_RECEIVED = 100_000;
 
@@ -78,15 +79,21 @@ public class StockEntryService {
               insert into inventory.stock_movement
                 (id, variant_id, type, change, on_hand_after, note, request_id, actor_id)
               values (:id, :variantId, cast(:type as inventory.movement_type), :change, :onHandAfter,
-                      cast(:note as varchar), :requestId, :adminId)""")
+                      cast(:note as varchar), :requestId, cast(:adminId as uuid))""")
           .param("id", Ids.newId()).param("variantId", variantId).param("type", type.name()).param("change", change)
-          .param("onHandAfter", onHand).param("note", note).param("requestId", requestId).param("adminId", adminId)
+          .param("onHandAfter", onHand).param("note", note).param("requestId", requestId).param("adminId", adminId == null ? null : adminId.toString())
           .update();
     } catch (DuplicateKeyException e) {
       throw new ApiException(ErrorCode.KEY_REUSED); // at the same moment for another variant
     }
     backInStock.announceIfSo(variantId, before.onHand() - before.reserved(), onHand - before.reserved());
     return StockNumbers.of(onHand, before.reserved());
+  }
+
+  @Override
+  @Transactional
+  public void receive(UUID variantId, int quantity, String note) {
+    add(variantId, Ids.newId(), new Entry(EntryType.RECEIVED, quantity, null, note), null);
   }
 
   private static void check(Entry entry, String note) {
