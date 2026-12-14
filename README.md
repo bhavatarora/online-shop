@@ -121,7 +121,11 @@ Choose one of the test accounts, or "Use another account" with any name and emai
 | Priya Sharma | `priya@example.com` | customer |
 | Unverified Tester | `unverified@example.com` | customer (Google says the email is not verified) |
 
-Only admins can open http://localhost:3000/admin. The session is kept in PostgreSQL (cookie `SHOP_SESSION`).
+Only admins can open http://localhost:3000/admin.
+
+Saved in the database so far: login and sessions, **My account** (http://localhost:3000/account: name, phone and up to
+10 addresses) and the admin **Customers** pages (http://localhost:3000/admin/customers: search, details, block and
+unblock). Products, cart, checkout and orders still show sample data. The session is kept in PostgreSQL (cookie `SHOP_SESSION`).
 Local time limits: logged out after **30 minutes** without activity and **2 hours** after login at the latest.
 
 **Short time limits** (2 minutes idle, 10 minutes at most), for checking the logout by time: start the backend
