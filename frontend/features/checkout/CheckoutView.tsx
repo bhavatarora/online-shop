@@ -16,7 +16,6 @@ const METHOD_TEXT: Record<"ONLINE" | "COD", { title: string; hint: string }> = {
   COD: { title: "Cash on delivery", hint: "Pay the courier when the parcel arrives" },
 };
 
-/** Address, payment method, items, delivery charge, total, return policy and Place order. */
 export function CheckoutView({
   addresses: initialAddresses,
   returnPolicy,

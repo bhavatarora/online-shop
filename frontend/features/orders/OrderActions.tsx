@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { dangerButton, mainButton, outlineButton } from "@/features/ui/button";
 
-/** Pay again (with time left) and Cancel with confirmation, as allowed by the order. */
 export function OrderActions({ actions, expiresAt }: { actions: ("cancel" | "pay")[]; expiresAt?: string }) {
   const [confirming, setConfirming] = useState(false);
   const [message, setMessage] = useState<string | null>(null);

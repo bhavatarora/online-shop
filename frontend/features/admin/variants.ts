@@ -1,4 +1,3 @@
-/** A variant row of the product form (the API's ProductForm variant). */
 type FormVariant = { id?: string | null; size?: string | null; colour?: string | null; sku?: string | null; active: boolean };
 
 const same = (a?: string | null, b?: string | null) => (a ?? "").toLowerCase() === (b ?? "").toLowerCase();
@@ -25,12 +24,10 @@ export function fillVariants(sizes: string[], colours: string[], current: FormVa
   return rows;
 }
 
-/** An option can be removed only if no saved variant uses it. */
 export function optionInUse(kind: "size" | "colour", value: string, variants: FormVariant[]) {
   return variants.some((v) => v.id && same(kind === "size" ? v.size : v.colour, value));
 }
 
-/** Publishing needs at least one active variant and one image. */
 export function missingForPublish(variants: FormVariant[], imageCount: number): ("VARIANT" | "IMAGE")[] {
   const missing: ("VARIANT" | "IMAGE")[] = [];
   if (!variants.some((v) => v.active)) missing.push("VARIANT");

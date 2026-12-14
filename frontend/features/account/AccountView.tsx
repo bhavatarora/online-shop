@@ -21,7 +21,6 @@ import {
 const MAX_ADDRESSES = 10;
 const input = "min-h-11 w-full rounded-[8px] border border-line bg-page px-3 focus:border-brand focus:outline-none";
 
-/** Name and phone, addresses, and logout. */
 export function AccountView() {
   const { data: me } = useMe();
   const pathname = usePathname();

@@ -39,7 +39,6 @@ class AuthController {
 
   enum Role { CUSTOMER, ADMIN }
 
-  /** { loggedIn: false } or { loggedIn: true, name, email, role }. */
   record Me(
       boolean loggedIn,
       @Schema(types = {"string", "null"}) String name,
@@ -56,9 +55,6 @@ class AuthController {
         .orElse(new Me(false, null, null, null));
   }
 
-  /**
-   * Remembers returnTo (a path on our site) and goes to Google, or to the simulated Google page locally.
-   */
   @GetMapping("/auth/google")
   @Operation(summary = "Start the Google login; returns to the given path afterwards")
   public void startGoogleLogin(

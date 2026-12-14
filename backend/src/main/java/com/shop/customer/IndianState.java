@@ -1,6 +1,5 @@
 package com.shop.customer;
 
-/** The 28 states and 8 union territories, as stored in addresses and orders. */
 public enum IndianState {
   ANDHRA_PRADESH, ARUNACHAL_PRADESH, ASSAM, BIHAR, CHHATTISGARH, GOA, GUJARAT, HARYANA, HIMACHAL_PRADESH,
   JHARKHAND, KARNATAKA, KERALA, MADHYA_PRADESH, MAHARASHTRA, MANIPUR, MEGHALAYA, MIZORAM, NAGALAND, ODISHA,

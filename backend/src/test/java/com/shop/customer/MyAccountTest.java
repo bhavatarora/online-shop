@@ -16,7 +16,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
-/** My account: name and phone, addresses, and that one customer never sees another's addresses. */
 @ShopTest
 @AutoConfigureMockMvc
 class MyAccountTest {

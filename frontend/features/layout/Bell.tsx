@@ -6,11 +6,7 @@ import { BellIcon } from "@/features/ui/icons";
 
 type Notice = { id: string; title: string; body: string; link: string; read: boolean; createdAt: string };
 
-/**
- * Latest notifications with the unread count. Opening the list marks them all read
- * (the read-all call); the ones that were new stay highlighted while
- * the list is open.
- */
+/** Opening the list marks all notifications read; the ones that were new stay highlighted while the list is open. */
 export function Bell({ notices }: { notices: Notice[] }) {
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState(notices);
@@ -26,7 +22,6 @@ export function Bell({ notices }: { notices: Notice[] }) {
     setOpen(!open);
   };
 
-  // Close when clicking outside or pressing Escape.
   useEffect(() => {
     if (!open) return;
     const onClick = (e: MouseEvent) => {

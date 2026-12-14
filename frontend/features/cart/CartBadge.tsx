@@ -4,7 +4,6 @@ import Link from "next/link";
 import { CartIcon } from "@/features/ui/icons";
 import { useCart } from "./CartContext";
 
-/** Cart icon with the number of items; changes as soon as the cart changes. */
 export function CartBadge() {
   const { count } = useCart();
   return (

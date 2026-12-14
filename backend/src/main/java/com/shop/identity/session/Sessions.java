@@ -11,10 +11,7 @@ import java.util.UUID;
 import org.springframework.session.FindByIndexNameSessionRepository;
 import org.springframework.stereotype.Component;
 
-/**
- * Starting and ending sessions (login and logout). A session stores the user ID, the login
- * time and the last activity; Google's tokens are never kept.
- */
+/** Google's tokens are never kept in the session. */
 @Component
 public class Sessions {
 
@@ -32,14 +29,11 @@ public class Sessions {
     this.clock = clock;
   }
 
-  /** Remembers where to go after login, in a short pre-login session. */
   public void rememberReturnTo(HttpServletRequest request, String returnTo) {
     request.getSession(true).setAttribute(RETURN_TO, returnTo);
   }
 
-  /**
-   * Replaces any existing session with a new one (new ID) for this user, and returns the path to go back to.
-   */
+  /** Always a new session ID, so a session from before the login cannot be taken over. */
   public String start(HttpServletRequest request, UUID userId, UserRole role) {
     String returnTo = "/";
     HttpSession old = request.getSession(false);
@@ -59,7 +53,6 @@ public class Sessions {
     return returnTo;
   }
 
-  /** Logout: deletes the session row and the cookie. */
   public void end(HttpServletRequest request) {
     HttpSession session = request.getSession(false);
     if (session != null) {
@@ -67,13 +60,11 @@ public class Sessions {
     }
   }
 
-  /** "Log out of all devices": deletes every session of the user. */
   public void endAll(HttpServletRequest request, UUID userId) {
     endAllOf(userId);
     end(request);
   }
 
-  /** Deletes every session of the user, from anywhere (used when an admin blocks someone). */
   public void endAllOf(UUID userId) {
     shopSessionRepository.findByPrincipalName(userId.toString()).keySet().forEach(shopSessionRepository::deleteById);
   }

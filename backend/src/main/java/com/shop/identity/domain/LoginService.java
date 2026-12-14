@@ -30,7 +30,6 @@ public class LoginService {
 
   private static final Logger log = LoggerFactory.getLogger(LoginService.class);
 
-  /** What Google (or the simulator) tells us about the person. */
   public record GoogleIdentity(String subject, String email, boolean emailVerified, String name) {}
 
   public sealed interface Result {}
@@ -82,7 +81,6 @@ public class LoginService {
 
     var existing = loginMethodRepository.findByProviderAndProviderSubject(LoginMethodEntity.Provider.GOOGLE, identity.subject());
     if (existing.isEmpty()) {
-      // A new person. Account, user and login method in one transaction.
       UUID accountId = customerApi.createWebsiteAccount(identity.name(), identity.email());
       AppUserEntity user = new AppUserEntity(Ids.newId(), accountId, role, now);
       user.loggedIn(role, now);

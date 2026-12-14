@@ -20,7 +20,6 @@ const ATTENTION: { key: Attention; label: string }[] = [
 const STATUSES: OrderStatus[] = ["AWAITING_PAYMENT", "AWAITING_CONFIRMATION", "CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "NOT_DELIVERED", "CANCELLED"];
 const select = "min-h-11 rounded-[8px] border border-line bg-page px-2";
 
-/** Counts needing attention as filter buttons, search, filters and the order table. */
 export function AdminOrdersView({ rows, counts }: { rows: AdminOrderRow[]; counts: Record<Attention, number> }) {
   const [attention, setAttention] = useState<Attention | null>(null);
   const [typed, setTyped] = useState("");
@@ -126,7 +125,6 @@ export function AdminOrdersView({ rows, counts }: { rows: AdminOrderRow[]; count
         <p className="rounded-[8px] bg-grey px-4 py-8 text-center text-muted">No orders match these filters.</p>
       ) : (
         <>
-          {/* Computer: dense table. Phone: cards. */}
           <table className="hidden w-full border-collapse text-sm md:table">
             <thead>
               <tr className="border-b border-line text-left text-muted">

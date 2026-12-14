@@ -59,7 +59,6 @@ public class ShopSessionRepository implements FindByIndexNameSessionRepository<S
     jdbcIndexedSessionRepository.cleanUpExpiredSessions();
   }
 
-  /** A session whose last-activity time is written only when it is due. */
   public final class ShopSession implements Session {
 
     private final Session inner;

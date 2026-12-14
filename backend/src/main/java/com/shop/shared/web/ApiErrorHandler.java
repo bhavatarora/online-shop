@@ -26,10 +26,7 @@ import org.springframework.web.method.annotation.HandlerMethodValidationExceptio
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
-/**
- * Turns every failure into the API error format. Unexpected failures are logged with the request
- * ID and answered without details.
- */
+/** Unexpected failures are logged with the request ID and answered without details. */
 @RestControllerAdvice
 @Order(Ordered.HIGHEST_PRECEDENCE)
 class ApiErrorHandler {

@@ -51,7 +51,6 @@ public class Browser {
     return perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(path));
   }
 
-  /** A change with the CSRF header, as the UI sends it. */
   public MvcResult post(String path) throws Exception {
     return perform(withCsrf(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(path)));
   }
@@ -77,7 +76,6 @@ public class Browser {
     return cookies.get(name);
   }
 
-  /** The Set-Cookie headers of the last response. */
   public List<String> setCookieHeaders() {
     return List.copyOf(setCookieHeaders);
   }

@@ -1,6 +1,5 @@
 import { SearchIcon } from "@/features/ui/icons";
 
-/** Searches only on Enter or the search button; a new search starts at page 1. */
 export function SearchBox({ defaultValue = "", className = "" }: { defaultValue?: string; className?: string }) {
   return (
     <form action="/products" role="search" className={`flex ${className}`}>

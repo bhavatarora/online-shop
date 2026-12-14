@@ -4,7 +4,6 @@ import "./globals.css";
 import { Providers } from "@/features/identity/Providers";
 import { sampleShop } from "@/lib/sample-data";
 
-// Hind, hosted with the app: weights 400, 500 and 600.
 const hind = Hind({
   weight: ["400", "500", "600"],
   subsets: ["latin", "devanagari"],

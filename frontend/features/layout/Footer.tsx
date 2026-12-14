@@ -3,7 +3,6 @@ import { sampleShop } from "@/lib/sample-data";
 
 const INFO_PAGES = ["About us", "Contact", "Delivery", "Returns", "Privacy", "Terms"];
 
-/** Information pages and contact details. */
 export function Footer() {
   return (
     <footer className="mt-16 border-t border-line bg-grey">

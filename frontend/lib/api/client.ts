@@ -23,7 +23,6 @@ export type ApiError = {
   details?: unknown;
 };
 
-/** The value of a cookie in a `document.cookie` string. */
 export function readCookie(cookies: string, name: string): string | undefined {
   for (const part of cookies.split(";")) {
     const [key, ...rest] = part.trim().split("=");
@@ -34,7 +33,6 @@ export function readCookie(cookies: string, name: string): string | undefined {
 
 const SAFE_METHODS = ["GET", "HEAD", "OPTIONS"];
 
-/** Adds X-XSRF-TOKEN to changes. */
 export function csrfMiddleware(getCookies: () => string): Middleware {
   return {
     onRequest({ request }) {
@@ -47,16 +45,11 @@ export function csrfMiddleware(getCookies: () => string): Middleware {
   };
 }
 
-/** Where to log in and come back to `returnTo` (a path on this site). */
 export const loginUrl = (returnTo: string) => `/login?returnTo=${encodeURIComponent(returnTo)}`;
 
 /** Straight to Google (or the test login) and back, for actions that need a recent login. */
 export const googleUrl = (returnTo: string) => `/api/v1/auth/google?returnTo=${encodeURIComponent(returnTo)}`;
 
-/**
- * LOGIN_REQUIRED goes to the login page and back; RECENT_LOGIN_REQUIRED goes through Google again
- * and back. `go` changes the page (window.location.assign in the browser).
- */
 export function loginRedirectMiddleware(currentPath: () => string, go: (url: string) => void): Middleware {
   return {
     async onResponse({ response }) {
@@ -88,7 +81,6 @@ export function browserApi(
   return client;
 }
 
-/** For Server Components: straight to the backend, never cached. */
 export function serverApi(fetchFn: typeof fetch = (...a) => fetch(...a)) {
   return createClient<paths>({
     baseUrl: process.env.BACKEND_URL ?? "http://localhost:8090",

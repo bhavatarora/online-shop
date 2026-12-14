@@ -3,12 +3,10 @@ package com.shop.identity.session;
 import java.util.List;
 
 /**
- * Activity is any request except live updates and notifications. Set for the current request by the
- * session filter, before Spring Session touches the session.
+ * Set by the session filter before Spring Session touches the session, so it can decide whether to save the activity.
  */
 final class ActivityContext {
 
-  /** Requests that read but do not count as activity: live updates and notifications. */
   static final List<String> PASSIVE_PATHS = List.of(
       "/api/v1/events", "/api/v1/notifications", "/api/v1/admin/events", "/api/v1/admin/notifications");
 

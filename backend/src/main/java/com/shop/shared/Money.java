@@ -1,9 +1,5 @@
 package com.shop.shared;
 
-/**
- * Money is whole paise in a {@code long} (JSON integer; names end in {@code Paise}).
- * 100 paise make one rupee.
- */
 public final class Money {
 
   public static final long PAISE_PER_RUPEE = 100;
@@ -14,7 +10,6 @@ public final class Money {
     return Math.multiplyExact(rupees, PAISE_PER_RUPEE);
   }
 
-  /** Rounds down to a whole rupee: 84_950 paise (₹849.50) becomes 84_900. */
   public static long floorToRupee(long paise) {
     if (paise < 0) {
       throw new IllegalArgumentException("Negative amount: " + paise);

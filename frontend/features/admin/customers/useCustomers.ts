@@ -34,7 +34,6 @@ export function useCustomer(accountId: string) {
   });
 }
 
-/** Block or unblock with a reason; the answer is the updated customer. */
 export function useBlock(accountId: string) {
   const queryClient = useQueryClient();
   return useMutation({

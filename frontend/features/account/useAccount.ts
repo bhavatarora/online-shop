@@ -56,7 +56,6 @@ export function useAddresses() {
   });
 }
 
-/** The form values in the shape the API takes. */
 export function toAddressForm(v: AddressValues): Schemas["AddressForm"] {
   return {
     recipientName: v.recipientName,
@@ -71,7 +70,6 @@ export function toAddressForm(v: AddressValues): Schemas["AddressForm"] {
   };
 }
 
-/** An address as form values, for editing. */
 export function toAddressValues(a: Address): AddressValues {
   return {
     recipientName: a.recipientName,
@@ -120,7 +118,6 @@ export function useAddressChanges() {
   return { add, change, remove };
 }
 
-/** Field errors of a failed save, for the form; other failures as one message. */
 export function fieldErrorsOf(e: unknown): { field: string; message: string }[] {
   if (e instanceof ApiFailure && e.error?.fieldErrors?.length) return e.error.fieldErrors;
   return [{ field: "address", message: "Could not save. Please try again." }];

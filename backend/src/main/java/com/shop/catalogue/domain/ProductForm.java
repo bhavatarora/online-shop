@@ -6,8 +6,8 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * The whole product as the admin form sends and receives it. Entries without an ID are new. Variants name their size
- * and colour by value. {@code pricePaise} and {@code images} are only in answers.
+ * Entries without an ID are new. Variants name their size and colour by value. {@code pricePaise} and {@code images}
+ * are only in answers.
  */
 public record ProductForm(
     @Schema(types = {"string", "null"}, format = "uuid") UUID id,

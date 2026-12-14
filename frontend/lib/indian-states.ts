@@ -2,7 +2,6 @@ import type { Schemas } from "@/lib/api/client";
 
 export type StateCode = Schemas["Address"]["state"];
 
-/** The 28 states and 8 union territories: the code stored by the backend and the name shown. */
 export const INDIAN_STATES: { code: StateCode; name: string }[] = [
   { code: "ANDHRA_PRADESH", name: "Andhra Pradesh" },
   { code: "ARUNACHAL_PRADESH", name: "Arunachal Pradesh" },
@@ -42,7 +41,6 @@ export const INDIAN_STATES: { code: StateCode; name: string }[] = [
   { code: "PUDUCHERRY", name: "Puducherry" },
 ];
 
-/** "KARNATAKA" → "Karnataka"; names that are already names stay as they are. */
 export function stateName(code: string): string {
   return INDIAN_STATES.find((s) => s.code === code)?.name ?? code;
 }

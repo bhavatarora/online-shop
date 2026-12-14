@@ -6,7 +6,6 @@ import { sampleOrderRows } from "@/lib/sample-data";
 
 export const metadata: Metadata = { title: "My orders", robots: { index: false } };
 
-/** Order cards with status, newest first (page numbers once there are more than 20). */
 export default function OrdersPage() {
   const rows = sampleOrderRows;
   return (

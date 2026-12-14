@@ -21,7 +21,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** The logged-in customer's own details and addresses. */
 @RestController
 @RequestMapping("/api/v1")
 @Tag(name = "My account")
@@ -58,7 +57,6 @@ class MyAccountController {
     }
   }
 
-  /** An address without its ID; isDefault = true makes it the default. */
   record AddressForm(
       String recipientName,
       String phone,

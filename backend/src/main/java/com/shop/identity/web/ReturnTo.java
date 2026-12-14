@@ -10,7 +10,6 @@ final class ReturnTo {
 
   private ReturnTo() {}
 
-  /** The safe path, "/" when none is given, or null if the value is not allowed. */
   static String check(String value) {
     if (value == null || value.isBlank()) {
       return "/";

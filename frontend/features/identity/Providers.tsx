@@ -4,10 +4,7 @@ import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/reac
 import { useEffect, useRef, useState } from "react";
 import { ME_KEY, useMe } from "./useMe";
 
-/**
- * TanStack Query for personal data loaded in the browser. When the logged-in user changes, all held
- * data is cleared, so one person never sees another's data.
- */
+/** When the logged-in user changes, all held data is cleared, so one person never sees another's data. */
 export function Providers({ children }: { children: React.ReactNode }) {
   const [client] = useState(
     () => new QueryClient({ defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: true } } }),

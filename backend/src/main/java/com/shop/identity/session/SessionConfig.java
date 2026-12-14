@@ -19,10 +19,6 @@ import org.springframework.session.web.http.DefaultCookieSerializer;
 import org.springframework.session.web.http.SessionRepositoryFilter;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/**
- * Sessions in PostgreSQL through Spring Session JDBC. The cookie {@code SHOP_SESSION} holds only the
- * random session ID: HttpOnly, SameSite=Lax, Secure in production, kept for the maximum life of the session.
- */
 @Configuration(proxyBeanMethods = false)
 @EnableScheduling
 class SessionConfig {
@@ -87,7 +83,7 @@ class SessionConfig {
     return serializer;
   }
 
-  /** Removes expired sessions. Safe when two copies run it together. */
+  /** Safe when two copies run it together. */
   @Scheduled(fixedDelay = 10, initialDelay = 1, timeUnit = TimeUnit.MINUTES)
   void removeExpiredSessions() {
     shopSessionRepository.cleanUpExpiredSessions();

@@ -2,7 +2,7 @@ package com.shop.shared;
 
 import org.springframework.http.HttpStatus;
 
-/** The error codes of the API, each with its HTTP status. The UI acts on the code only. */
+/** The UI acts on the code only, never on the title. */
 public enum ErrorCode {
   BAD_REQUEST(HttpStatus.BAD_REQUEST, "The request is not valid"),
   LOGIN_REQUIRED(HttpStatus.UNAUTHORIZED, "Please log in"),

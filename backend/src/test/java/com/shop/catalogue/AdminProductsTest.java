@@ -19,7 +19,6 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import tools.jackson.databind.json.JsonMapper;
 
-/** Products from the admin form: price, sizes, colours, variants, versions, SKUs, page addresses and search. */
 @ShopTest
 @AutoConfigureMockMvc
 class AdminProductsTest {

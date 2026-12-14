@@ -24,9 +24,8 @@ import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
- * Everything under /api needs login except the public endpoints; /api/v1/admin/** needs the
- * admin role. Changes need the CSRF header X-XSRF-TOKEN, copied from the cookie XSRF-TOKEN; only the payment
- * webhook is exempt. The login itself is kept in our own session (see SessionAuthFilter), not by Spring Security.
+ * The login is kept in our own session (see SessionAuthFilter), not by Spring Security. The payment webhook is exempt
+ * from CSRF because the payment provider calls it, not a browser.
  */
 @Configuration(proxyBeanMethods = false)
 @EnableWebSecurity

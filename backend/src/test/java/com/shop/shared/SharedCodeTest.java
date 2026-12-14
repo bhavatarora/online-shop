@@ -11,7 +11,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 
-/** Unit tests for the shared helpers (no database). */
 class SharedCodeTest {
 
   @Test

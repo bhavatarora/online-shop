@@ -5,10 +5,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 
-/**
- * Turns what someone typed into LIKE patterns for {@code search_text}. Every remaining word must appear; "men", "man",
- * "male" and words of one or two letters must start a word, because "women" contains "men". No words means all products.
- */
+/** "men", "man", "male" and words of one or two letters must start a word, because "women" contains "men". */
 public final class SearchQuery {
 
   public static final int MAX_LENGTH = 100;
@@ -19,7 +16,7 @@ public final class SearchQuery {
 
   private SearchQuery() {}
 
-  /** LIKE patterns, one per word; normalised text has no % or _ left, so they need no escaping. */
+  /** Normalised text has no % or _ left, so the patterns need no escaping. */
   public static List<String> patterns(String typed) {
     String text = typed == null ? "" : typed;
     if (text.length() > MAX_LENGTH) {

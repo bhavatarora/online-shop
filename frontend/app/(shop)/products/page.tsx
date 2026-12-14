@@ -79,7 +79,6 @@ async function Results({ searchParams }: { searchParams: Promise<Query> }) {
   );
 }
 
-/** Product list: ?q, sort, inStock, page in the address. */
 export default function ProductsPage({ searchParams }: PageProps<"/products">) {
   return (
     <Suspense fallback={<p className="text-muted">Loading products…</p>}>

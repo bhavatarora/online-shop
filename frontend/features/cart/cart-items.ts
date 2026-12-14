@@ -1,10 +1,8 @@
 import type { CartItem, Product } from "@/lib/types";
 
-/** Cart limits: at most 50 items and 10 of each. */
 export const MAX_ITEMS = 50;
 export const MAX_EACH = 10;
 
-/** The cart picture: the first image of the colour, then the first for all colours, then the first image. */
 export function cartImage(p: Product, colourId?: string) {
   return (
     (colourId && p.images.find((i) => i.colourId === colourId)) ||
@@ -14,7 +12,6 @@ export function cartImage(p: Product, colourId?: string) {
   );
 }
 
-/** Adds one of a variant, or one more of it, within the limits. */
 export function addItem(items: CartItem[], p: Product, variantId: string): CartItem[] {
   const existing = items.find((i) => i.variantId === variantId);
   if (existing) {

@@ -2,10 +2,7 @@ package com.shop.catalogue;
 
 import com.shop.shared.Money;
 
-/**
- * The selling price from the MRP and the discount. With no discount the price is the MRP; otherwise the discounted
- * amount rounded down to a whole rupee (₹999 at 15% is ₹849). Used for saving and for the admin's live preview.
- */
+/** The discounted price is rounded down to a whole rupee: ₹999 at 15% is ₹849. */
 public final class Price {
 
   public static final long MIN_MRP_PAISE = 100;

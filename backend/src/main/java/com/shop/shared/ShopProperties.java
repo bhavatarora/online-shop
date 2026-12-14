@@ -32,10 +32,6 @@ public record ShopProperties(
 
   public record Payments(PaymentProvider provider) {}
 
-  /**
-   * Session time limits: idle and maximum life per role, how long a login counts as recent, and how
-   * often activity is saved.
-   */
   public record Session(
       Duration customerIdle,
       Duration customerMax,
@@ -101,7 +97,6 @@ public record ShopProperties(
     return "https".equals(publicUrl.getScheme());
   }
 
-  /** An address on the shop's own site, built from shop.public-url. */
   public String siteUrl(String path) {
     String base = publicUrl.toString().replaceAll("/+$", "");
     return base + path;

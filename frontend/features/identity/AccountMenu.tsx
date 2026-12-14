@@ -7,7 +7,6 @@ import { UserIcon } from "@/features/ui/icons";
 import { loginUrl } from "@/lib/api/client";
 import { useLogout, useMe } from "./useMe";
 
-/** The name in the header, with My orders, Log out and Log out of all devices; "Log in" for visitors. */
 export function AccountMenu() {
   const { data: me, isPending } = useMe();
   const logout = useLogout();
@@ -92,7 +91,6 @@ export function AccountMenu() {
   );
 }
 
-/** Shows its content only to logged-in users, such as the bell. */
 export function IfLoggedIn({ children }: { children: React.ReactNode }) {
   const { data: me } = useMe();
   return me?.loggedIn ? <>{children}</> : null;

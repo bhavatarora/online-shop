@@ -6,7 +6,6 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.modulith.Modulithic;
 
-/** The online shop. Modules are the packages below com.shop. */
 @SpringBootApplication
 @Modulithic(sharedModules = "shared")
 @EnableConfigurationProperties(ShopProperties.class)

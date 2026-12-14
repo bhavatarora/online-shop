@@ -30,7 +30,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Admin: the product list, the product form and the live price. */
 @RestController
 @RequestMapping("/api/v1/admin")
 @Tag(name = "Admin: products")
@@ -50,10 +49,6 @@ class AdminProductsController {
 
   record PricePreview(long pricePaise) {}
 
-  /**
-   * Products of every status, last changed first. The search uses the customers' search rule, or finds a SKU
-   * containing the typed text.
-   */
   @GetMapping("/products")
   @Operation(summary = "Products of every status, last changed first; search by words or SKU")
   @Transactional(readOnly = true)

@@ -30,10 +30,6 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * Creating and changing products from the admin form. The whole form is sent with its version; products, options and
- * variants keep their IDs, and variants are never deleted (switched off instead).
- */
 @Service
 public class ProductAdminService {
 
@@ -95,7 +91,6 @@ public class ProductAdminService {
         p.manufacturerDetails(), p.netQuantity(), sizes, colours, variants, List.of());
   }
 
-  /** The price for the admin's live preview, from the same rule as saving. */
   public long pricePreview(long mrpPaise, int discountPercent) {
     List<FieldError> errors = new ArrayList<>();
     checkPrice(mrpPaise, discountPercent, errors);
@@ -362,7 +357,6 @@ public class ProductAdminService {
     return options.stream().filter(o -> o.value.equalsIgnoreCase(v)).findFirst().orElse(null);
   }
 
-  /** From the name, with -2, -3 if taken; without English letters or digits, "product-" and part of the ID. */
   private String uniqueSlug(String name, UUID productId) {
     String base = name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-").replaceAll("(^-+|-+$)", "");
     if (base.isEmpty()) {

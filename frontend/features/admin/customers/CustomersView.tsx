@@ -9,7 +9,6 @@ import { useCustomers } from "./useCustomers";
 
 const cell = "flex min-h-11 min-w-11 items-center justify-center rounded-[8px] px-3";
 
-/** Search (on Enter or the button only), table on a computer, cards on a phone, page numbers. */
 export function CustomersView() {
   const [typed, setTyped] = useState("");
   const [q, setQ] = useState("");

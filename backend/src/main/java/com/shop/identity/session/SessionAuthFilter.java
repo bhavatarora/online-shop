@@ -21,9 +21,8 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
- * On every request: checks the maximum life and the current user status (the idle limit is the session's
- * own), then makes the user known for this request. A blocked or deleted user's session is deleted at once.
- * Not a Spring bean on its own: it runs inside the security filter chain.
+ * The idle limit is the session's own; this checks the maximum life and the user's current status. A blocked or
+ * deleted user's session is deleted at once. Not a Spring bean on its own: it runs inside the security filter chain.
  */
 public class SessionAuthFilter extends OncePerRequestFilter {
 

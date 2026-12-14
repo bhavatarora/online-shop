@@ -14,7 +14,6 @@ public final class IdempotencyKey {
 
   private IdempotencyKey() {}
 
-  /** The key from the header; missing or not a UUID is 400. */
   public static UUID parse(String header) {
     if (header == null || header.isBlank()) {
       throw new ApiException(ErrorCode.BAD_REQUEST, "The Idempotency-Key header is required");

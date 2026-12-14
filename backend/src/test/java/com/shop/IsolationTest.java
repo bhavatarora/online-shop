@@ -33,7 +33,6 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
 @AutoConfigureMockMvc
 class IsolationTest {
 
-  /** Open to everyone. */
   static final Set<String> PUBLIC = Set.of(
       "GET /api/v1/shop-info",
       "GET /api/v1/me",
@@ -41,7 +40,6 @@ class IsolationTest {
       "GET /api/v1/dev/google",
       "POST /api/v1/dev/google");
 
-  /** Customer endpoints without the ID of another record. */
   static final Set<String> CUSTOMER = Set.of(
       "POST /api/v1/auth/logout",
       "POST /api/v1/auth/logout-all",

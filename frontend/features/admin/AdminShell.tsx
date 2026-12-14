@@ -51,7 +51,6 @@ function AdminOnly({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
-/** Admin layout: same colours, side menu; on a phone the menu opens from a button. */
 export function AdminShell({ shopName, children }: { shopName: string; children: React.ReactNode }) {
   return (
     <AdminOnly>

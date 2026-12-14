@@ -44,7 +44,6 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-/** Timeline, items, amounts, address, payment, courier link, refunds and returns, return policy, actions. */
 async function OrderContent({ params }: { params: PageProps<"/orders/[n]">["params"] }) {
   const { n } = await params;
   const order = findSampleOrder(n);

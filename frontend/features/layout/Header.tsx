@@ -5,7 +5,6 @@ import { Logo } from "./Logo";
 import { SearchBox } from "./SearchBox";
 import { sampleNotices, sampleShop } from "@/lib/sample-data";
 
-/** Shop name, search, bell (logged in), cart count, account. */
 export function Header() {
   return (
     <header className="sticky top-0 z-20 border-b border-line bg-page">

@@ -6,8 +6,8 @@ import java.util.List;
 import org.springframework.stereotype.Component;
 
 /**
- * Settings owned by the notification module. The shop name and contact details appear on every
- * screen and email, so they can be changed without a release.
+ * The shop name and contact details appear on every screen and email, so they are settings that can be changed
+ * without a release.
  */
 @Component
 public class NotificationSettings implements SettingDefinitions {

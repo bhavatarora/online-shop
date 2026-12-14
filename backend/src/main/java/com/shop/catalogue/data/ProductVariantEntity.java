@@ -7,7 +7,7 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.UUID;
 
-/** One sellable combination of a size and a colour (either may be empty). Never deleted; switched off instead. */
+/** Never deleted, only switched off, so orders and stock records can keep pointing at it. */
 @Entity
 @Table(schema = "catalogue", name = "product_variant")
 public class ProductVariantEntity {

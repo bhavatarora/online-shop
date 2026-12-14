@@ -16,7 +16,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
-/** Admin customers: list, search, details, block and unblock. */
 @ShopTest
 @AutoConfigureMockMvc
 class AdminCustomersTest {

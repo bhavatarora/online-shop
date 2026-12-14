@@ -1,7 +1,2 @@
-/**
- * Read-only SQL joins across modules for screens. No module depends on it.
- *
- * <p>Public interface, events and enums in this package; {@code web}, {@code domain} and
- * {@code data} inside.
- */
+/** Read-only SQL joins across modules for screens. No module depends on it. */
 package com.shop.views;

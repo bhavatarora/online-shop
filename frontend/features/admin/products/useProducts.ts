@@ -35,7 +35,6 @@ export function useProduct(id: string | undefined) {
   });
 }
 
-/** Create (no id) or save the whole form; the answer is the saved product with its new version. */
 export function useSaveProduct() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -54,7 +53,6 @@ export function useSaveProduct() {
   });
 }
 
-/** The price the backend would calculate, fetched a moment after typing stops. */
 export function usePricePreview(mrpPaise: number, discountPercent: number) {
   const [args, setArgs] = useState({ mrpPaise, discountPercent });
   useEffect(() => {

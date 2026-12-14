@@ -12,7 +12,6 @@ import { chooseColour, chosenVariant, colourStates, initialChoice, photosFor, si
 const optionButton =
   "relative min-h-11 min-w-11 rounded-[8px] border px-3 text-base transition-colors disabled:cursor-not-allowed disabled:border-dashed disabled:text-muted disabled:opacity-60";
 
-/** Photos, price, size and colour buttons, description, packaging details and return policy. */
 export function ProductDetails({ product, returnPolicy }: { product: Product; returnPolicy: ReturnPolicy }) {
   const [choice, setChoice] = useState<Choice>(() => initialChoice(product));
   const [photo, setPhoto] = useState(0);
@@ -124,7 +123,6 @@ export function ProductDetails({ product, returnPolicy }: { product: Product; re
 
         {variant && !variant.inStock && <p className="font-medium text-problem">This item is sold out.</p>}
 
-        {/* On a phone the main button stays at the bottom of the screen. */}
         <div className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-page p-4 md:static md:border-0 md:p-0">
           {action}
           <p role="status" className="mt-2 text-sm text-good empty:hidden">

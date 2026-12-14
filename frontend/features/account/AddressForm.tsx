@@ -43,8 +43,8 @@ const input =
   "min-h-11 w-full rounded-[8px] border border-line bg-page px-3 focus:border-brand focus:outline-none aria-[invalid=true]:border-problem";
 
 /**
- * Add or change an address. Checks the fields in the browser first; the backend checks again and its field
- * errors are shown next to the fields.
+ * Checked in the browser first so mistakes show at once; the backend checks again and its field errors are shown next
+ * to the fields.
  */
 export function AddressForm({
   title,

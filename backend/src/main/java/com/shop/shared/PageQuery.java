@@ -1,17 +1,11 @@
 package com.shop.shared;
 
-/**
- * Every paged list uses page numbers starting at 1 ({@code LIMIT} and {@code OFFSET}), with the ID
- * as the last sort column so the order is stable.
- */
+/** The ID is always the last sort column, so the order is stable between pages. */
 public record PageQuery(int page, int size) {
 
-  /** Public lists: 24 by default, at most 48. */
   public static final int PUBLIC_SIZE = 24;
   public static final int PUBLIC_MAX = 48;
-  /** Admin lists. */
   public static final int ADMIN_SIZE = 50;
-  /** My orders and notifications. */
   public static final int PERSONAL_SIZE = 20;
 
   public PageQuery {
@@ -23,12 +17,10 @@ public record PageQuery(int page, int size) {
     }
   }
 
-  /** A list with a fixed page size. */
   public static PageQuery of(Integer page, int size) {
     return new PageQuery(page == null ? 1 : page, size);
   }
 
-  /** A list where the caller may choose the size up to a maximum. */
   public static PageQuery of(Integer page, Integer size, int defaultSize, int maxSize) {
     int chosen = size == null ? defaultSize : size;
     if (chosen > maxSize) {

@@ -6,8 +6,8 @@ import java.nio.charset.StandardCharsets;
 import org.springframework.http.MediaType;
 
 /**
- * Writes an API error where no controller is involved, such as Spring Security's 401 and 403.
- * The fields are fixed texts and IDs, so the JSON is built by hand.
+ * For errors outside controllers, such as Spring Security's 401 and 403. The fields are fixed texts and IDs, so the
+ * JSON is built by hand.
  */
 public final class ApiErrorWriter {
 

@@ -25,7 +25,6 @@ export function samplePrice(mrpPaise: number, discountPercent: number): number {
   return Math.floor((mrpPaise * (100 - discountPercent)) / 10_000) * 100;
 }
 
-/** Sample photos are drawings in public/sample. */
 const photo = (file: string, alt: string): Image => ({
   baseUrl: `/sample/${file}`,
   alt,
@@ -330,7 +329,6 @@ export const sampleHome = {
 
 export const findSampleProduct = (slug: string) => sampleProducts.find((x) => x.slug === slug);
 
-/** Simplified search for the prototype. */
 export function searchSampleProducts(q: string, sort: string, inStockOnly: boolean): Card[] {
   const words = q
     .toLowerCase()
@@ -346,8 +344,6 @@ export function searchSampleProducts(q: string, sort: string, inStockOnly: boole
   else found = [...found].sort((a, b) => a.newest - b.newest);
   return found.map(toCard);
 }
-
-/* ---------- Cart ---------- */
 
 function cartItem(slug: string, variantId: string, quantity: number, problem: CartItem["problem"] = null): CartItem {
   const x = findSampleProduct(slug)!;
@@ -389,8 +385,6 @@ export const deliveryChargeFor = (itemsTotalPaise: number) =>
 
 export const sampleCodLimitPaise = 500000;
 
-/* ---------- Addresses ---------- */
-
 export const sampleAddresses: Address[] = [
   {
     id: "a-home",
@@ -415,10 +409,7 @@ export const sampleAddresses: Address[] = [
   },
 ];
 
-/** PIN codes the prototype delivers to. */
 export const sampleServedPins = ["560038", "560001", "560102", "570001", "600001"];
-
-/* ---------- Orders ---------- */
 
 const addressOf = ({ recipientName, phone, line1, line2, landmark, city, state, pinCode }: Address) => ({
   recipientName,
@@ -567,8 +558,6 @@ export const sampleOrderRows: OrderRow[] = sampleOrders.map(
 );
 
 export const findSampleOrder = (n: string) => sampleOrders.find((o) => o.orderNumber === n);
-
-/* ---------- Admin ---------- */
 
 export const sampleAdminOrders: AdminOrderRow[] = [
   { orderNumber: "261214-6120", placedAt: "2026-12-14T03:58:00Z", status: "AWAITING_CONFIRMATION", paymentMethod: "COD", totalPaise: 151900, itemCount: 1, firstItemName: "Festive gift box", source: "WEBSITE", customerName: "Priya Sharma", phone: "+919876500003", city: "Chennai", attention: ["CONFIRM_COD"] },

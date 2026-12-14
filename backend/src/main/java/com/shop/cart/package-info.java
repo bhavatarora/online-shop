@@ -1,9 +1,4 @@
-/**
- * Cart module: one cart per account.
- *
- * <p>Public interface, events and enums in this package; {@code web}, {@code domain} and
- * {@code data} inside.
- */
+/** One cart per account. */
 @ApplicationModule(allowedDependencies = {"catalogue", "inventory", "settings", "shared"})
 package com.shop.cart;
 

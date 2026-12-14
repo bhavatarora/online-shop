@@ -6,8 +6,8 @@ import java.util.UUID;
 import java.util.concurrent.locks.ReentrantLock;
 
 /**
- * Every ID is a UUID version 7, made by this one helper. The first 48 bits are the Unix time in
- * milliseconds, so IDs sort by creation time; within one millisecond a counter keeps them increasing in this copy.
+ * UUID version 7: the first 48 bits are the Unix time in milliseconds, so IDs sort by creation time; within one
+ * millisecond a counter keeps them increasing in this copy.
  */
 public final class Ids {
 
@@ -45,7 +45,6 @@ public final class Ids {
     return new UUID(high, low);
   }
 
-  /** The creation time stored in a version 7 ID, in Unix milliseconds. */
   public static long millisOf(UUID id) {
     if (id.version() != 7) {
       throw new IllegalArgumentException("Not a version 7 UUID: " + id);

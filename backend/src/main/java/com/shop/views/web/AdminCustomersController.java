@@ -22,7 +22,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Admin: the customer list, details with the block history, and block and unblock. */
 @RestController
 @RequestMapping("/api/v1/admin/customers")
 @Tag(name = "Admin: customers")

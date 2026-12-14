@@ -2,7 +2,6 @@ import Link from "next/link";
 import { ProductGrid } from "@/features/catalogue/ProductCard";
 import { sampleHome } from "@/lib/sample-data";
 
-/** Home: featured and newest products; empty sections are hidden. */
 export default function Home() {
   const { featured, newest } = sampleHome;
   return (

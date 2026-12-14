@@ -1,6 +1,5 @@
 package com.shop.settings;
 
-/** The kinds of setting values. */
 public enum SettingType {
   BOOLEAN,
   NUMBER,

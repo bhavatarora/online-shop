@@ -1,6 +1,5 @@
 import Link from "next/link";
 
-/** Page numbers; the address keeps the other query values. Hidden when there is one page. */
 export function Pagination({
   page,
   totalPages,

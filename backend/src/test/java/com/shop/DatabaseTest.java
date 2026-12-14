@@ -10,7 +10,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
-/** The Flyway scripts, and shop_app cannot change tables. */
 @ShopTest
 class DatabaseTest {
 

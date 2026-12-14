@@ -11,7 +11,6 @@ import java.util.UUID;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
-/** A size or a colour of one product. */
 @Entity
 @Table(schema = "catalogue", name = "product_option")
 public class ProductOptionEntity {

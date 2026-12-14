@@ -18,7 +18,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
-/** Settings are defined in code with type, default and limits; every change adds setting_change. */
 @ShopTest
 class SettingsTest {
 

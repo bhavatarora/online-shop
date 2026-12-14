@@ -8,7 +8,6 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * One setting key, defined in code by the module that owns it: its type, default and limits.
  * Flyway inserts the defaults; {@code SettingsTest} checks that both agree.
  *
  * @param min      NUMBER: lowest value; TEXT: shortest length (1 = required); LIST: fewest values
@@ -34,20 +33,15 @@ public record SettingDefinition(String key, SettingType type, String defaultValu
     return new SettingDefinition(key, SettingType.NUMBER, String.valueOf(defaultValue), min, max, null);
   }
 
-  /** Required text of at most {@code maxLength} characters. */
   public static SettingDefinition text(String key, String defaultValue, int maxLength) {
     return new SettingDefinition(key, SettingType.TEXT, defaultValue, 1L, (long) maxLength, null);
   }
 
-  /** At least one of the allowed values; the default is all of them. */
   public static SettingDefinition list(String key, List<String> allowed) {
     return new SettingDefinition(key, SettingType.LIST, String.join(",", allowed), 1L, null, allowed);
   }
 
-  /**
-   * Checks a new value and returns it in its stored form (trimmed; numbers without leading zeros; lists in the
-   * order of {@code allowed}, without repeats). Returns null and fills {@code problems} if it is not valid.
-   */
+  /** Returns the value in its stored form, or null with {@code problems} filled if it is not valid. */
   public String normalise(String value, List<String> problems) {
     String v = value == null ? "" : value.trim();
     switch (type) {
@@ -101,7 +95,6 @@ public record SettingDefinition(String key, SettingType type, String defaultValu
     return null;
   }
 
-  /** The values of a LIST setting. */
   public static List<String> split(String value) {
     return value.isBlank() ? List.of() : Arrays.stream(value.split(",")).map(String::trim).toList();
   }

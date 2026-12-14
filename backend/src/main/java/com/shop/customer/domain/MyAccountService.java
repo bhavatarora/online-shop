@@ -17,10 +17,6 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * A customer's own account and addresses. The account ID always comes from the session; every query has it, so
- * another customer's address is not found (404).
- */
 @Service
 public class MyAccountService {
 
@@ -48,7 +44,7 @@ public class MyAccountService {
     return new Profile(a.name(), a.contactEmail(), a.phone());
   }
 
-  /** The name and phone can be edited; the email comes from Google. */
+  /** The email comes from Google, so it is not changed here. */
   @Transactional
   public Profile changeProfile(UUID me, String name, String phone) {
     List<FieldError> errors = new ArrayList<>();
@@ -78,7 +74,6 @@ public class MyAccountService {
     return addressRepository.listOf(me);
   }
 
-  /** At most 10 addresses; the first becomes the default. */
   @Transactional
   public AddressEntity add(UUID me, AddressInput input) {
     Instant now = clock.instant();
@@ -97,7 +92,7 @@ public class MyAccountService {
     return addressRepository.saveAndFlush(address);
   }
 
-  /** Changes an address; isDefault = true makes it the default. The default cannot be switched off directly. */
+  /** The default cannot be switched off directly; another address has to become the default. */
   @Transactional
   public AddressEntity change(UUID me, UUID id, AddressInput input) {
     Instant now = clock.instant();
@@ -113,7 +108,6 @@ public class MyAccountService {
     return addressRepository.saveAndFlush(address);
   }
 
-  /** Deleting the default makes the newest remaining address the default. */
   @Transactional
   public void delete(UUID me, UUID id) {
     Instant now = clock.instant();

@@ -13,10 +13,7 @@ import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import org.springframework.security.web.authentication.AuthenticationFailureHandler;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
 
-/**
- * Real Google login: Spring Security has verified Google's answer; this hands the person to
- * the same login as the simulator. Used only with {@code shop.login.provider = google}.
- */
+/** Spring Security has verified Google's answer; from here the login is the same as with the simulator. */
 class GoogleLoginHandler implements AuthenticationSuccessHandler, AuthenticationFailureHandler {
 
   private static final Logger log = LoggerFactory.getLogger(GoogleLoginHandler.class);

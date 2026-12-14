@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** Price, search text and search words (no database). */
 class ProductRulesTest {
 
   @Test

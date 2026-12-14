@@ -63,7 +63,6 @@ class SettingsService implements SettingsApi {
     return d;
   }
 
-  /** The stored value, or the code default if the row is missing. */
   private String value(SettingDefinition d) {
     return settingRepository.findById(d.key()).map(SettingEntity::value).orElse(d.defaultValue());
   }

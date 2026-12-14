@@ -15,7 +15,6 @@ const PROBLEMS: Record<CartProblem, string> = {
   NOT_ENOUGH: "Not enough in stock. Please lower the quantity.",
 };
 
-/** Items, quantity up to maxQuantity, remove, problems, items total. Checkout is disabled while there is a problem. */
 export function CartView() {
   const { items, count, setQuantity, remove } = useCart();
   const cart = buildCart(items);

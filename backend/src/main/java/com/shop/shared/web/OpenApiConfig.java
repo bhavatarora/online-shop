@@ -12,10 +12,6 @@ import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-/**
- * The API description at /api/v1/openapi (local only). The frontend's TypeScript client in {@code lib/api} is
- * generated from it.
- */
 @Configuration(proxyBeanMethods = false)
 class OpenApiConfig {
 

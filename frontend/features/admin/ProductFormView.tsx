@@ -78,10 +78,6 @@ function OptionEditor({ kind, options, onChange, inUse, error }: {
   );
 }
 
-/**
- * The product form: text, keywords, MRP and discount with the live price from the backend, featured position, sizes
- * and colours, the variant table with every combination, packaging details. The whole form is saved with its version.
- */
 export function ProductFormView({ initial }: { initial: ProductForm }) {
   const router = useRouter();
   const save = useSaveProduct();

@@ -15,8 +15,8 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.web.servlet.MockMvc;
 
 /**
- * The public shop-info endpoint, the API description and Swagger UI. The description is written to the frontend
- * ({@code frontend/lib/api/openapi.json}), which generates its TypeScript client from it.
+ * The API description is written to {@code frontend/lib/api/openapi.json}, which the frontend generates its
+ * TypeScript client from.
  */
 @ShopTest
 @AutoConfigureMockMvc

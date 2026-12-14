@@ -7,10 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/**
- * The settings module. Any module may use it. Values are read from the database each time; there is
- * no cache in the beta.
- */
+/** Values are read from the database each time; there is no cache. */
 public interface SettingsApi {
 
   boolean bool(String key);
@@ -21,16 +18,11 @@ public interface SettingsApi {
 
   List<String> list(String key);
 
-  /** Every defined key with its current value, in key order. */
   List<Setting> all();
 
-  /**
-   * Changes only the given keys, all or none. Every change adds a {@code setting_change} row. An unknown key or an
-   * invalid value is 422 VALIDATION_FAILED with one field error per key.
-   */
+  /** All or none; every change adds a {@code setting_change} row. */
   List<Setting> update(Map<String, String> values, UUID actorId);
 
-  /** Change history, newest first. */
   Page<Change> changes(PageQuery query);
 
   /** Records a change of something stored elsewhere, such as a PIN code ({@code delivery.pin.<code>}). */

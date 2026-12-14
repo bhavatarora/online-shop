@@ -1,6 +1,5 @@
 import { formatRupees } from "@/lib/format";
 
-/** Price in bold, MRP crossed out, then "15% off". */
 export function Price({
   pricePaise,
   mrpPaise,

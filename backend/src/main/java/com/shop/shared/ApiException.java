@@ -2,9 +2,7 @@ package com.shop.shared;
 
 import java.util.List;
 
-/**
- * An answer with one of the API error codes. {@code details} is sent to the browser; the message is only for the log.
- */
+/** {@code details} is sent to the browser; the message is only for the log. */
 public class ApiException extends RuntimeException {
 
   private final ErrorCode code;
@@ -30,7 +28,6 @@ public class ApiException extends RuntimeException {
     this.fieldErrors = fieldErrors == null ? null : List.copyOf(fieldErrors);
   }
 
-  /** 422 VALIDATION_FAILED with one entry per field. */
   public static ApiException validation(List<ApiError.FieldError> fieldErrors) {
     return new ApiException(ErrorCode.VALIDATION_FAILED, "Validation failed: " + fieldErrors, null, fieldErrors);
   }

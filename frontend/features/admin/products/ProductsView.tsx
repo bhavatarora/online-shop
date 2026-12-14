@@ -11,7 +11,6 @@ import { useProducts, type ProductStatus } from "./useProducts";
 const STATUS_TEXT: Record<ProductStatus, string> = { DRAFT: "Draft", PUBLISHED: "Published", ARCHIVED: "Archived" };
 const cell = "flex min-h-11 min-w-11 items-center justify-center rounded-[8px] px-3";
 
-/** Search (words or SKU, on Enter), status filter, table, New product. */
 export function ProductsView() {
   const [typed, setTyped] = useState("");
   const [q, setQ] = useState("");

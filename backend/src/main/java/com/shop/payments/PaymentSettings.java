@@ -5,7 +5,6 @@ import com.shop.settings.SettingDefinitions;
 import java.util.List;
 import org.springframework.stereotype.Component;
 
-/** Settings owned by the payments module. */
 @Component
 public class PaymentSettings implements SettingDefinitions {
 

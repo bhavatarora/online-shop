@@ -16,7 +16,6 @@ const ACTIONS: Record<string, string> = {
   DELETED: "Account deleted",
 };
 
-/** Details, orders, block or unblock with a reason, history. */
 export function CustomerDetailView({ accountId }: { accountId: string }) {
   const { data: c, isPending, isError, error } = useCustomer(accountId);
   const { data: me } = useMe();

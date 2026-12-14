@@ -26,7 +26,6 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Login, sessions, time limits, CSRF, returnTo, logout. */
 @ShopTest
 @AutoConfigureMockMvc
 @Import(LoginAndSessionTest.RecentOnlyController.class)

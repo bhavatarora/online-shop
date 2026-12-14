@@ -8,10 +8,6 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import org.springframework.stereotype.Component;
 
-/**
- * The end of every login, real or simulated: find or create the user, start a new
- * session and go back to returnTo. If the customer cancels, is blocked or login fails: /login?error=.
- */
 @Component
 class LoginFlow {
 

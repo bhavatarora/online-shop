@@ -31,10 +31,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * The error format, the request ID and private answers. The test endpoints are under /api, so they
- * are called as a logged-in user, with the CSRF header for changes.
- */
+/** The test endpoints are under /api, so they are called as a logged-in user, with the CSRF header for changes. */
 @ShopTest
 @AutoConfigureMockMvc
 @Import(ApiErrorTest.FailingController.class)
@@ -92,7 +89,6 @@ class ApiErrorTest {
         .andExpect(header().string(RequestId.HEADER, matchesPattern(UUID_PATTERN)));
   }
 
-  /** Sends a form as a logged-in customer, with the CSRF header the UI copies from its cookie. */
   private MvcResult postForm(String json) throws Exception {
     Browser ravi = new Browser(mockMvc);
     ravi.login("ravi");

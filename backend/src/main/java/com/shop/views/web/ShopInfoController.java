@@ -15,7 +15,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Public: the shop's name, contact details, delivery charge, return policy and payment methods. */
 @RestController
 @RequestMapping("/api/v1")
 @Tag(name = "Public")
