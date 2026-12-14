@@ -24,7 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.util.HtmlUtils;
 
 /**
- * Simulated Google login (LLD section 6), only with {@code shop.login.provider = simulator}, which the application
+ * Simulated Google login, only with {@code shop.login.provider = simulator}, which the application
  * allows only locally. Clearly titled "Test login", no Google logo, never asks for a password. The chosen name and
  * email, and a permanent ID made from the email, go to the same login as real Google.
  */

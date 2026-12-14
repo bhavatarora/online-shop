@@ -1,5 +1,5 @@
 /*
- * Address rules from LLD section 6, checked in the form so the customer sees
+ * Address rules, checked in the form so the customer sees
  * mistakes at once. The backend checks them again.
  */
 

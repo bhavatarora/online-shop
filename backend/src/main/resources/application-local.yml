@@ -1,4 +1,4 @@
-# Profile "local": daily work on the owner's computer.
+# Profile "local": daily work on this computer.
 shop:
   environment: local
   login:
@@ -6,8 +6,8 @@ shop:
   payments:
     provider: simulator
   admin-emails: ${SHOP_ADMIN_EMAILS:admin@example.com}
-  # Local limits, decided by the owner (Open points): 30 minutes idle and 2 hours at most. For the session 4 check,
-  # start the backend with SHOP_SESSION_IDLE=2m and SHOP_SESSION_MAX=10m (see README).
+  # Local limits: 30 minutes idle and 2 hours at most. For short limits, start the backend with
+  # SHOP_SESSION_IDLE=2m and SHOP_SESSION_MAX=10m (see README).
   session:
     customer-idle: ${SHOP_SESSION_IDLE:30m}
     customer-max: ${SHOP_SESSION_MAX:2h}

@@ -1,6 +1,6 @@
 package com.shop.settings;
 
-/** LLD section 8, admin settings: the kinds of setting values. */
+/** The kinds of setting values. */
 public enum SettingType {
   BOOLEAN,
   NUMBER,

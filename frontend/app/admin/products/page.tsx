@@ -7,7 +7,6 @@ import { sampleAdminProducts } from "@/lib/sample-data";
 
 export const metadata: Metadata = { title: "Products" };
 
-/** Search, status filter and table come with real data in session 6; the prototype shows the table. */
 export default function AdminProductsPage() {
   return (
     <div className="flex flex-col gap-6">

@@ -2,18 +2,18 @@ import createClient, { type Middleware } from "openapi-fetch";
 import type { components, paths } from "./schema";
 
 /*
- * The typed API client (LLD section 1: openapi-typescript and openapi-fetch). The types in schema.d.ts are
+ * The typed API client (openapi-typescript and openapi-fetch). The types in schema.d.ts are
  * generated from openapi.json, which the backend tests write; run `npm run api:types` after an API change
  * (Maven does it in every build).
  *
  * - In the browser, calls go to /api/v1 on the same address; locally Next.js forwards them to the backend.
- *   Changes carry the CSRF header X-XSRF-TOKEN, copied from the cookie XSRF-TOKEN (LLD section 2).
- * - Server Components call the backend directly with cache: "no-store" (LLD section 9).
+ *   Changes carry the CSRF header X-XSRF-TOKEN, copied from the cookie XSRF-TOKEN.
+ * - Server Components call the backend directly with cache: "no-store".
  */
 
 export type Schemas = components["schemas"];
 
-/** The API's error format (LLD section 2). The UI acts on `code` only. */
+/** The API's error format. The UI acts on `code` only. */
 export type ApiError = {
   status: number;
   code: string;
@@ -54,7 +54,7 @@ export const loginUrl = (returnTo: string) => `/login?returnTo=${encodeURICompon
 export const googleUrl = (returnTo: string) => `/api/v1/auth/google?returnTo=${encodeURIComponent(returnTo)}`;
 
 /**
- * LLD section 9: LOGIN_REQUIRED goes to the login page and back; RECENT_LOGIN_REQUIRED goes through Google again
+ * LOGIN_REQUIRED goes to the login page and back; RECENT_LOGIN_REQUIRED goes through Google again
  * and back. `go` changes the page (window.location.assign in the browser).
  */
 export function loginRedirectMiddleware(currentPath: () => string, go: (url: string) => void): Middleware {

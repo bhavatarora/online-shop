@@ -16,7 +16,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
- * Gives every request an ID (LLD section 2): in the log lines (MDC), in the {@code X-Request-Id} response header and
+ * Gives every request an ID: in the log lines (MDC), in the {@code X-Request-Id} response header and
  * in error answers. An ID sent by the ingress is kept if it looks safe. Also marks API answers as private:
  * {@code Cache-Control: no-store} for everything except images.
  */

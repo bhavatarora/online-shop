@@ -26,13 +26,13 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** LLD section 6 and section 11, step 2: login, sessions, time limits, CSRF, returnTo, logout. */
+/** Login, sessions, time limits, CSRF, returnTo, logout. */
 @ShopTest
 @AutoConfigureMockMvc
 @Import(LoginAndSessionTest.RecentOnlyController.class)
 class LoginAndSessionTest {
 
-  /** Stands in for the actions marked [recent], which come in later sessions. */
+  /** Stands in for an action that needs a recent login. */
   @TestComponent
   @RestController
   static class RecentOnlyController {
@@ -209,7 +209,7 @@ class LoginAndSessionTest {
 
     String cookie = b.setCookieHeaders().stream().filter(h -> h.startsWith("SHOP_SESSION=")).findFirst().orElseThrow();
     assertThat(cookie).contains("HttpOnly").contains("SameSite=Lax").contains("Path=/").contains("Max-Age=600")
-        .doesNotContain("Secure"); // plain http on the owner's computer
+        .doesNotContain("Secure"); // plain http on localhost
     // The session keeps only the user ID and login time; no Google tokens.
     assertThat(count("select count(*) from spring_session_attributes a join spring_session s"
         + " on s.primary_id = a.session_primary_id where s.session_id = '" + b.sessionId() + "'"

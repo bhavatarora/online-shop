@@ -7,7 +7,7 @@ import org.springframework.modulith.core.ApplicationModule;
 import org.springframework.modulith.core.ApplicationModules;
 
 /**
- * LLD section 1: module boundaries. Each module uses only the public top package of the modules it may call
+ * Module boundaries. Each module uses only the public top package of the modules it may call
  * (declared in its package-info.java); views and flows may use any module, and no module uses them.
  */
 class ModularityTest {

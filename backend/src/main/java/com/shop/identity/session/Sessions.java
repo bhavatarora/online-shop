@@ -12,7 +12,7 @@ import org.springframework.session.FindByIndexNameSessionRepository;
 import org.springframework.stereotype.Component;
 
 /**
- * Starting and ending sessions (LLD section 6, steps 5 and 6, and logout). A session stores the user ID, the login
+ * Starting and ending sessions (login and logout). A session stores the user ID, the login
  * time and the last activity; Google's tokens are never kept.
  */
 @Component

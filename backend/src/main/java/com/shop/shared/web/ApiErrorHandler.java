@@ -27,7 +27,7 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 /**
- * Turns every failure into the API error format of LLD section 2. Unexpected failures are logged with the request
+ * Turns every failure into the API error format. Unexpected failures are logged with the request
  * ID and answered without details.
  */
 @RestControllerAdvice
@@ -99,7 +99,7 @@ class ApiErrorHandler {
     return answer(ErrorCode.VERSION_CONFLICT);
   }
 
-  /** No database connection was free within the pool's 5 seconds (LLD section 7). */
+  /** No database connection was free within the pool's 5 seconds. */
   @ExceptionHandler(CannotCreateTransactionException.class)
   ResponseEntity<ApiError> noConnection(CannotCreateTransactionException e) {
     log.warn("No database connection: {}", e.getMessage());

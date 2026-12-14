@@ -24,7 +24,7 @@ import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
- * LLD sections 2 and 6. Everything under /api needs login except the public endpoints; /api/v1/admin/** needs the
+ * Everything under /api needs login except the public endpoints; /api/v1/admin/** needs the
  * admin role. Changes need the CSRF header X-XSRF-TOKEN, copied from the cookie XSRF-TOKEN; only the payment
  * webhook is exempt. The login itself is kept in our own session (see SessionAuthFilter), not by Spring Security.
  */
@@ -32,7 +32,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 @EnableWebSecurity
 class SecurityConfig {
 
-  /** LLD section 8, public endpoints (some arrive in later sessions). */
+  /** Public endpoints, including ones not built yet. */
   static final String[] PUBLIC_GET = {
     "/api/v1/home", "/api/v1/products", "/api/v1/products/*", "/api/v1/product-urls", "/api/v1/media/**",
     "/api/v1/shop-info", "/api/v1/me", "/api/v1/auth/google", "/api/v1/auth/oauth2/**", "/api/v1/auth/*/callback",

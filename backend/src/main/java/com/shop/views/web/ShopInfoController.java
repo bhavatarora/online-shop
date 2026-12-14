@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** LLD section 8, public: the shop's name, contact details, delivery charge, return policy and payment methods. */
+/** Public: the shop's name, contact details, delivery charge, return policy and payment methods. */
 @RestController
 @RequestMapping("/api/v1")
 @Tag(name = "Public")
@@ -50,7 +50,7 @@ class ShopInfoController {
   @Operation(summary = "Shop name, contact details, delivery charge, return policy and payment methods")
   @Transactional(readOnly = true)
   public ShopInfo shopInfo() {
-    // Online payment needs a payment provider; until a real one exists, production is COD only (LLD section 7).
+    // Online payment needs a payment provider; until a real one exists, production is COD only.
     List<PaymentMethod> methods = new ArrayList<>();
     if (settings.bool(PaymentSettings.ONLINE_ENABLED) && shop.payments().provider() != ShopProperties.PaymentProvider.NONE) {
       methods.add(PaymentMethod.ONLINE);

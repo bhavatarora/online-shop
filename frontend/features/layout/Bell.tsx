@@ -8,7 +8,7 @@ type Notice = { id: string; title: string; body: string; link: string; read: boo
 
 /**
  * Latest notifications with the unread count. Opening the list marks them all read
- * (the read-all call from session 15); the ones that were new stay highlighted while
+ * (the read-all call); the ones that were new stay highlighted while
  * the list is open.
  */
 export function Bell({ notices }: { notices: Notice[] }) {

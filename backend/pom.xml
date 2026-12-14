@@ -28,7 +28,7 @@
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-validation</artifactId>
     </dependency>
-    <!-- JPA for ordinary reading and editing; JdbcClient for stock and status changes (LLD section 2). -->
+    <!-- JPA for ordinary reading and editing; JdbcClient for stock and status changes -->
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-data-jpa</artifactId>
@@ -50,7 +50,7 @@
       <groupId>org.springframework.modulith</groupId>
       <artifactId>spring-modulith-starter-core</artifactId>
     </dependency>
-    <!-- Login (LLD section 6): Spring Security, Google through OAuth2/OpenID Connect, sessions in PostgreSQL. -->
+    <!-- Login: Spring Security, Google through OAuth2/OpenID Connect, sessions in PostgreSQL. -->
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-security</artifactId>

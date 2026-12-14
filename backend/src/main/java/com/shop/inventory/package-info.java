@@ -1,8 +1,8 @@
 /**
- * Inventory module: stock levels, reservations and movements (session 8).
+ * Inventory module: stock levels, reservations and movements.
  *
  * <p>Public interface, events and enums in this package; {@code web}, {@code domain} and
- * {@code data} inside. See LLD section 1.
+ * {@code data} inside.
  */
 @ApplicationModule(allowedDependencies = {"settings", "shared"})
 package com.shop.inventory;

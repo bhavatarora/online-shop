@@ -10,7 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
-/** LLD sections 3, 4 and 11 (step 1): the Flyway scripts, and shop_app cannot change tables. */
+/** The Flyway scripts, and shop_app cannot change tables. */
 @ShopTest
 class DatabaseTest {
 
@@ -108,7 +108,7 @@ class DatabaseTest {
 
   @Test
   void codPaymentCannotBePaidStatus() {
-    // The payment check allows only the statuses of each method (LLD section 4).
+    // The payment check allows only the statuses of each method.
     String check = jdbc.sql("""
             select pg_get_constraintdef(c.oid) from pg_constraint c
             where c.conrelid = 'payments.payment'::regclass and pg_get_constraintdef(c.oid) like '%COLLECTED%'""")

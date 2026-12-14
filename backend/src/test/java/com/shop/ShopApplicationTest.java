@@ -8,7 +8,7 @@ import org.springframework.boot.health.actuate.endpoint.HealthEndpoint;
 import org.springframework.boot.health.contributor.Status;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
-/** LLD section 11, step 1: the application starts. */
+/** The application starts. */
 @ShopTest
 class ShopApplicationTest {
 

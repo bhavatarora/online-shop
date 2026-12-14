@@ -1,4 +1,4 @@
-/** Messages for /login?error= (LLD section 9). */
+/** Messages for /login?error=. */
 export const LOGIN_ERRORS: Record<string, string> = {
   cancelled: "The login was cancelled. You can try again whenever you like.",
   blocked: "This account cannot log in. Please contact us if you think this is a mistake.",

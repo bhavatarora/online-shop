@@ -3,12 +3,12 @@ package com.shop.customer;
 import java.util.Optional;
 import java.util.UUID;
 
-/** The customer module's public interface (LLD section 1). Session 5 adds the profile and addresses. */
+/** The customer module's public interface. */
 public interface CustomerApi {
 
   /**
    * Creates the account of a person logging in for the first time (source WEBSITE). Requires an existing
-   * transaction, so the account, user and login method are created together (LLD section 6).
+   * transaction, so the account, user and login method are created together.
    */
   UUID createWebsiteAccount(String name, String email);
 

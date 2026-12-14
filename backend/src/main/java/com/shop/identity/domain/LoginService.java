@@ -22,7 +22,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * LLD section 6, steps 3 and 4. The real Google login and the simulated one both end here, so everything after
+ * Finds or creates the user at login. The real Google login and the simulated one both end here, so everything after
  * Google is the same.
  */
 @Service
@@ -77,12 +77,12 @@ public class LoginService {
 
   private Result loginInTransaction(GoogleIdentity identity) {
     Instant now = clock.instant();
-    // Step 4: admin only if Google says the email is verified and it is in shop.admin-emails; set at each login.
+    // Admin only if Google says the email is verified and it is in shop.admin-emails; set at each login.
     UserRole role = identity.emailVerified() && shop.isAdminEmail(identity.email()) ? UserRole.ADMIN : UserRole.CUSTOMER;
 
     var existing = loginMethods.findByProviderAndProviderSubject(LoginMethodEntity.Provider.GOOGLE, identity.subject());
     if (existing.isEmpty()) {
-      // Step 3: a new person. Account, user and login method in one transaction.
+      // A new person. Account, user and login method in one transaction.
       UUID accountId = customers.createWebsiteAccount(identity.name(), identity.email());
       AppUserEntity user = new AppUserEntity(Ids.newId(), accountId, role, now);
       user.loggedIn(role, now);

@@ -15,7 +15,6 @@ import org.hibernate.type.SqlTypes;
 @Table(schema = "identity", name = "login_method")
 public class LoginMethodEntity {
 
-  /** identity.login_provider */
   public enum Provider { GOOGLE }
 
   @Id

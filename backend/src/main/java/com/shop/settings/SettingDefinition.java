@@ -8,7 +8,7 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * One setting key, defined in code by the module that owns it (LLD section 7): its type, default and limits.
+ * One setting key, defined in code by the module that owns it: its type, default and limits.
  * Flyway inserts the defaults; {@code SettingsDefaultsTest} checks that both agree.
  *
  * @param min      NUMBER: lowest value; TEXT: shortest length (1 = required); LIST: fewest values

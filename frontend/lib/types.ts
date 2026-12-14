@@ -1,6 +1,6 @@
 /*
- * Shapes of the API answers from LLD section 8. Session 3 replaces these with
- * the types generated from the backend's OpenAPI description.
+ * Shapes of the API answers used by the prototype pages. They are replaced by the
+ * types generated from the backend's OpenAPI description as each page is connected.
  */
 
 export type Image = { baseUrl: string; alt: string; width: number; height: number };

@@ -8,7 +8,7 @@ import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 /**
- * LLD section 10: backend tests use the real PostgreSQL database {@code shop_test}, which Flyway empties and
+ * Backend tests use the real PostgreSQL database {@code shop_test}, which Flyway empties and
  * rebuilds at the start. They refuse to run on a database with any other name. Also gives tests a clock they can
  * move forward.
  */

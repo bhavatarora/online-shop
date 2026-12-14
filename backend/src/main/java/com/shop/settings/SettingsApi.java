@@ -8,7 +8,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * The settings module (LLD section 7). Any module may use it. Values are read from the database each time; there is
+ * The settings module. Any module may use it. Values are read from the database each time; there is
  * no cache in the beta.
  */
 public interface SettingsApi {

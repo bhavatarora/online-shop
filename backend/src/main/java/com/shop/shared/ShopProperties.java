@@ -8,7 +8,7 @@ import java.util.Locale;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
- * Deployment settings (LLD section 7). The application refuses to start if {@code shop.environment} is missing, if
+ * Deployment settings. The application refuses to start if {@code shop.environment} is missing, if
  * it is {@code local} and {@code shop.public-url} is not localhost, or if it is {@code production} with either
  * simulator.
  */
@@ -33,7 +33,7 @@ public record ShopProperties(
   public record Payments(PaymentProvider provider) {}
 
   /**
-   * Session time limits (LLD section 7): idle and maximum life per role, how long a login counts as recent, and how
+   * Session time limits: idle and maximum life per role, how long a login counts as recent, and how
    * often activity is saved.
    */
   public record Session(
@@ -96,12 +96,12 @@ public record ShopProperties(
     return environment == Environment.LOCAL;
   }
 
-  /** Secure cookies everywhere except on the owner's computer, which uses plain http. */
+  /** Secure cookies everywhere except on localhost, which uses plain http. */
   public boolean secureCookies() {
     return "https".equals(publicUrl.getScheme());
   }
 
-  /** An address on the shop's own site, built from shop.public-url (LLD section 6). */
+  /** An address on the shop's own site, built from shop.public-url. */
   public String siteUrl(String path) {
     String base = publicUrl.toString().replaceAll("/+$", "");
     return base + path;

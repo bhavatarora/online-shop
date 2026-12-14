@@ -14,7 +14,7 @@ import org.springframework.security.web.authentication.AuthenticationFailureHand
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
 
 /**
- * Real Google login (LLD section 6, step 2): Spring Security has verified Google's answer; this hands the person to
+ * Real Google login: Spring Security has verified Google's answer; this hands the person to
  * the same login as the simulator. Used only with {@code shop.login.provider = google}.
  */
 class GoogleLoginHandler implements AuthenticationSuccessHandler, AuthenticationFailureHandler {

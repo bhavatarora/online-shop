@@ -20,20 +20,20 @@ import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
 /**
- * LLD section 11, isolation test, extended in every step. It reads the list of endpoints from the application and
+ * Isolation between customers and roles. It reads the list of endpoints from the application and
  * fails if a new one is not covered:
  * <ul>
  *   <li>every /admin endpoint returns 401 for a visitor and 403 for a customer;</li>
  *   <li>every customer endpoint returns 401 for a visitor;</li>
  *   <li>every customer endpoint that takes the ID of an address, order or notification must be listed in
- *       {@link #CALLS_WITH_ANOTHER_CUSTOMERS_ID}, where Ravi calls it with Priya's ID and gets 404 (from session 5).</li>
+ *       {@link #CALLS_WITH_ANOTHER_CUSTOMERS_ID}, where Ravi calls it with Priya's ID and gets 404.</li>
  * </ul>
  */
 @ShopTest
 @AutoConfigureMockMvc
 class IsolationTest {
 
-  /** Open to everyone (LLD section 8, public). */
+  /** Open to everyone. */
   static final Set<String> PUBLIC = Set.of(
       "GET /api/v1/shop-info",
       "GET /api/v1/me",
@@ -48,7 +48,7 @@ class IsolationTest {
 
   /**
    * Customer endpoints with an ID in the path or body: how Ravi calls them with Priya's ID. Each must give 404 and
-   * change nothing. Filled from session 5 (addresses), then orders and notifications.
+   * change nothing.
    */
   static final Map<String, String> CALLS_WITH_ANOTHER_CUSTOMERS_ID = Map.of();
 
@@ -124,7 +124,7 @@ class IsolationTest {
     Browser ravi = new Browser(mvc);
     ravi.login("ravi");
     List<String> admin = new ArrayList<>(endpoints().stream().filter(IsolationTest::isAdmin).toList());
-    // Until session 5 adds admin endpoints, check the /admin rule on an address that does not exist yet.
+    // Also check the /admin rule on an address that does not exist, so the rule is tested without admin endpoints.
     admin.add("GET /api/v1/admin/customers");
     for (String endpoint : admin) {
       assertThat(call(new Browser(mvc), endpoint).getResponse().getStatus()).as("visitor " + endpoint).isEqualTo(401);

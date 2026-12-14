@@ -3,8 +3,7 @@ package com.shop.shared;
 import java.util.List;
 
 /**
- * An answer with one of the API error codes. {@code details} is sent to the browser (LLD section 8 lists which
- * codes have details); the message is only for the log.
+ * An answer with one of the API error codes. {@code details} is sent to the browser; the message is only for the log.
  */
 public class ApiException extends RuntimeException {
 

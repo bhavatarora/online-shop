@@ -16,7 +16,7 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
 /**
- * LLD section 7: connection pool. With every connection busy, a request waits for the connection timeout and then
+ * Connection pool. With every connection busy, a request waits for the connection timeout and then
  * gets 503 TRY_AGAIN. This test uses a pool of one and a short timeout; the real values are checked below.
  */
 @ShopTest

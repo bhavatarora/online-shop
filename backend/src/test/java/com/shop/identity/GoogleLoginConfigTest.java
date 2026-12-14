@@ -15,7 +15,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
 /**
- * LLD section 6: switching to real Google changes only settings. Without network access, this checks that the
+ * Switching to real Google changes only settings. Without network access, this checks that the
  * browser is sent to Google with the right scopes and return address, and that the test login page is gone.
  */
 @ShopTest

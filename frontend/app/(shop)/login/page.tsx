@@ -31,7 +31,7 @@ async function LoginBox({ searchParams }: { searchParams: Promise<Query> }) {
   );
 }
 
-/** One button, Continue with Google, for both real and simulated login (LLD section 9). */
+/** One button, Continue with Google, for both real and simulated login. */
 export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
     <Suspense fallback={<p className="text-muted">Loading…</p>}>

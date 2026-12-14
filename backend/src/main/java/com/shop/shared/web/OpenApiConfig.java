@@ -13,8 +13,8 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * The API description at /api/v1/openapi (local only). The TypeScript client is generated from it
- * (LLD section 1, frontend {@code lib/api}).
+ * The API description at /api/v1/openapi (local only). The frontend's TypeScript client in {@code lib/api} is
+ * generated from it.
  */
 @Configuration(proxyBeanMethods = false)
 class OpenApiConfig {
@@ -28,7 +28,7 @@ class OpenApiConfig {
   }
 
   /**
-   * As in LLD section 8, a field is required unless it is marked optional: every property is required unless its
+   * A field is required unless it is marked optional: every property is required unless its
    * schema allows null ({@code @Nullable} or {@code @Schema(nullable = true)}).
    */
   @Bean

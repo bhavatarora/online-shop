@@ -5,7 +5,7 @@ spring:
     # Local settings and passwords; the file is never committed.
     import: optional:file:../.env[.properties]
 
-  # The application works as shop_app, which can only read and change rows (LLD section 7).
+  # The application works as shop_app, which can only read and change rows.
   datasource:
     url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:shop}
     username: ${DB_APP_USER:shop_app}
@@ -47,7 +47,7 @@ server:
   shutdown: graceful
 
 shop:
-  # Required, no default (LLD section 7): local or production.
+  # Required, no default: local or production.
   environment: ${SHOP_ENVIRONMENT}
   public-url: ${SHOP_PUBLIC_URL:http://localhost:3000}
   backend-url: ${SHOP_BACKEND_URL:http://localhost:8090}
@@ -55,9 +55,9 @@ shop:
     provider: google
   payments:
     provider: none
-  # Admin role only for these emails, and only if Google says the email is verified (LLD section 6).
+  # Admin role only for these emails, and only if Google says the email is verified.
   admin-emails: ${SHOP_ADMIN_EMAILS:}
-  # Production limits (LLD section 7); application-local.yml has the local ones.
+  # Production limits; application-local.yml has the local ones.
   session:
     customer-idle: 14d
     customer-max: 90d

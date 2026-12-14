@@ -1,7 +1,6 @@
 /*
- * PROTOTYPE SAMPLE DATA (session 2). The only source of data for the clickable
- * prototype; nothing is saved. Later sessions replace each part with the real API
- * and delete it from here. Session 16 checks that this file is gone.
+ * PROTOTYPE SAMPLE DATA. The only source of data for the pages not yet connected to
+ * the API; nothing is saved. Each part is deleted when its page uses the real API.
  *
  * Photos are drawings in public/sample (one file per photo); ProductPhoto shows a
  * baseUrl starting with "/sample/" as that file instead of the three real sizes.
@@ -21,13 +20,13 @@ import type {
   ShopInfo,
 } from "./types";
 
-/** LLD section 5 price rule, for the prototype only. Session 6 uses /admin/price-preview. */
+/** The price rule, for the prototype only; the real form uses /admin/price-preview. */
 export function samplePrice(mrpPaise: number, discountPercent: number): number {
   if (discountPercent === 0) return mrpPaise;
   return Math.floor((mrpPaise * (100 - discountPercent)) / 10_000) * 100;
 }
 
-/** Sample photos are drawings in public/sample; real photos come in session 7. */
+/** Sample photos are drawings in public/sample. */
 const photo = (file: string, alt: string): Image => ({
   baseUrl: `/sample/${file}`,
   alt,
@@ -332,7 +331,7 @@ export const sampleHome = {
 
 export const findSampleProduct = (slug: string) => sampleProducts.find((x) => x.slug === slug);
 
-/** Simplified search for the prototype; session 9 brings the real search rule. */
+/** Simplified search for the prototype. */
 export function searchSampleProducts(q: string, sort: string, inStockOnly: boolean): Card[] {
   const words = q
     .toLowerCase()

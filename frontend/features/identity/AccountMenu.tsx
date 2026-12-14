@@ -89,7 +89,7 @@ export function AccountMenu() {
   );
 }
 
-/** The bell only for logged-in users (LLD section 9). */
+/** Shows its content only to logged-in users, such as the bell. */
 export function IfLoggedIn({ children }: { children: React.ReactNode }) {
   const { data: me } = useMe();
   return me?.loggedIn ? <>{children}</> : null;

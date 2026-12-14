@@ -22,7 +22,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** LLD section 8: login, logout and who is logged in. */
 @RestController
 @RequestMapping("/api/v1")
 @Tag(name = "Login")
@@ -58,7 +57,7 @@ class AuthController {
   }
 
   /**
-   * Step 1: remember returnTo (a path on our site) and go to Google, or to the simulated Google page locally.
+   * Remembers returnTo (a path on our site) and goes to Google, or to the simulated Google page locally.
    */
   @GetMapping("/auth/google")
   @Operation(summary = "Start the Google login; returns to the given path afterwards")

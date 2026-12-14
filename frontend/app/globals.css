@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /*
- * HappyBag look (LLD section 9). All brand colours live here, so they can be
+ * HappyBag look. All brand colours live here, so they can be
  * changed in one place. Light theme only.
  */
 :root {

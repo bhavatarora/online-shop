@@ -10,7 +10,7 @@ import org.springframework.session.Session;
 import org.springframework.session.jdbc.JdbcIndexedSessionRepository;
 
 /**
- * Spring Session's PostgreSQL store (LLD section 6), with one change: activity is saved at most once per
+ * Spring Session's PostgreSQL store, with one change: activity is saved at most once per
  * {@code activitySaveInterval} (one minute; 15 seconds locally), and never for live updates or notification requests,
  * so polling cannot keep a session alive.
  */

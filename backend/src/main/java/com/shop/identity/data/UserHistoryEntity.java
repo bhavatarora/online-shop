@@ -16,7 +16,6 @@ import org.hibernate.type.SqlTypes;
 @Table(schema = "identity", name = "user_history")
 public class UserHistoryEntity {
 
-  /** identity.user_action */
   public enum Action { BLOCKED, UNBLOCKED, ROLE_CHANGED, DELETED }
 
   @Id

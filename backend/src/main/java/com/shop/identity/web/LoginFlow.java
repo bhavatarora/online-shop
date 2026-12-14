@@ -9,7 +9,7 @@ import java.io.IOException;
 import org.springframework.stereotype.Component;
 
 /**
- * The end of every login, real or simulated (LLD section 6, steps 3 to 6): find or create the user, start a new
+ * The end of every login, real or simulated: find or create the user, start a new
  * session and go back to returnTo. If the customer cancels, is blocked or login fails: /login?error=.
  */
 @Component

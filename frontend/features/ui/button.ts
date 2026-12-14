@@ -1,5 +1,5 @@
 /*
- * Button styles (LLD section 9): one filled green main button per screen,
+ * Button styles: one filled green main button per screen,
  * others outlined, delete and cancel actions in red text. 44 px touch targets.
  */
 const base =

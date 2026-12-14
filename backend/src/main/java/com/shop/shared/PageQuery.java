@@ -1,7 +1,7 @@
 package com.shop.shared;
 
 /**
- * LLD section 2: every paged list uses page numbers starting at 1 ({@code LIMIT} and {@code OFFSET}), with the ID
+ * Every paged list uses page numbers starting at 1 ({@code LIMIT} and {@code OFFSET}), with the ID
  * as the last sort column so the order is stable.
  */
 public record PageQuery(int page, int size) {

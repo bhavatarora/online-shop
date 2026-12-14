@@ -1,7 +1,7 @@
 import type { Image } from "@/lib/types";
 
 /**
- * Product photo, 4:5 on grey. Real photos (session 7) are served as
+ * Product photo, 4:5 on grey. Real photos are served as
  * {baseUrl}/400.jpg, /800.jpg and /1600.jpg. The prototype's sample photos
  * (baseUrl "/sample/...") are single drawings in public/sample.
  */

@@ -98,7 +98,6 @@ class SharedCodeTest {
 
   @Test
   void everyErrorCodeOfTheDesignExists() {
-    // LLD section 2, table of status codes.
     assertThat(ErrorCode.VALIDATION_FAILED.status().value()).isEqualTo(422);
     assertThat(ErrorCode.TRY_AGAIN.status().value()).isEqualTo(503);
     assertThat(ErrorCode.RECENT_LOGIN_REQUIRED.status().value()).isEqualTo(403);

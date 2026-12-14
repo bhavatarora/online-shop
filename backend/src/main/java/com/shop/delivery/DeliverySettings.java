@@ -5,7 +5,7 @@ import com.shop.settings.SettingDefinitions;
 import java.util.List;
 import org.springframework.stereotype.Component;
 
-/** Settings owned by the delivery module (LLD section 7). PIN code changes use the key delivery.pin.&lt;code&gt;. */
+/** Settings owned by the delivery module. PIN code changes use the key delivery.pin.&lt;code&gt;. */
 @Component
 public class DeliverySettings implements SettingDefinitions {
 

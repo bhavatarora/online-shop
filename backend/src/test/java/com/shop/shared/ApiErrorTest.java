@@ -32,7 +32,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * LLD section 2: the error format, the request ID and private answers. The test endpoints are under /api, so they
+ * The error format, the request ID and private answers. The test endpoints are under /api, so they
  * are called as a logged-in user, with the CSRF header for changes.
  */
 @ShopTest

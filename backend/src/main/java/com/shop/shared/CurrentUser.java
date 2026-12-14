@@ -33,7 +33,7 @@ public class CurrentUser {
   }
 
   /**
-   * For actions marked [recent] (LLD section 6): the login must be at most 10 minutes old (5 locally). Otherwise
+   * For actions that need a recent login: the login must be at most 10 minutes old (5 locally). Otherwise
    * 403 RECENT_LOGIN_REQUIRED, and the UI sends the user through Google again.
    */
   public LoggedInUser requireRecentLogin() {

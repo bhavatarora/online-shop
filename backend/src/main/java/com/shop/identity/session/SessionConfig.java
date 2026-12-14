@@ -20,7 +20,7 @@ import org.springframework.session.web.http.SessionRepositoryFilter;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Sessions in PostgreSQL through Spring Session JDBC (LLD section 6). The cookie {@code SHOP_SESSION} holds only the
+ * Sessions in PostgreSQL through Spring Session JDBC. The cookie {@code SHOP_SESSION} holds only the
  * random session ID: HttpOnly, SameSite=Lax, Secure in production, kept for the maximum life of the session.
  */
 @Configuration(proxyBeanMethods = false)
@@ -87,7 +87,7 @@ class SessionConfig {
     return serializer;
   }
 
-  /** Spring Session removes old sessions itself (LLD section 7, jobs). Safe when two copies run it together. */
+  /** Removes expired sessions. Safe when two copies run it together. */
   @Scheduled(fixedDelay = 10, initialDelay = 1, timeUnit = TimeUnit.MINUTES)
   void removeExpiredSessions() {
     repository.cleanUpExpiredSessions();

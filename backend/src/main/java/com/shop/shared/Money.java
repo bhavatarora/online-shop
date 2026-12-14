@@ -1,7 +1,7 @@
 package com.shop.shared;
 
 /**
- * LLD section 2: money is whole paise in a {@code long} (JSON integer; names end in {@code Paise}).
+ * Money is whole paise in a {@code long} (JSON integer; names end in {@code Paise}).
  * 100 paise make one rupee.
  */
 public final class Money {

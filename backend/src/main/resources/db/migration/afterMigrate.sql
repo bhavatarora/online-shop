@@ -1,5 +1,5 @@
 -- Runs after every Flyway migration (Flyway SQL callback), as shop_owner.
--- LLD section 7: shop_app can only read and change rows; it cannot create, alter or drop anything.
+-- shop_app can only read and change rows; it cannot create, alter or drop anything.
 -- Re-granting every time covers tables added by later migrations.
 
 DO $$

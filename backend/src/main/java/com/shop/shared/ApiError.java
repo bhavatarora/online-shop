@@ -4,7 +4,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import java.util.List;
 
 /**
- * LLD section 2: errors are {@code application/problem+json} with
+ * Errors are {@code application/problem+json} with
  * {@code { status, code, title, requestId, fieldErrors?, details? }}.
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)

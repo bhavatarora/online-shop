@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { ME_KEY, type Me } from "./useMe";
 
 /**
- * TanStack Query for personal data loaded in the browser (LLD section 9). When the logged-in user changes, all held
+ * TanStack Query for personal data loaded in the browser. When the logged-in user changes, all held
  * data is cleared, so one person never sees another's data.
  */
 export function Providers({ children }: { children: React.ReactNode }) {

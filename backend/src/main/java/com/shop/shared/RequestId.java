@@ -2,7 +2,7 @@ package com.shop.shared;
 
 import org.slf4j.MDC;
 
-/** LLD section 2: every request has an ID in all its log lines and errors. */
+/** Every request has an ID in all its log lines and errors. */
 public final class RequestId {
 
   public static final String HEADER = "X-Request-Id";

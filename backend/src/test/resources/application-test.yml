@@ -13,7 +13,7 @@ shop:
   payments:
     provider: simulator
   admin-emails: admin@example.com
-  # The session tests use the short local limits of LLD section 7.
+  # The session tests use short limits: 2 minutes idle, 10 minutes at most.
   session:
     customer-idle: 2m
     customer-max: 10m

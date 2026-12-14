@@ -1,4 +1,4 @@
-/** 28 states and 8 union territories (LLD enum customer.indian_state). */
+/** 28 states and 8 union territories. */
 export const INDIAN_STATES = [
   "Andhra Pradesh",
   "Arunachal Pradesh",

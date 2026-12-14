@@ -1,6 +1,6 @@
 import type { CartItem, Product } from "@/lib/types";
 
-/** Cart limits from LLD section 5: at most 50 items and 10 of each. */
+/** Cart limits: at most 50 items and 10 of each. */
 export const MAX_ITEMS = 50;
 export const MAX_EACH = 10;
 

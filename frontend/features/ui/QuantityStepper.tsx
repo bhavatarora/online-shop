@@ -2,7 +2,7 @@
 
 /**
  * Compact − 1 + control. The buttons look 36 px but each has a 44 px touch area
- * (LLD section 9), so the control stays small without being hard to tap.
+ * for phones, so the control stays small without being hard to tap.
  */
 export function QuantityStepper({
   value,

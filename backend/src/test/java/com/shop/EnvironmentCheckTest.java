@@ -8,7 +8,7 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Configuration;
 
-/** LLD section 11, step 1: unsafe environment combinations refuse to start. */
+/** Unsafe environment combinations refuse to start. */
 class EnvironmentCheckTest {
 
   @Configuration

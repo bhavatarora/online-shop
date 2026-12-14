@@ -3,7 +3,7 @@ package com.shop.shared;
 import java.util.List;
 import java.util.function.Function;
 
-/** LLD section 2: {@code { items, page, size, totalItems, totalPages }}, pages starting at 1. */
+/** A page of a list: {@code { items, page, size, totalItems, totalPages }}, pages starting at 1. */
 public record Page<T>(List<T> items, int page, int size, long totalItems, int totalPages) {
 
   public static <T> Page<T> of(List<T> items, PageQuery query, long totalItems) {

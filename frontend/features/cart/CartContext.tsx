@@ -8,7 +8,7 @@ import { addItem, itemCount, removeItem, setQuantity } from "./cart-items";
 /*
  * PROTOTYPE cart shared by the header, product page, cart and checkout. It is kept
  * in this browser tab (sessionStorage), so it survives a reload; nothing is sent to
- * a server. Session 10 replaces it with the real cart.
+ * a server.
  */
 const KEY = "happybag-prototype-cart";
 const listeners = new Set<() => void>();
