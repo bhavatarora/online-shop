@@ -70,8 +70,8 @@ Open http://localhost:3000; the admin pages are at http://localhost:3000/admin.
   `BACKEND_URL=http://localhost:<port>`.
 - **API (local only):** Swagger UI at http://localhost:8090/api/v1/swagger-ui. The frontend's TypeScript client in
   `frontend/lib/api` is generated from the API description in every build.
-- **Saved so far:** login and sessions, My account (name, phone, addresses), the admin Customers pages and the admin
-  Products pages with photos and publishing. The public product pages, cart, checkout and orders still show sample data
+- **Saved so far:** login and sessions, My account (name, phone, addresses), the admin Customers pages, the admin
+  Products pages with photos and publishing, and the admin Stock page. The public product pages, cart, checkout and orders still show sample data
   from `frontend/lib/sample-data.ts`.
 - **Product photos** are stored in `backend/data/images` (not committed); set `SHOP_IMAGES_FOLDER` to use another folder.
   The database only holds their names, so keep the folder and the database together.
