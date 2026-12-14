@@ -132,26 +132,6 @@ export type AdminOrderRow = OrderRow & {
   attention: Attention[];
 };
 
-export type ProductForm = {
-  id?: string;
-  version?: number;
-  status?: "DRAFT" | "PUBLISHED" | "ARCHIVED";
-  slug?: string;
-  name: string;
-  description: string;
-  keywords: string;
-  mrpPaise: number;
-  discountPercent: number;
-  pricePaise?: number;
-  featuredRank?: number;
-  countryOfOrigin?: string;
-  manufacturerDetails?: string;
-  netQuantity?: string;
-  sizes: { id?: string; value: string }[];
-  colours: { id?: string; value: string }[];
-  variants: { id?: string; size?: string; colour?: string; sku?: string; active: boolean }[];
-};
-
 export type ShopInfo = {
   name: string;
   email: string;

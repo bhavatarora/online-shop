@@ -1,8 +1,7 @@
-import type { ProductForm } from "@/lib/types";
+/** A variant row of the product form (the API's ProductForm variant). */
+type FormVariant = { id?: string | null; size?: string | null; colour?: string | null; sku?: string | null; active: boolean };
 
-type FormVariant = ProductForm["variants"][number];
-
-const same = (a?: string, b?: string) => (a ?? "").toLowerCase() === (b ?? "").toLowerCase();
+const same = (a?: string | null, b?: string | null) => (a ?? "").toLowerCase() === (b ?? "").toLowerCase();
 
 /**
  * The variant table holds every combination of the sizes and colours. Existing rows

@@ -4,6 +4,24 @@
  */
 
 export interface paths {
+    "/api/v1/admin/products/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One product as the form shows it */
+        get: operations["product"];
+        /** Save the whole product form; an old version is 409 VERSION_CONFLICT */
+        put: operations["update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/addresses/{id}": {
         parameters: {
             query?: never;
@@ -68,6 +86,24 @@ export interface paths {
         put?: never;
         /** Log out of all devices: deletes every session of this user */
         post: operations["logoutAll"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Products of every status, last changed first; search by words or SKU */
+        get: operations["products"];
+        put?: never;
+        /** Create a product (as a draft) */
+        post: operations["create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -177,6 +213,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/price-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The price for an MRP and a discount, as saving would calculate it */
+        get: operations["pricePreview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/customers": {
         parameters: {
             query?: never;
@@ -215,6 +268,58 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        Image: {
+            /** Format: uuid */
+            id: string;
+            baseUrl: string;
+            alt: string;
+            /** Format: int32 */
+            width: number;
+            /** Format: int32 */
+            height: number;
+            /** Format: uuid */
+            colourId?: string | null;
+        };
+        Option: {
+            /** Format: uuid */
+            id?: string | null;
+            value: string;
+        };
+        ProductForm: {
+            /** Format: uuid */
+            id?: string | null;
+            /** Format: int32 */
+            version?: number | null;
+            /** @enum {string|null} */
+            status?: "DRAFT" | "PUBLISHED" | "ARCHIVED" | null;
+            slug?: string | null;
+            name: string;
+            description: string;
+            keywords: string;
+            /** Format: int64 */
+            mrpPaise: number;
+            /** Format: int32 */
+            discountPercent: number;
+            /** Format: int64 */
+            pricePaise?: number | null;
+            /** Format: int32 */
+            featuredRank?: number | null;
+            countryOfOrigin?: string | null;
+            manufacturerDetails?: string | null;
+            netQuantity?: string | null;
+            sizes: components["schemas"]["Option"][];
+            colours: components["schemas"]["Option"][];
+            variants: components["schemas"]["Variant"][];
+            images?: components["schemas"]["Image"][] | null;
+        };
+        Variant: {
+            /** Format: uuid */
+            id?: string | null;
+            size?: string | null;
+            colour?: string | null;
+            sku?: string | null;
+            active: boolean;
+        };
         AddressForm: {
             recipientName: string;
             phone: string;
@@ -306,6 +411,33 @@ export interface components {
             /** @enum {string|null} */
             role?: "CUSTOMER" | "ADMIN" | null;
         };
+        PageProductRow: {
+            items: components["schemas"]["ProductRow"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalItems: number;
+            /** Format: int32 */
+            totalPages: number;
+        };
+        ProductRow: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            image?: components["schemas"]["Image"];
+            /** Format: int64 */
+            pricePaise: number;
+            /** @enum {string} */
+            status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        PricePreview: {
+            /** Format: int64 */
+            pricePaise: number;
+        };
         CustomerRow: {
             /** Format: uuid */
             accountId: string;
@@ -339,6 +471,54 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    product: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProductForm"];
+                };
+            };
+        };
+    };
+    update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductForm"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProductForm"];
+                };
+            };
+        };
+    };
     changeAddress: {
         parameters: {
             query?: never;
@@ -462,6 +642,54 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    products: {
+        parameters: {
+            query?: {
+                q?: string;
+                status?: "DRAFT" | "PUBLISHED" | "ARCHIVED";
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageProductRow"];
+                };
+            };
+        };
+    };
+    create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductForm"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProductForm"];
+                };
             };
         };
     };
@@ -618,6 +846,29 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    pricePreview: {
+        parameters: {
+            query: {
+                mrpPaise: number;
+                discountPercent: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PricePreview"];
+                };
             };
         };
     };

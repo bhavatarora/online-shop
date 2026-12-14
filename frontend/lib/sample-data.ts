@@ -16,7 +16,6 @@ import type {
   Order,
   OrderRow,
   Product,
-  ProductForm,
   ShopInfo,
 } from "./types";
 
@@ -592,60 +591,3 @@ export const sampleAttentionCounts: Record<Attention, number> = {
   MESSAGE_FAILED: 0,
 };
 
-export const sampleAdminProducts = sampleProducts.map((x) => ({
-  id: x.id,
-  name: x.name,
-  image: x.images[0] ?? null,
-  pricePaise: x.pricePaise,
-  status: (x.slug === "festive-gift-box" ? "DRAFT" : "PUBLISHED") as "DRAFT" | "PUBLISHED",
-  updatedAt: "2026-12-12T08:00:00Z",
-}));
-
-export const emptyProductForm: ProductForm = {
-  name: "",
-  description: "",
-  keywords: "",
-  mrpPaise: 0,
-  discountPercent: 0,
-  sizes: [],
-  colours: [],
-  variants: [{ active: true }],
-};
-
-export function sampleProductForm(id: string): ProductForm | undefined {
-  const x = sampleProducts.find((y) => y.id === id);
-  if (!x) return undefined;
-  return {
-    id: x.id,
-    version: 3,
-    status: x.slug === "festive-gift-box" ? "DRAFT" : "PUBLISHED",
-    slug: x.slug,
-    name: x.name,
-    description: x.description,
-    keywords: x.name.toLowerCase().includes("shirt") ? "clothes, clothing, top" : "",
-    mrpPaise: x.mrpPaise,
-    discountPercent: x.discountPercent,
-    pricePaise: x.pricePaise,
-    featuredRank: x.featured,
-    countryOfOrigin: x.countryOfOrigin,
-    manufacturerDetails: x.manufacturerDetails,
-    netQuantity: x.netQuantity,
-    sizes: x.sizes,
-    colours: x.colours,
-    variants: [
-      ...x.variants.map((v) => ({
-        id: v.id,
-        size: x.sizes.find((s) => s.id === v.sizeId)?.value,
-        colour: x.colours.find((c) => c.id === v.colourId)?.value,
-        sku: `HB-${v.id.slice(2).toUpperCase()}`,
-        active: true,
-      })),
-      // Combinations the shop does not sell are saved variants that are switched off.
-      ...x.sizes.flatMap((s) =>
-        x.colours
-          .filter((c) => !x.variants.some((v) => v.sizeId === s.id && v.colourId === c.id))
-          .map((c) => ({ id: `v-off-${s.id}-${c.id}`, size: s.value, colour: c.value, active: false })),
-      ),
-    ],
-  };
-}
