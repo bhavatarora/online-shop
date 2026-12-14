@@ -71,13 +71,20 @@ Open http://localhost:3000; the admin pages are at http://localhost:3000/admin.
 - **API (local only):** Swagger UI at http://localhost:8090/api/v1/swagger-ui. The frontend's TypeScript client in
   `frontend/lib/api` is generated from the API description in every build.
 - **Saved so far:** login and sessions, My account (name, phone, addresses), the admin pages for products, photos, stock
-  and customers, the public product pages with search, and the cart. A visitor's cart is only in their browser; at login it
+  and customers, the public product pages with search, the cart, and
+  the admin Settings with PIN codes. A visitor's cart is only in their browser; at login it
   is merged into the cart saved for the customer. Checkout and orders still show sample data from
   `frontend/lib/sample-data.ts`.
 - **Demo products:** a local shop without any product gets 12 demo products with photos and stock at the start. To add
   them next to your own products, start the backend once with `SHOP_DEMO_DATA=add`; `SHOP_DEMO_DATA=off` adds none.
 - **Product photos** are stored in `backend/data/images` (not committed); set `SHOP_IMAGES_FOLDER` to use another folder.
   The database only holds their names, so keep the folder and the database together.
+
+- **Payments:** locally a simulator takes the place of a payment provider (test pages titled "Test payment"; no money is
+  moved). In production there is no online payment until a real provider is added. `SHOP_WEBHOOK_SECRET` signs the
+  provider's messages; the simulator has its own default.
+- **Settings and PIN codes** can only be saved within 5 minutes after the login (10 in production); later, the shop asks
+  the admin to log in again and keeps what was typed.
 
 ## Login
 

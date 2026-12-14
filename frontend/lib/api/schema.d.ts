@@ -22,6 +22,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** All settings with their type and limits */
+        get: operations["settings"];
+        /** Change the given settings, all or none; needs a recent login */
+        put: operations["change"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/service-areas/{pinCode}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Name a PIN code, switch it on or off; needs a recent login */
+        put: operations["change_1"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/products/{id}": {
         parameters: {
             query?: never;
@@ -88,6 +123,23 @@ export interface paths {
         /** Change my name and phone */
         put: operations["changeAccount"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/webhook/{provider}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Signed messages from the payment provider */
+        post: operations["receive"];
         delete?: never;
         options?: never;
         head?: never;
@@ -173,6 +225,24 @@ export interface paths {
         put?: never;
         /** Goods received, damaged items or a count; repeating the same key changes the stock once */
         post: operations["add"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/service-areas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** PIN codes the shop delivers to or did before; search by the start of the PIN code or the area name */
+        get: operations["areas"];
+        put?: never;
+        /** Add or switch on up to 1,000 PIN codes; needs a recent login */
+        post: operations["add_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -470,6 +540,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/settings/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Who changed which setting or PIN code, newest first */
+        get: operations["changes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/price-preview": {
         parameters: {
             query?: never;
@@ -578,6 +665,21 @@ export interface components {
             width: number;
             /** Format: int32 */
             height: number;
+        };
+        Setting: {
+            key: string;
+            /** @enum {string} */
+            type: "BOOLEAN" | "NUMBER" | "TEXT" | "LIST";
+            value: string;
+            /** Format: int64 */
+            min?: number | null;
+            /** Format: int64 */
+            max?: number | null;
+            allowed: string[];
+        };
+        AreaForm: {
+            areaName?: string | null;
+            active: boolean;
         };
         Image: {
             /** Format: uuid */
@@ -695,6 +797,10 @@ export interface components {
             reserved: number;
             /** Format: int32 */
             available: number;
+        };
+        AddAreasForm: {
+            pinCodes: string[];
+            areaName?: string | null;
         };
         ProductVersion: {
             /** Format: int32 */
@@ -891,6 +997,41 @@ export interface components {
             orderNumber?: string | null;
             actorName: string;
         };
+        PageSettingChange: {
+            items: components["schemas"]["SettingChange"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalItems: number;
+            /** Format: int32 */
+            totalPages: number;
+        };
+        SettingChange: {
+            /** Format: date-time */
+            at: string;
+            key: string;
+            oldValue?: string | null;
+            newValue?: string | null;
+            actorName: string;
+        };
+        PageServiceArea: {
+            items: components["schemas"]["ServiceArea"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalItems: number;
+            /** Format: int32 */
+            totalPages: number;
+        };
+        ServiceArea: {
+            pinCode: string;
+            areaName?: string | null;
+            active: boolean;
+        };
         PageProductRow: {
             items: components["schemas"]["ProductRow"][];
             /** Format: int32 */
@@ -996,6 +1137,76 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["Cart"];
                 };
+            };
+        };
+    };
+    settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Setting"][];
+                };
+            };
+        };
+    };
+    change: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Setting"][];
+                };
+            };
+        };
+    };
+    change_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pinCode: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AreaForm"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -1194,6 +1405,30 @@ export interface operations {
             };
         };
     };
+    receive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": string;
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     preview: {
         parameters: {
             query?: never;
@@ -1303,6 +1538,51 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["StockNumbers"];
                 };
+            };
+        };
+    };
+    areas: {
+        parameters: {
+            query?: {
+                q?: string;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageServiceArea"];
+                };
+            };
+        };
+    };
+    add_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddAreasForm"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -1740,6 +2020,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PageStockMovement"];
+                };
+            };
+        };
+    };
+    changes: {
+        parameters: {
+            query?: {
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageSettingChange"];
                 };
             };
         };

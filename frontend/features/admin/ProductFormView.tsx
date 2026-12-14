@@ -5,6 +5,7 @@ import { useId, useState } from "react";
 import { formatRupees } from "@/lib/format";
 import { dangerButton, mainButton, outlineButton } from "@/features/ui/button";
 import { ApiFailure } from "@/features/account/useAccount";
+import { Switch } from "@/features/ui/Switch";
 import { fillVariants, missingForPublish, optionInUse } from "./variants";
 import { missingText } from "./products/photos";
 import { PhotosEditor } from "./products/PhotosEditor";
@@ -28,21 +29,6 @@ export const EMPTY_PRODUCT: ProductForm = {
   colours: [],
   variants: [],
 };
-
-function Switch({ checked, disabled, onChange, children }: {
-  checked: boolean; disabled?: boolean; onChange: (v: boolean) => void; children: React.ReactNode;
-}) {
-  return (
-    <label className={`flex min-h-11 items-center gap-3 ${disabled ? "opacity-60" : "cursor-pointer"}`}>
-      <span className="relative inline-flex">
-        <input type="checkbox" role="switch" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} className="peer sr-only" />
-        <span className="h-6 w-11 rounded-full bg-line transition-colors peer-checked:bg-brand peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand" />
-        <span className="absolute top-0.5 left-0.5 size-5 rounded-full bg-white transition-transform peer-checked:translate-x-5" />
-      </span>
-      {children}
-    </label>
-  );
-}
 
 function OptionEditor({ kind, options, onChange, inUse, error }: {
   kind: "size" | "colour"; options: Option[]; onChange: (v: Option[]) => void; inUse: (v: string) => boolean; error?: string;

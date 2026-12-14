@@ -37,3 +37,6 @@ export const getShopInfo = cache(async (): Promise<Schemas["ShopInfo"]> => {
   const { data, response } = await (await freshApi()).GET("/api/v1/shop-info");
   return required(data, response.status, "the shop details");
 });
+
+/** For the header and footer, which are shown even when the backend cannot be reached. */
+export const findShopInfo = cache(() => getShopInfo().catch(() => null));

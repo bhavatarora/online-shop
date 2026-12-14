@@ -1,14 +1,36 @@
+import { Suspense } from "react";
 import Link from "next/link";
-import { sampleShop } from "@/lib/sample-data";
+import { findShopInfo } from "@/lib/api/shop";
 
 const INFO_PAGES = ["About us", "Contact", "Delivery", "Returns", "Privacy", "Terms"];
+
+async function ShopName() {
+  return (await findShopInfo())?.name;
+}
+
+async function Contact() {
+  const shop = await findShopInfo();
+  return (
+    shop && (
+      <ul className="mt-1 text-sm text-muted">
+        <li className="py-1 break-words">{shop.email}</li>
+        <li className="py-1">{shop.phone}</li>
+        <li className="py-1 break-words">{shop.address}</li>
+      </ul>
+    )
+  );
+}
 
 export function Footer() {
   return (
     <footer className="mt-16 border-t border-line bg-grey">
       <div className="mx-auto grid max-w-[1200px] gap-8 px-4 py-10 sm:grid-cols-3">
         <div>
-          <p className="font-semibold">{sampleShop.name}</p>
+          <p className="min-h-6 font-semibold">
+            <Suspense>
+              <ShopName />
+            </Suspense>
+          </p>
           <p className="mt-1 text-sm text-muted">Clothing and everyday things, delivered across India.</p>
         </div>
         <div>
@@ -23,11 +45,9 @@ export function Footer() {
         </div>
         <div>
           <p className="font-semibold">Contact</p>
-          <ul className="mt-1 text-sm text-muted">
-            <li className="py-1">{sampleShop.email}</li>
-            <li className="py-1">{sampleShop.phone}</li>
-            <li className="py-1">{sampleShop.address}</li>
-          </ul>
+          <Suspense>
+            <Contact />
+          </Suspense>
         </div>
       </div>
       <div className="border-t border-line">
