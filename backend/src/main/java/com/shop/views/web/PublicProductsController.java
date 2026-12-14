@@ -1,6 +1,7 @@
 package com.shop.views.web;
 
 import com.shop.catalogue.ImageProperties;
+import com.shop.catalogue.Photo;
 import com.shop.catalogue.SearchQuery;
 import com.shop.shared.ApiException;
 import com.shop.shared.Page;
@@ -51,8 +52,6 @@ class PublicProductsController {
       this.orderBy = orderBy;
     }
   }
-
-  record Photo(String baseUrl, String alt, int width, int height) {}
 
   record Card(
       String slug, String name, long mrpPaise, int discountPercent, long pricePaise,

@@ -36,6 +36,7 @@ class IsolationTest {
   static final Set<String> PUBLIC = Set.of(
       "GET /api/v1/shop-info",
       "GET /api/v1/home",
+      "POST /api/v1/cart/preview",
       "GET /api/v1/products",
       "GET /api/v1/products/{slug}",
       "GET /api/v1/me",
@@ -50,7 +51,14 @@ class IsolationTest {
       "GET /api/v1/account",
       "PUT /api/v1/account",
       "GET /api/v1/addresses",
-      "POST /api/v1/addresses");
+      "POST /api/v1/addresses",
+      "GET /api/v1/cart",
+      "POST /api/v1/cart/merge");
+
+  /** The ID is a product's, which everyone may know. CartTest checks that Ravi cannot see or change Priya's cart. */
+  static final Set<String> WITH_A_PRODUCT_ID = Set.of(
+      "PUT /api/v1/cart/items/{variantId}",
+      "DELETE /api/v1/cart/items/{variantId}");
 
   /**
    * Customer endpoints with an ID in the path or body: how Ravi calls them with Priya's ID. Each must give 404 and
@@ -93,19 +101,20 @@ class IsolationTest {
     List<String> uncovered = new ArrayList<>();
     for (String endpoint : endpoints()) {
       boolean covered = isAdmin(endpoint) || PUBLIC.contains(endpoint) || CUSTOMER.contains(endpoint)
+          || WITH_A_PRODUCT_ID.contains(endpoint)
           || CALLS_WITH_ANOTHER_CUSTOMERS_ID.containsKey(endpoint);
       if (!covered) {
         uncovered.add(endpoint);
       }
     }
     assertThat(uncovered).as("Endpoints missing from IsolationTest: classify each one").isEmpty();
-    assertThat(endpoints()).containsAll(PUBLIC).containsAll(CUSTOMER);
+    assertThat(endpoints()).containsAll(PUBLIC).containsAll(CUSTOMER).containsAll(WITH_A_PRODUCT_ID);
   }
 
   @Test
   void customerEndpointsWithAnIdAreListedForTheRaviAndPriyaCheck() {
     for (String endpoint : endpoints()) {
-      if (!isAdmin(endpoint) && !PUBLIC.contains(endpoint) && endpoint.contains("{")) {
+      if (!isAdmin(endpoint) && !PUBLIC.contains(endpoint) && !WITH_A_PRODUCT_ID.contains(endpoint) && endpoint.contains("{")) {
         assertThat(CALLS_WITH_ANOTHER_CUSTOMERS_ID).as(endpoint + " takes an ID").containsKey(endpoint);
       }
     }
@@ -122,6 +131,7 @@ class IsolationTest {
   @Test
   void visitorsGet401FromCustomerEndpoints() throws Exception {
     List<String> customerEndpoints = new ArrayList<>(CUSTOMER);
+    customerEndpoints.addAll(WITH_A_PRODUCT_ID);
     customerEndpoints.addAll(CALLS_WITH_ANOTHER_CUSTOMERS_ID.keySet());
     for (String endpoint : customerEndpoints) {
       assertThat(call(new Browser(mockMvc), endpoint).getResponse().getStatus()).as(endpoint).isEqualTo(401);
