@@ -6,6 +6,7 @@ import { SearchIcon } from "@/features/ui/icons";
 import { formatPhone } from "@/lib/format";
 import { CustomerStatus, sourceText } from "./CustomerStatus";
 import { useCustomers } from "./useCustomers";
+import { Loading, Spinner } from "@/features/ui/Spinner";
 
 const cell = "flex min-h-11 min-w-11 items-center justify-center rounded-[8px] px-3";
 
@@ -35,11 +36,11 @@ export function CustomersView() {
           className="min-h-11 w-full min-w-0 rounded-l-[8px] border border-r-0 border-line px-3 focus:border-brand focus:outline-none" />
         <button type="submit" aria-label="Search"
           className="flex min-h-11 min-w-11 items-center justify-center rounded-r-[8px] border border-line hover:border-brand hover:text-brand">
-          <SearchIcon className="size-5" />
+          {isFetching ? <Spinner /> : <SearchIcon className="size-5" />}
         </button>
       </form>
 
-      {isPending && <p className="text-muted">Loading customers…</p>}
+      {isPending && <Loading>Loading customers…</Loading>}
       {isError && <p className="text-problem">Could not load the customers. Please reload.</p>}
       {data && data.items.length === 0 && (
         <p className="rounded-[8px] bg-grey px-4 py-8 text-center text-muted">

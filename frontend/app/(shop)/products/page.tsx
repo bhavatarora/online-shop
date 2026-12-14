@@ -5,6 +5,7 @@ import { ProductGrid } from "@/features/catalogue/ProductCard";
 import { outlineButton } from "@/features/ui/button";
 import { Pagination } from "@/features/ui/Pagination";
 import { searchSampleProducts } from "@/lib/sample-data";
+import { Loading } from "@/features/ui/Spinner";
 
 export const metadata: Metadata = { title: "Products" };
 
@@ -81,7 +82,7 @@ async function Results({ searchParams }: { searchParams: Promise<Query> }) {
 
 export default function ProductsPage({ searchParams }: PageProps<"/products">) {
   return (
-    <Suspense fallback={<p className="text-muted">Loading products…</p>}>
+    <Suspense fallback={<Loading>Loading products…</Loading>}>
       <Results searchParams={searchParams as Promise<Query>} />
     </Suspense>
   );

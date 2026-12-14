@@ -7,6 +7,7 @@ import { SearchIcon } from "@/features/ui/icons";
 import { ProductPhoto } from "@/features/catalogue/ProductPhoto";
 import { formatDateTime, formatRupees } from "@/lib/format";
 import { useProducts, type ProductStatus } from "./useProducts";
+import { Loading, Spinner } from "@/features/ui/Spinner";
 
 const STATUS_TEXT: Record<ProductStatus, string> = { DRAFT: "Draft", PUBLISHED: "Published", ARCHIVED: "Archived" };
 const cell = "flex min-h-11 min-w-11 items-center justify-center rounded-[8px] px-3";
@@ -34,7 +35,7 @@ export function ProductsView() {
             className="min-h-11 w-full min-w-0 rounded-l-[8px] border border-r-0 border-line px-3 focus:border-brand focus:outline-none" />
           <button type="submit" aria-label="Search"
             className="flex min-h-11 min-w-11 items-center justify-center rounded-r-[8px] border border-line hover:border-brand hover:text-brand">
-            <SearchIcon className="size-5" />
+            {isFetching ? <Spinner /> : <SearchIcon className="size-5" />}
           </button>
         </form>
         <label className="flex flex-col text-sm">
@@ -49,7 +50,7 @@ export function ProductsView() {
         </label>
       </div>
 
-      {isPending && <p className="text-muted">Loading products…</p>}
+      {isPending && <Loading>Loading products…</Loading>}
       {isError && <p className="text-problem">Could not load the products. Please reload.</p>}
       {data && data.items.length === 0 && (
         <p className="rounded-[8px] bg-grey px-4 py-8 text-center text-muted">

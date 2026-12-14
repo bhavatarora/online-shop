@@ -4,6 +4,7 @@ import { useId, useState } from "react";
 import { addressErrors, type AddressInput } from "@/lib/address-rules";
 import { INDIAN_STATES } from "@/lib/indian-states";
 import { mainButton, outlineButton } from "@/features/ui/button";
+import { Spinner } from "@/features/ui/Spinner";
 
 export type AddressValues = AddressInput & { isDefault: boolean };
 
@@ -154,6 +155,7 @@ export function AddressForm({
       {errors.address && <p className="text-sm text-problem sm:col-span-2">{errors.address}</p>}
       <div className="flex flex-wrap gap-3 sm:col-span-2">
         <button type="submit" className={mainButton} disabled={saving}>
+          {saving && <Spinner />}
           {saving ? "Saving…" : submitLabel}
         </button>
         {onCancel && (

@@ -6,6 +6,7 @@ import { ProductPhoto } from "@/features/catalogue/ProductPhoto";
 import { dangerButton, outlineButton } from "@/features/ui/button";
 import { MAX_PHOTOS, moved, PHOTO_TYPES, photoProblem } from "./photos";
 import type { Photo, usePhotos } from "./usePhotos";
+import { Spinner } from "@/features/ui/Spinner";
 
 type Colour = { id?: string | null; value: string };
 
@@ -34,6 +35,7 @@ export function PhotosEditor({ editor, colours }: { editor: ReturnType<typeof us
   const [problems, setProblems] = useState<string[]>([]);
   const [uploading, setUploading] = useState<{ done: number; total: number } | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
+  const [changing, setChanging] = useState<string | null>(null);
   const savedColours = colours.filter((c) => c.id);
   const full = photos.length >= MAX_PHOTOS;
 
@@ -63,8 +65,9 @@ export function PhotosEditor({ editor, colours }: { editor: ReturnType<typeof us
     setProblems(found);
   };
 
-  const change = async (action: Promise<void>) => {
+  const change = async (id: string, action: Promise<void>) => {
     setProblems([]);
+    setChanging(id);
     try {
       await action;
     } catch (e) {
@@ -77,13 +80,15 @@ export function PhotosEditor({ editor, colours }: { editor: ReturnType<typeof us
       } else {
         setProblems(["Could not save the photos. Please try again."]);
       }
+    } finally {
+      setChanging((current) => (current === id ? null : current));
     }
   };
 
   const edit = (id: string, patch: Partial<Photo>) =>
-    change(editor.arrange((all) => all.map((p) => (p.id === id ? { ...p, ...patch } : p))));
+    change(id, editor.arrange((all) => all.map((p) => (p.id === id ? { ...p, ...patch } : p))));
   const move = (id: string, by: number) =>
-    change(editor.arrange((all) => {
+    change(id, editor.arrange((all) => {
       const from = all.findIndex((p) => p.id === id);
       return moved(all, from, from + by);
     }));
@@ -103,7 +108,8 @@ export function PhotosEditor({ editor, colours }: { editor: ReturnType<typeof us
         <button type="button" className={outlineButton} disabled={full || uploading !== null} onClick={() => fileInput.current?.click()}>
           Add photos
         </button>
-        <span role="status" className="text-sm text-muted">
+        <span role="status" className="flex items-center gap-2 text-sm text-muted">
+          {(uploading || busy) && <Spinner className="size-5 text-brand" />}
           {uploading ? `Uploading ${uploading.done + 1} of ${uploading.total}…` : busy ? "Saving…" : full ? "The maximum number of photos is reached." : ""}
         </span>
       </div>
@@ -122,6 +128,11 @@ export function PhotosEditor({ editor, colours }: { editor: ReturnType<typeof us
                 {i === 0 && (
                   <span className="absolute top-2 left-2 rounded-full bg-brand px-2 text-sm font-medium text-white">First photo</span>
                 )}
+                {changing === p.id && (
+                  <span className="absolute inset-0 flex items-center justify-center rounded-[8px] bg-white/60 text-brand">
+                    <Spinner className="size-8" />
+                  </span>
+                )}
               </div>
               {savedColours.length > 0 && (
                 <label className="text-sm text-muted">
@@ -137,7 +148,7 @@ export function PhotosEditor({ editor, colours }: { editor: ReturnType<typeof us
                 <div role="alertdialog" aria-label="Delete this photo?" className="flex flex-wrap items-center gap-2">
                   <span className="w-full text-sm">Delete this photo?</span>
                   <button type="button" className={`${dangerButton} border border-problem`}
-                    onClick={() => { setDeleting(null); change(editor.remove(p.id)); }}>
+                    onClick={() => { setDeleting(null); change(p.id, editor.remove(p.id)); }}>
                     Yes, delete
                   </button>
                   <button type="button" className={outlineButton} onClick={() => setDeleting(null)}>Keep it</button>

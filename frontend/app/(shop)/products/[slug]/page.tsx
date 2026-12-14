@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ProductDetails } from "@/features/catalogue/ProductDetails";
 import { findSampleProduct, sampleProducts, sampleShop } from "@/lib/sample-data";
+import { Loading } from "@/features/ui/Spinner";
 
 export function generateStaticParams() {
   return sampleProducts.map((p) => ({ slug: p.slug }));
@@ -34,7 +35,7 @@ async function ProductContent({ params }: { params: PageProps<"/products/[slug]"
 
 export default function ProductPage({ params }: PageProps<"/products/[slug]">) {
   return (
-    <Suspense fallback={<p className="text-muted">Loading the product…</p>}>
+    <Suspense fallback={<Loading>Loading the product…</Loading>}>
       <ProductContent params={params} />
     </Suspense>
   );

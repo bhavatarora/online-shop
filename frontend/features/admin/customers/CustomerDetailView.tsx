@@ -8,6 +8,7 @@ import { ApiFailure } from "@/features/account/useAccount";
 import { formatDateTime, formatPhone } from "@/lib/format";
 import { CustomerStatus, sourceText } from "./CustomerStatus";
 import { useBlock, useCustomer } from "./useCustomers";
+import { Loading, Spinner } from "@/features/ui/Spinner";
 
 const ACTIONS: Record<string, string> = {
   BLOCKED: "Blocked",
@@ -24,7 +25,7 @@ export function CustomerDetailView({ accountId }: { accountId: string }) {
   const [open, setOpen] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
-  if (isPending) return <p className="text-muted">Loading the customer…</p>;
+  if (isPending) return <Loading>Loading the customer…</Loading>;
   if (isError || !c) {
     const notFound = error instanceof ApiFailure && error.error?.code === "NOT_FOUND";
     return <p className="text-problem">{notFound ? "This customer does not exist." : "Could not load the customer."}</p>;
@@ -100,9 +101,10 @@ export function CustomerDetailView({ accountId }: { accountId: string }) {
               {problem && <p role="alert" className="text-sm text-problem">{problem}</p>}
               <div className="flex gap-3">
                 <button type="submit" className={mainButton} disabled={block.isPending}>
+                  {block.isPending && <Spinner />}
                   {doBlock ? "Block customer" : "Unblock customer"}
                 </button>
-                <button type="button" className={outlineButton} onClick={() => setOpen(false)}>
+                <button type="button" className={outlineButton} disabled={block.isPending} onClick={() => setOpen(false)}>
                   Cancel
                 </button>
               </div>

@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { mainButton } from "@/features/ui/button";
+import { GoogleLink } from "@/features/identity/GoogleLink";
 import { LOGIN_ERRORS, safeReturnTo } from "@/features/identity/login-messages";
 import { googleUrl } from "@/lib/api/client";
+import { Loading } from "@/features/ui/Spinner";
 
 export const metadata: Metadata = { title: "Log in", robots: { index: false } };
 
@@ -22,10 +23,7 @@ async function LoginBox({ searchParams }: { searchParams: Promise<Query> }) {
           {message}
         </p>
       )}
-      {/* A plain link: the login leaves the site for Google and comes back. */}
-      <a href={googleUrl(safeReturnTo(returnTo))} className={`${mainButton} w-full`}>
-        Continue with Google
-      </a>
+      <GoogleLink href={googleUrl(safeReturnTo(returnTo))} />
       <p className="text-sm text-muted">We use your name and email address only to run your account and orders.</p>
     </div>
   );
@@ -33,7 +31,7 @@ async function LoginBox({ searchParams }: { searchParams: Promise<Query> }) {
 
 export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
-    <Suspense fallback={<p className="text-muted">Loading…</p>}>
+    <Suspense fallback={<Loading>Loading…</Loading>}>
       <LoginBox searchParams={searchParams as Promise<Query>} />
     </Suspense>
   );

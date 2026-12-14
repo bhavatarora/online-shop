@@ -7,6 +7,7 @@ import { StatusBadge, statusText } from "@/features/ui/StatusBadge";
 import { formatDate, formatDateTime, formatRupees } from "@/lib/format";
 import { findSampleOrder, sampleOrders, sampleShop } from "@/lib/sample-data";
 import { stateName } from "@/lib/indian-states";
+import { Loading } from "@/features/ui/Spinner";
 
 export function generateStaticParams() {
   return sampleOrders.map((o) => ({ n: o.orderNumber }));
@@ -189,7 +190,7 @@ async function OrderContent({ params }: { params: PageProps<"/orders/[n]">["para
 
 export default function OrderPage({ params }: PageProps<"/orders/[n]">) {
   return (
-    <Suspense fallback={<p className="text-muted">Loading the order…</p>}>
+    <Suspense fallback={<Loading>Loading the order…</Loading>}>
       <OrderContent params={params} />
     </Suspense>
   );

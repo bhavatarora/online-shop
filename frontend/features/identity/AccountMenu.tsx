@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { UserIcon } from "@/features/ui/icons";
 import { loginUrl } from "@/lib/api/client";
 import { useLogout, useMe } from "./useMe";
+import { Spinner } from "@/features/ui/Spinner";
 
 export function AccountMenu() {
   const { data: me, isPending } = useMe();
@@ -28,7 +29,7 @@ export function AccountMenu() {
   }, [open]);
 
   if (isPending) {
-    return <span className="flex size-11 items-center justify-center text-muted" aria-label="Checking login">…</span>;
+    return <span className="flex size-11 items-center justify-center text-muted" role="status" aria-label="Checking login"><Spinner /></span>;
   }
   if (!me?.loggedIn) {
     return (
@@ -39,7 +40,7 @@ export function AccountMenu() {
   }
 
   const firstName = (me.name ?? me.email ?? "Account").split(" ")[0];
-  const item = "flex min-h-11 w-full items-center rounded-[8px] px-3 text-left hover:bg-grey";
+  const item = "flex min-h-11 w-full items-center gap-2 rounded-[8px] px-3 text-left hover:bg-grey disabled:opacity-60";
   return (
     <div className="relative" ref={box}>
       <button
@@ -70,6 +71,7 @@ export function AccountMenu() {
             My orders
           </Link>
           <button role="menuitem" type="button" className={item} disabled={logout.isPending} onClick={() => logout.mutate(false)}>
+            {logout.isPending && !logout.variables && <Spinner />}
             Log out
           </button>
           <button
@@ -79,6 +81,7 @@ export function AccountMenu() {
             disabled={logout.isPending}
             onClick={() => logout.mutate(true)}
           >
+            {logout.isPending && logout.variables && <Spinner />}
             Log out of all devices
           </button>
           {logout.isError && (

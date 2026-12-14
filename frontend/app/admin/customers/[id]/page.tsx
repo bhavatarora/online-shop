@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { CustomerDetailView } from "@/features/admin/customers/CustomerDetailView";
+import { Loading } from "@/features/ui/Spinner";
 
 export const metadata: Metadata = { title: "Customer" };
 
@@ -11,7 +12,7 @@ async function Customer({ params }: { params: PageProps<"/admin/customers/[id]">
 
 export default function AdminCustomerPage({ params }: PageProps<"/admin/customers/[id]">) {
   return (
-    <Suspense fallback={<p className="text-muted">Loading the customer…</p>}>
+    <Suspense fallback={<Loading>Loading the customer…</Loading>}>
       <Customer params={params} />
     </Suspense>
   );

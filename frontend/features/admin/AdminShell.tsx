@@ -9,6 +9,7 @@ import { Logo } from "@/features/layout/Logo";
 import { mainButton } from "@/features/ui/button";
 import { MenuIcon } from "@/features/ui/icons";
 import { loginUrl } from "@/lib/api/client";
+import { Loading } from "@/features/ui/Spinner";
 
 const MENU = [
   { href: "/admin/orders", label: "Orders", ready: true },
@@ -40,7 +41,7 @@ function AdminOnly({ children }: { children: React.ReactNode }) {
   }, [visitor, pathname]);
 
   if (!inBrowser || isPending || visitor) {
-    return <p className="p-8 text-muted">Checking your login…</p>;
+    return <Loading>Checking your login…</Loading>;
   }
   if (isError) {
     return <p className="p-8 text-problem">Could not check your login. Please reload the page.</p>;

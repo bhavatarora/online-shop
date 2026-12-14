@@ -10,6 +10,7 @@ import { missingText } from "./products/photos";
 import { PhotosEditor } from "./products/PhotosEditor";
 import { usePhotos } from "./products/usePhotos";
 import { usePricePreview, useProductStatus, useSaveProduct, type ProductForm } from "./products/useProducts";
+import { Spinner } from "@/features/ui/Spinner";
 
 const input = "min-h-11 w-full rounded-[8px] border border-line bg-page px-3 focus:border-brand focus:outline-none aria-[invalid=true]:border-problem";
 const label = "mb-1 block text-sm font-medium";
@@ -103,6 +104,7 @@ export function ProductFormView({ initial, onCreated }: { initial: ProductForm; 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState<{ text: string; good: boolean; reload?: boolean } | null>(null);
   const [leaving, setLeaving] = useState(false);
+  const [running, setRunning] = useState<"save" | "publish" | "archive" | null>(null);
   const isNew = !form.id;
 
   const sizes = hasSizes ? form.sizes : [];
@@ -125,7 +127,7 @@ export function ProductFormView({ initial, onCreated }: { initial: ProductForm; 
   };
   const changed = content(body) !== savedContent;
   const missing = missingForPublish(variants, photos.photos.length);
-  const busy = save.isPending || changeStatus.isPending || leaving;
+  const busy = running !== null || leaving;
 
   const showFailure = (e: unknown) => {
     const error = e instanceof ApiFailure ? e.error : undefined;
@@ -156,6 +158,7 @@ export function ProductFormView({ initial, onCreated }: { initial: ProductForm; 
 
   const submit = async () => {
     setMessage(null);
+    setRunning("save");
     try {
       const saved = await saveForm();
       if (isNew) {
@@ -167,11 +170,14 @@ export function ProductFormView({ initial, onCreated }: { initial: ProductForm; 
       }
     } catch (e) {
       showFailure(e);
+    } finally {
+      setRunning(null);
     }
   };
 
   const publish = async () => {
     setMessage(null);
+    setRunning("publish");
     try {
       const current = changed ? await saveForm() : form;
       const { version, status, slug } = await changeStatus.mutateAsync({ id: current.id!, version: current.version!, action: "publish" });
@@ -179,17 +185,22 @@ export function ProductFormView({ initial, onCreated }: { initial: ProductForm; 
       setMessage({ good: true, text: "Published." });
     } catch (e) {
       showFailure(e);
+    } finally {
+      setRunning(null);
     }
   };
 
   const archive = async () => {
     setMessage(null);
+    setRunning("archive");
     try {
       const { version, status } = await changeStatus.mutateAsync({ id: form.id!, version: form.version!, action: "archive" });
       setForm((f) => ({ ...f, version, status })); // keeps what is typed but not saved
       setMessage({ good: true, text: "Archived. Customers no longer see this product." });
     } catch (e) {
       showFailure(e);
+    } finally {
+      setRunning(null);
     }
   };
 
@@ -238,7 +249,7 @@ export function ProductFormView({ initial, onCreated }: { initial: ProductForm; 
         <div>
           <p className={label}>Customer pays</p>
           <p className="flex min-h-11 items-center text-xl font-semibold" aria-live="polite">
-            {preview.data !== undefined && mrpPaise >= 100 ? formatRupees(preview.data) : "—"}
+            {preview.isFetching ? <Spinner className="size-5 text-brand" /> : preview.data !== undefined && mrpPaise >= 100 ? formatRupees(preview.data) : "—"}
           </p>
         </div>
         <div>
@@ -324,15 +335,20 @@ export function ProductFormView({ initial, onCreated }: { initial: ProductForm; 
 
       <div className="sticky bottom-0 flex flex-wrap items-center gap-3 border-t border-line bg-page py-3">
         <button type="submit" className={mainButton} disabled={busy}>
-          {save.isPending ? "Saving…" : isNew ? "Create product" : "Save"}
+          {(running === "save" || leaving) && <Spinner />}
+          {running === "save" || leaving ? "Saving…" : isNew ? "Create product" : "Save"}
         </button>
         {!isNew && form.status !== "PUBLISHED" && (
           <button type="button" className={outlineButton} disabled={busy || photos.busy || missing.length > 0} onClick={publish}>
-            {changed ? "Save and publish" : "Publish"}
+            {running === "publish" && <Spinner />}
+            {running === "publish" ? "Publishing…" : changed ? "Save and publish" : "Publish"}
           </button>
         )}
         {form.status === "PUBLISHED" && (
-          <button type="button" className={dangerButton} disabled={busy} onClick={archive}>Archive</button>
+          <button type="button" className={dangerButton} disabled={busy} onClick={archive}>
+            {running === "archive" && <Spinner />}
+            {running === "archive" ? "Archiving…" : "Archive"}
+          </button>
         )}
         {!isNew && form.status !== "PUBLISHED" && missing.length > 0 && (
           <p className="text-sm text-muted">To publish, this product needs {missingText(missing)}.</p>

@@ -17,6 +17,7 @@ import {
   useSaveAccount,
   type Address,
 } from "./useAccount";
+import { Loading, Spinner } from "@/features/ui/Spinner";
 
 const MAX_ADDRESSES = 10;
 const input = "min-h-11 w-full rounded-[8px] border border-line bg-page px-3 focus:border-brand focus:outline-none";
@@ -30,7 +31,7 @@ export function AccountView() {
     if (visitor) window.location.assign(loginUrl(pathname));
   }, [visitor, pathname]);
 
-  if (!me || visitor) return <p className="text-muted">Checking your login…</p>;
+  if (!me || visitor) return <Loading>Checking your login…</Loading>;
   return (
     <div className="flex flex-col gap-10">
       <Details />
@@ -47,7 +48,7 @@ function Details() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saved, setSaved] = useState(false);
 
-  if (isPending) return <p className="text-muted">Loading your details…</p>;
+  if (isPending) return <Loading>Loading your details…</Loading>;
   if (isError || !account) return <p className="text-problem">Could not load your details. Please reload.</p>;
   const value = form ?? { name: account.name ?? "", phone: account.phone ? account.phone.replace(/^\+91/, "") : "" };
 
@@ -95,6 +96,7 @@ function Details() {
         </div>
         <div className="flex items-center gap-3">
           <button type="submit" className={mainButton} disabled={save.isPending || form === null}>
+            {save.isPending && <Spinner />}
             {save.isPending ? "Saving…" : "Save"}
           </button>
           <p role="status" className="text-sm text-good empty:hidden">
@@ -152,7 +154,8 @@ function AddressCard({ address }: { address: Address }) {
           <span className="text-sm">Delete this address?</span>
           <button type="button" className={`${dangerButton} border border-problem`} disabled={remove.isPending}
             onClick={() => remove.mutate(address.id)}>
-            Yes, delete
+            {remove.isPending && <Spinner />}
+            {remove.isPending ? "Deleting…" : "Yes, delete"}
           </button>
           <button type="button" className={outlineButton} onClick={() => setConfirming(false)}>
             Keep it
@@ -166,6 +169,7 @@ function AddressCard({ address }: { address: Address }) {
           {!address.isDefault && (
             <button type="button" className={outlineButton} disabled={change.isPending}
               onClick={() => change.mutate({ id: address.id, value: { ...toAddressValues(address), isDefault: true } })}>
+              {change.isPending && <Spinner />}
               Make default
             </button>
           )}
@@ -188,7 +192,7 @@ function Addresses() {
       <h2 id="addresses" className="mb-3 text-xl font-semibold">
         Addresses
       </h2>
-      {isPending && <p className="text-muted">Loading your addresses…</p>}
+      {isPending && <Loading>Loading your addresses…</Loading>}
       {isError && <p className="text-problem">Could not load your addresses. Please reload.</p>}
       {addresses && addresses.length === 0 && !adding && (
         <p className="mb-3 text-muted">No addresses yet. The first one you add becomes your default.</p>
@@ -239,9 +243,11 @@ function Logout() {
       </h2>
       <div className="flex flex-wrap gap-3">
         <button type="button" className={outlineButton} disabled={logout.isPending} onClick={() => logout.mutate(false)}>
+          {logout.isPending && !logout.variables && <Spinner />}
           Log out
         </button>
         <button type="button" className={dangerButton} disabled={logout.isPending} onClick={() => logout.mutate(true)}>
+          {logout.isPending && logout.variables && <Spinner />}
           Log out of all devices
         </button>
       </div>
