@@ -48,7 +48,7 @@
     </dependency>
     <dependency>
       <groupId>org.springframework.modulith</groupId>
-      <artifactId>spring-modulith-starter-core</artifactId>
+      <artifactId>spring-modulith-starter-jdbc</artifactId>
     </dependency>
     <!-- Login: Spring Security, Google through OAuth2/OpenID Connect, sessions in PostgreSQL. -->
     <dependency>

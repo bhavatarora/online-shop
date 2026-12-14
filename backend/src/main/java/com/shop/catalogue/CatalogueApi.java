@@ -10,11 +10,11 @@ public interface CatalogueApi {
   Map<UUID, Item> items(Collection<UUID> variantIds);
 
   /**
-   * @param size null if the product has no sizes; the same for the colour
+   * @param size null if the product has no sizes; the same for the colour, and for the SKU if none was entered
    * @param photo the first of its colour, then the first for all colours, then the first; null without photos
    * @param sold the product is published and the variant is on sale
    */
   record Item(
-      UUID variantId, UUID productId, String slug, String name, String size, String colour, Photo photo,
+      UUID variantId, UUID productId, String slug, String name, String size, String colour, String sku, Photo photo,
       long mrpPaise, long pricePaise, boolean sold) {}
 }

@@ -31,7 +31,7 @@ class CatalogueService implements CatalogueApi {
       return items;
     }
     jdbcClient.sql("""
-            select v.id, p.id as product_id, p.slug, p.name, size.value as size, colour.value as colour,
+            select v.id, p.id as product_id, p.slug, p.name, size.value as size, colour.value as colour, v.sku,
                    p.mrp_paise, p.price_paise, v.active and p.status = 'PUBLISHED' as sold,
                    i.storage_key, i.alt_text, i.width, i.height
             from catalogue.product_variant v
@@ -50,7 +50,7 @@ class CatalogueService implements CatalogueApi {
               rs.getInt("width"), rs.getInt("height"));
           UUID id = rs.getObject("id", UUID.class);
           items.put(id, new Item(id, rs.getObject("product_id", UUID.class), rs.getString("slug"), rs.getString("name"),
-              rs.getString("size"), rs.getString("colour"), photo, rs.getLong("mrp_paise"), rs.getLong("price_paise"),
+              rs.getString("size"), rs.getString("colour"), rs.getString("sku"), photo, rs.getLong("mrp_paise"), rs.getLong("price_paise"),
               rs.getBoolean("sold")));
         });
     return items;

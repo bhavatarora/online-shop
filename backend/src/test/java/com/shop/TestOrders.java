@@ -1,6 +1,9 @@
 package com.shop;
 
+import static org.awaitility.Awaitility.await;
+
 import com.shop.shared.Ids;
+import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -14,10 +17,14 @@ public final class TestOrders {
 
   public static TestOrder create(JdbcClient jdbcClient, long totalPaise) {
     UUID account = Ids.newId();
-    UUID order = Ids.newId();
-    String number = "T" + order.toString().substring(19).replace("-", "");
     jdbcClient.sql("insert into customer.account (id, name, source) values (:id, 'Test customer', 'ADMIN')")
         .param("id", account).update();
+    return create(jdbcClient, totalPaise, account);
+  }
+
+  public static TestOrder create(JdbcClient jdbcClient, long totalPaise, UUID account) {
+    UUID order = Ids.newId();
+    String number = "T" + order.toString().substring(19).replace("-", "");
     jdbcClient.sql("""
             insert into orders.customer_order (id, order_number, account_id, source, status, payment_method,
               items_total_paise, delivery_charge_paise, total_paise, ship_name, ship_phone, ship_line1, ship_city,
@@ -30,7 +37,20 @@ public final class TestOrders {
     return new TestOrder(order, account, number.substring(0, Math.min(20, number.length())));
   }
 
+  /** So the order module sees the payment as the order's own when it succeeds, and does not refund it as a second one. */
+  public static void belongsTo(JdbcClient jdbcClient, UUID paymentId, TestOrder order) {
+    jdbcClient.sql("update orders.customer_order set payment_id = :paymentId where id = :id")
+        .param("paymentId", paymentId).param("id", order.id()).update();
+  }
+
+  /** Events are handled in the background; what they still want to change must not be deleted under them. */
+  public static void eventsDone(JdbcClient jdbcClient) {
+    await().atMost(Duration.ofSeconds(10)).until(() -> jdbcClient
+        .sql("select count(*) from event_publication where completion_date is null").query(Long.class).single() == 0);
+  }
+
   public static void deleteAll(JdbcClient jdbcClient) {
+    eventsDone(jdbcClient);
     for (String table : List.of("delivery.shipment_history", "delivery.shipment", "payments.refund_history",
         "payments.refund", "payments.provider_message", "payments.payment_history", "payments.payment",
         "orders.customer_order")) {

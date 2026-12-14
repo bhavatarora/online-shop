@@ -9,6 +9,13 @@ import java.util.UUID;
  */
 public interface PaymentsApi {
 
+  /** Switched on in the settings, and there is a payment provider. */
+  boolean onlineOffered();
+
+  boolean codOffered(long totalPaise);
+
+  boolean codEnabled();
+
   List<Payment> payments(UUID orderId);
 
   List<Refund> refunds(UUID orderId);

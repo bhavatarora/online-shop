@@ -2,10 +2,12 @@ package com.shop.payments.domain;
 
 import com.shop.payments.Payment;
 import com.shop.payments.PaymentMethod;
+import com.shop.payments.PaymentSettings;
 import com.shop.payments.PaymentStatus;
 import com.shop.payments.PaymentsApi;
 import com.shop.payments.Refund;
 import com.shop.payments.domain.PaymentGateway.CreatedPayment;
+import com.shop.settings.SettingsApi;
 import com.shop.shared.ApiError.FieldError;
 import com.shop.shared.ApiException;
 import com.shop.shared.ErrorCode;
@@ -31,19 +33,40 @@ class PaymentService implements PaymentsApi {
   private final Refunds refunds;
   private final ObjectProvider<PaymentGateway> paymentGateway;
   private final ShopProperties shopProperties;
+  private final SettingsApi settingsApi;
   private final JdbcClient jdbcClient;
   private final Clock clock;
 
   PaymentService(
       PaymentStore paymentStore, OnlinePayments onlinePayments, Refunds refunds,
-      ObjectProvider<PaymentGateway> paymentGateway, ShopProperties shopProperties, JdbcClient jdbcClient, Clock clock) {
+      ObjectProvider<PaymentGateway> paymentGateway, ShopProperties shopProperties, SettingsApi settingsApi,
+      JdbcClient jdbcClient, Clock clock) {
     this.paymentStore = paymentStore;
     this.onlinePayments = onlinePayments;
     this.refunds = refunds;
     this.paymentGateway = paymentGateway;
     this.shopProperties = shopProperties;
+    this.settingsApi = settingsApi;
     this.jdbcClient = jdbcClient;
     this.clock = clock;
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public boolean onlineOffered() {
+    return paymentGateway.getIfAvailable() != null && settingsApi.bool(PaymentSettings.ONLINE_ENABLED);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public boolean codEnabled() {
+    return settingsApi.bool(PaymentSettings.COD_ENABLED);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public boolean codOffered(long totalPaise) {
+    return codEnabled() && totalPaise <= settingsApi.number(PaymentSettings.COD_MAX_PAISE);
   }
 
   @Override

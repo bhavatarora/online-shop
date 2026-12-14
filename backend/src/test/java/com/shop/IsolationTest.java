@@ -56,6 +56,9 @@ class IsolationTest {
       "GET /api/v1/addresses",
       "POST /api/v1/addresses",
       "GET /api/v1/cart",
+      "POST /api/v1/checkout/quote", // CustomerOrdersTest sends another customer's address
+      "POST /api/v1/orders",
+      "GET /api/v1/orders",
       "POST /api/v1/cart/merge");
 
   /** The ID is a product's, which everyone may know. CartTest checks that Ravi cannot see or change Priya's cart. */
@@ -69,7 +72,11 @@ class IsolationTest {
    */
   static final Map<String, String> CALLS_WITH_ANOTHER_CUSTOMERS_ID = Map.of(
       "PUT /api/v1/addresses/{id}", "address",
-      "DELETE /api/v1/addresses/{id}", "address");
+      "DELETE /api/v1/addresses/{id}", "address",
+      "GET /api/v1/orders/{n}", "order",
+      "POST /api/v1/orders/{n}/cancel", "order",
+      "POST /api/v1/orders/{n}/payments", "order",
+      "POST /api/v1/orders/{n}/payments/check", "order");
 
   @Autowired MockMvc mockMvc;
   @Autowired org.springframework.jdbc.core.simple.JdbcClient jdbc;
@@ -149,11 +156,16 @@ class IsolationTest {
         .content("""
             {"recipientName":"Priya Sharma","phone":"9876500003","line1":"7 Beach Road","city":"Chennai",
              "state":"TAMIL_NADU","pinCode":"600001"}""")));
-    String before = jdbc.sql("select string_agg(id || recipient_name || is_default || updated_at, ',')"
-        + " from customer.address").query(String.class).single();
+    UUID priyasAccount = jdbc.sql("select id from customer.account where contact_email = 'priya@example.com'")
+        .query(UUID.class).single();
+    TestOrders.TestOrder priyasOrder = TestOrders.create(jdbc, 1_000, priyasAccount);
+    String all = "select (select string_agg(id || recipient_name || is_default || updated_at, ',') from customer.address)"
+        + " || (select string_agg(id || status::text || updated_at, ',') from orders.customer_order)";
+    String before = jdbc.sql(all).query(String.class).single();
     Map<String, String> priyasIds = Map.of(
         "address", jdbc.sql("select id::text from customer.address where recipient_name = 'Priya Sharma'")
-            .query(String.class).single());
+            .query(String.class).single(),
+        "order", priyasOrder.number());
 
     Browser ravi = new Browser(mockMvc);
     ravi.login("ravi");
@@ -167,11 +179,12 @@ class IsolationTest {
       MvcResult result = ravi.perform(parts[0].equals("GET") ? request : ravi.withCsrf(request));
       assertThat(result.getResponse().getStatus()).as(entry.getKey()).isEqualTo(404);
     }
-    String after = jdbc.sql("select string_agg(id || recipient_name || is_default || updated_at, ',')"
-        + " from customer.address").query(String.class).single();
+    String after = jdbc.sql(all).query(String.class).single();
     assertThat(after).isEqualTo(before);
     assertThat(ravi.get("/api/v1/addresses").getResponse().getContentAsString()).doesNotContain("Priya");
+    assertThat(ravi.get("/api/v1/orders").getResponse().getContentAsString()).doesNotContain(priyasOrder.number());
     jdbc.sql("delete from customer.address").update();
+    TestOrders.deleteAll(jdbc);
   }
 
   @Test

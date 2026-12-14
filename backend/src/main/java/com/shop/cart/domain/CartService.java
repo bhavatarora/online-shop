@@ -1,13 +1,17 @@
 package com.shop.cart.domain;
 
+import com.shop.cart.Cart;
+import com.shop.cart.Cart.CartItem;
+import com.shop.cart.Cart.CartProblem;
+import com.shop.cart.CartApi;
 import com.shop.cart.CartLine;
-import com.shop.cart.domain.Cart.CartItem;
-import com.shop.cart.domain.Cart.CartProblem;
 import com.shop.catalogue.CatalogueApi;
 import com.shop.inventory.InventoryApi;
+import com.shop.shared.AccountLock;
 import com.shop.shared.ApiError.FieldError;
 import com.shop.shared.ApiException;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -15,11 +19,12 @@ import java.util.Objects;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /** One cart per account. Every statement names the account, so a customer can only reach their own cart. */
 @Service
-public class CartService {
+public class CartService implements CartApi {
 
   public static final int MAX_ITEMS = 50;
   public static final int MAX_EACH = 10;
@@ -27,13 +32,16 @@ public class CartService {
   private final JdbcClient jdbcClient;
   private final CatalogueApi catalogueApi;
   private final InventoryApi inventoryApi;
+  private final AccountLock accountLock;
 
-  CartService(JdbcClient jdbcClient, CatalogueApi catalogueApi, InventoryApi inventoryApi) {
+  CartService(JdbcClient jdbcClient, CatalogueApi catalogueApi, InventoryApi inventoryApi, AccountLock accountLock) {
     this.jdbcClient = jdbcClient;
     this.catalogueApi = catalogueApi;
     this.inventoryApi = inventoryApi;
+    this.accountLock = accountLock;
   }
 
+  @Override
   @Transactional(readOnly = true)
   public Cart cart(UUID accountId) {
     return priced(lines(accountId), accountId);
@@ -54,7 +62,7 @@ public class CartService {
     if (catalogueApi.items(List.of(variantId)).isEmpty()) {
       throw ApiException.notFound();
     }
-    lock(accountId);
+    accountLock.lock(accountId); // two browser tabs cannot pass the limit together
     List<CartLine> saved = lines(accountId);
     if (saved.size() >= MAX_ITEMS && saved.stream().noneMatch(l -> l.variantId().equals(variantId))) {
       throw ApiException.validation(List.of(new FieldError("variantId", "At most " + MAX_ITEMS + " different items")));
@@ -70,13 +78,22 @@ public class CartService {
     return cart(accountId);
   }
 
+  @Override
+  @Transactional(propagation = Propagation.MANDATORY)
+  public void removeOrdered(UUID accountId, Collection<UUID> variantIds) {
+    if (!variantIds.isEmpty()) {
+      jdbcClient.sql("delete from cart.cart_item where account_id = :accountId and variant_id in (:ids)")
+          .param("accountId", accountId).param("ids", variantIds).update();
+    }
+  }
+
   /**
    * Adds what the customer collected before logging in. The larger quantity counts, so merging the same lines again
    * changes nothing.
    */
   @Transactional
   public Cart merge(UUID accountId, List<CartLine> lines) {
-    lock(accountId);
+    accountLock.lock(accountId);
     Map<UUID, Integer> saved = new LinkedHashMap<>();
     lines(accountId).forEach(l -> saved.put(l.variantId(), l.quantity()));
     List<CartLine> usable = usable(lines);
@@ -106,12 +123,6 @@ public class CartService {
           (a, b) -> a.quantity() >= b.quantity() ? a : b);
     }
     return List.copyOf(usable.values());
-  }
-
-  /** One change of a cart at a time, so two browser tabs cannot pass the limit together. */
-  private void lock(UUID accountId) {
-    jdbcClient.sql("select 1 from (select pg_advisory_xact_lock(hashtextextended(:accountId, 0))) l")
-        .param("accountId", accountId.toString()).query(Integer.class).single();
   }
 
   private List<CartLine> lines(UUID accountId) {

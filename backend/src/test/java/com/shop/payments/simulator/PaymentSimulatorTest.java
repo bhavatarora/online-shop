@@ -52,6 +52,7 @@ class PaymentSimulatorTest {
     customer = new Browser(mockMvc);
     order = TestOrders.create(jdbcClient, TOTAL);
     payment = transactionTemplate.execute(t -> paymentsApi.startOnline(order.id(), order.accountId(), order.number(), TOTAL));
+    TestOrders.belongsTo(jdbcClient, payment, order);
     String url = paymentsApi.paymentPage(payment);
     assertThat(url).startsWith("http://localhost:3000/api/v1/dev/pay/");
     page = url.substring("http://localhost:3000".length());

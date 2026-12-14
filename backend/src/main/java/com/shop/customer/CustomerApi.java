@@ -13,5 +13,13 @@ public interface CustomerApi {
 
   Optional<AccountSummary> find(UUID accountId);
 
+  /** Only an address of this account. */
+  Optional<DeliveryAddress> address(UUID accountId, UUID addressId);
+
+  /** {@code line2} and {@code landmark} can be null. */
+  record DeliveryAddress(
+      String recipientName, String phone, String line1, String line2, String landmark, String city, IndianState state,
+      String pinCode) {}
+
   record AccountSummary(UUID id, String name, String email, String phone) {}
 }

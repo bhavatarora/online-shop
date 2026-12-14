@@ -36,8 +36,19 @@ spring:
             scope: openid,email,profile
             redirect-uri: ${shop.public-url}/api/v1/auth/google/callback
 
-  # Jobs share the connection pool, so few of them run at once.
+  # Flyway creates the table of the stored events; the application may not create anything.
+  modulith:
+    events:
+      jdbc:
+        schema-initialization:
+          enabled: false
+
+  # Jobs and event listeners share the connection pool, so few of them run at once.
   task:
+    execution:
+      pool:
+        core-size: 4
+        max-size: 4
     scheduling:
       pool:
         size: 4
@@ -75,6 +86,9 @@ shop:
   jobs:
     check-payments: 5m
     send-refunds: 1m
+    expire-orders: 1m
+    repeat-events: 1m
+    delete-events: 24h
   # Photo files; the folder is relative to backend/ when started with Maven.
   images:
     folder: ${SHOP_IMAGES_FOLDER:./data/images}

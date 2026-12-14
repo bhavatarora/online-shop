@@ -1,0 +1,97 @@
+package com.shop.orders.domain;
+
+import com.shop.cart.CartApi;
+import com.shop.inventory.InventoryApi;
+import com.shop.inventory.StockLine;
+import com.shop.orders.ActorType;
+import com.shop.orders.CancelReason;
+import com.shop.orders.OrderStatus;
+import com.shop.orders.domain.OrderData.Item;
+import com.shop.payments.Payment;
+import com.shop.payments.PaymentsApi;
+import com.shop.payments.PaymentsApi.RefundRequest;
+import com.shop.payments.RefundReason;
+import com.shop.shared.ApiException;
+import com.shop.shared.ErrorCode;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+
+/** The status changes of an order, each together with its stock, payment and history. The order row is locked before. */
+@Component
+@Transactional(propagation = Propagation.MANDATORY)
+class OrderLifecycle {
+
+  private final OrderStore orderStore;
+  private final InventoryApi inventoryApi;
+  private final PaymentsApi paymentsApi;
+  private final CartApi cartApi;
+
+  OrderLifecycle(OrderStore orderStore, InventoryApi inventoryApi, PaymentsApi paymentsApi, CartApi cartApi) {
+    this.orderStore = orderStore;
+    this.inventoryApi = inventoryApi;
+    this.paymentsApi = paymentsApi;
+    this.cartApi = cartApi;
+  }
+
+  void cancel(OrderData order, CancelReason reason, String note, ActorType actor, UUID actorId) {
+    change(order, OrderStatus.CANCELLED, reason, note, actor, actorId);
+    inventoryApi.release(order.reservationId());
+    switch (order.paymentMethod()) {
+      case COD -> paymentsApi.codNotCollected(order.id(), actorId);
+      case ONLINE, DIRECT -> {
+        if (order.paymentId() == null) {
+          paymentsApi.abandonOnline(order.id(), "Order cancelled");
+        } else {
+          refundAll(order, actorId);
+        }
+      }
+    }
+  }
+
+  private void refundAll(OrderData order, UUID actorId) {
+    Payment payment = paymentsApi.payments(order.id()).stream().filter(p -> p.id().equals(order.paymentId())).findFirst()
+        .orElseThrow();
+    long left = payment.amountPaise() - payment.refundedPaise();
+    if (left > 0) {
+      paymentsApi.refund(new RefundRequest(
+          payment.id(), left, RefundReason.CANCELLED, "cancel:" + order.id(), order.id(), actorId));
+    }
+  }
+
+  void confirmPaid(OrderData order, UUID paymentId) {
+    inventoryApi.confirm(order.reservationId());
+    becomeConfirmed(order, paymentId, null);
+  }
+
+  /** Paid after the hold was over, while the items are still there. False if they are not. */
+  boolean confirmPaidLate(OrderData order, UUID paymentId) {
+    List<StockLine> lines = orderStore.items(order.id()).stream().map(i -> new StockLine(i.variantId(), i.quantity())).toList();
+    Map<UUID, Integer> available = inventoryApi.available(lines.stream().map(StockLine::variantId).toList(), order.accountId());
+    if (lines.stream().anyMatch(l -> available.get(l.variantId()) < l.quantity())) {
+      return false;
+    }
+    UUID reservationId = inventoryApi.reserve(order.id(), null, lines);
+    inventoryApi.confirm(reservationId);
+    orderStore.setReservation(order.id(), reservationId);
+    becomeConfirmed(order, paymentId, "Paid after the time limit; the items were still available");
+    return true;
+  }
+
+  private void becomeConfirmed(OrderData order, UUID paymentId, String note) {
+    change(order, OrderStatus.CONFIRMED, null, note, ActorType.SYSTEM, null);
+    orderStore.setPayment(order.id(), paymentId);
+    cartApi.removeOrdered(order.accountId(), orderStore.items(order.id()).stream().map(Item::variantId).toList());
+  }
+
+  private void change(
+      OrderData order, OrderStatus to, CancelReason reason, String note, ActorType actor, UUID actorId) {
+    if (!orderStore.changeStatus(order, to, reason)) {
+      throw new ApiException(ErrorCode.STATUS_CHANGED);
+    }
+    orderStore.addHistory(order.id(), order.status(), to, note, actor, actorId);
+  }
+}

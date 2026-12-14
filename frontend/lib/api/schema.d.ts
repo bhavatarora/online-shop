@@ -146,6 +146,92 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The customer's orders, newest first */
+        get: operations["orders"];
+        put?: never;
+        /** Place an order for the cart; repeating the same key gives the same order */
+        post: operations["place"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{n}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pay again, until the time limit of the order */
+        post: operations["payAgain"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{n}/payments/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask the payment provider about open payments, when the customer comes back from the payment page */
+        post: operations["checkPayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{n}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel an order that is not packed yet; a paid order is refunded */
+        post: operations["cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/checkout/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The cart with delivery charge, total and payment methods; with an address, whether we deliver there */
+        post: operations["quote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/cart/preview": {
         parameters: {
             query?: never;
@@ -396,6 +482,23 @@ export interface paths {
         };
         /** One published product with the sizes, colours and variants on sale */
         get: operations["product_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{n}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One order */
+        get: operations["order"];
         put?: never;
         post?: never;
         delete?: never;
@@ -775,6 +878,146 @@ export interface components {
             email?: string | null;
             phone?: string | null;
         };
+        OrderForm: {
+            /** Format: uuid */
+            addressId: string;
+            /** @enum {string} */
+            paymentMethod: "ONLINE" | "COD" | "DIRECT";
+            /** Format: int64 */
+            expectedTotalPaise: number;
+            campaignSource?: string | null;
+        };
+        PlacedOrder: {
+            orderNumber: string;
+            /** @enum {string} */
+            status: "AWAITING_PAYMENT" | "AWAITING_CONFIRMATION" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "NOT_DELIVERED" | "CANCELLED";
+            paymentUrl?: string | null;
+        };
+        PaymentLink: {
+            paymentUrl: string;
+        };
+        Order: {
+            orderNumber: string;
+            /** Format: date-time */
+            placedAt: string;
+            /** @enum {string} */
+            status: "AWAITING_PAYMENT" | "AWAITING_CONFIRMATION" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "NOT_DELIVERED" | "CANCELLED";
+            /** @enum {string} */
+            paymentMethod: "ONLINE" | "COD" | "DIRECT";
+            /** Format: int64 */
+            totalPaise: number;
+            /** Format: int32 */
+            itemCount: number;
+            firstItemName: string;
+            items: components["schemas"]["OrderItem"][];
+            /** Format: int64 */
+            itemsTotalPaise: number;
+            /** Format: int64 */
+            discountPaise: number;
+            /** Format: int64 */
+            deliveryChargePaise: number;
+            address: components["schemas"]["OrderAddress"];
+            /** @enum {string} */
+            paymentStatus: "PENDING" | "PAID" | "NOT_COMPLETED" | "COLLECTED" | "RECEIVED" | "NOT_COLLECTED";
+            /** Format: date-time */
+            expiresAt?: string | null;
+            /** @enum {string|null} */
+            cancelReason?: "EXPIRED" | "BY_CUSTOMER" | "BY_ADMIN" | "REPLACED" | null;
+            /** Format: date */
+            deliveredOn?: string | null;
+            shipment?: components["schemas"]["OrderShipment"];
+            refunds: components["schemas"]["OrderRefund"][];
+            returns: components["schemas"]["OrderReturn"][];
+            returnPolicy: components["schemas"]["ReturnPolicy"];
+            timeline: components["schemas"]["TimelineEntry"][];
+            allowedActions: ("cancel" | "pay")[];
+        };
+        OrderAddress: {
+            recipientName: string;
+            phone: string;
+            line1: string;
+            line2?: string | null;
+            landmark?: string | null;
+            city: string;
+            /** @enum {string} */
+            state: "ANDHRA_PRADESH" | "ARUNACHAL_PRADESH" | "ASSAM" | "BIHAR" | "CHHATTISGARH" | "GOA" | "GUJARAT" | "HARYANA" | "HIMACHAL_PRADESH" | "JHARKHAND" | "KARNATAKA" | "KERALA" | "MADHYA_PRADESH" | "MAHARASHTRA" | "MANIPUR" | "MEGHALAYA" | "MIZORAM" | "NAGALAND" | "ODISHA" | "PUNJAB" | "RAJASTHAN" | "SIKKIM" | "TAMIL_NADU" | "TELANGANA" | "TRIPURA" | "UTTAR_PRADESH" | "UTTARAKHAND" | "WEST_BENGAL" | "ANDAMAN_AND_NICOBAR_ISLANDS" | "CHANDIGARH" | "DADRA_AND_NAGAR_HAVELI_AND_DAMAN_AND_DIU" | "DELHI" | "JAMMU_AND_KASHMIR" | "LADAKH" | "LAKSHADWEEP" | "PUDUCHERRY";
+            pinCode: string;
+        };
+        OrderItem: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            variantId: string;
+            name: string;
+            size?: string | null;
+            colour?: string | null;
+            /** Format: int64 */
+            mrpPaise: number;
+            /** Format: int64 */
+            unitPricePaise: number;
+            /** Format: int32 */
+            quantity: number;
+        };
+        OrderRefund: {
+            /** Format: int64 */
+            amountPaise: number;
+            /** @enum {string} */
+            reason: "CANCELLED" | "LATE_PAYMENT" | "DUPLICATE_PAYMENT" | "RETURN" | "FAILED_DELIVERY";
+            /** @enum {string} */
+            status: "REQUESTED" | "PROCESSING" | "SENT" | "FAILED";
+            /** Format: date-time */
+            sentAt?: string | null;
+        };
+        OrderReturn: {
+            /** @enum {string} */
+            status: "RECORDED" | "APPROVED" | "RECEIVED" | "ACCEPTED" | "REJECTED";
+            /** @enum {string} */
+            reason: "DEFECTIVE" | "DAMAGED" | "WRONG_ITEM";
+            /** Format: date */
+            reportedOn: string;
+            rejectionReason?: string | null;
+        };
+        OrderShipment: {
+            /** @enum {string} */
+            status: "BOOKED" | "PICKED_UP" | "ATTEMPT_FAILED" | "DELIVERED" | "RETURNED" | "LOST" | "CANCELLED";
+            courierName?: string | null;
+            trackingNumber?: string | null;
+            trackingUrl?: string | null;
+        };
+        ReturnPolicy: {
+            accepted: boolean;
+            /** Format: int32 */
+            days: number;
+            reasons: ("DEFECTIVE" | "DAMAGED" | "WRONG_ITEM")[];
+            text: string;
+        };
+        TimelineEntry: {
+            /** @enum {string} */
+            status: "AWAITING_PAYMENT" | "AWAITING_CONFIRMATION" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "NOT_DELIVERED" | "CANCELLED";
+            /** Format: date-time */
+            at: string;
+        };
+        QuoteForm: {
+            /** Format: uuid */
+            addressId?: string | null;
+        };
+        MethodOffer: {
+            /** @enum {string} */
+            method: "ONLINE" | "COD" | "DIRECT";
+            allowed: boolean;
+            /** @enum {string|null} */
+            reason?: "DISABLED" | "ABOVE_COD_LIMIT" | null;
+        };
+        Quote: {
+            cart: components["schemas"]["Cart"];
+            /** Format: int64 */
+            deliveryChargePaise: number;
+            /** Format: int64 */
+            totalPaise: number;
+            areaServed?: boolean | null;
+            paymentMethods: components["schemas"]["MethodOffer"][];
+            returnPolicy: components["schemas"]["ReturnPolicy"];
+        };
         CartLine: {
             /** Format: uuid */
             variantId: string;
@@ -838,13 +1081,6 @@ export interface components {
             chargePaise: number;
             /** Format: int64 */
             freeFromPaise: number;
-        };
-        ReturnPolicy: {
-            accepted: boolean;
-            /** Format: int32 */
-            days: number;
-            reasons: ("DEFECTIVE" | "DAMAGED" | "WRONG_ITEM")[];
-            text: string;
         };
         ShopInfo: {
             name: string;
@@ -923,6 +1159,31 @@ export interface components {
             inStock: boolean;
             /** Format: int32 */
             maxQuantity: number;
+        };
+        OrderRow: {
+            orderNumber: string;
+            /** Format: date-time */
+            placedAt: string;
+            /** @enum {string} */
+            status: "AWAITING_PAYMENT" | "AWAITING_CONFIRMATION" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "NOT_DELIVERED" | "CANCELLED";
+            /** @enum {string} */
+            paymentMethod: "ONLINE" | "COD" | "DIRECT";
+            /** Format: int64 */
+            totalPaise: number;
+            /** Format: int32 */
+            itemCount: number;
+            firstItemName: string;
+        };
+        PageOrderRow: {
+            items: components["schemas"]["OrderRow"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalItems: number;
+            /** Format: int32 */
+            totalPages: number;
         };
         Me: {
             loggedIn: boolean;
@@ -1429,6 +1690,144 @@ export interface operations {
             };
         };
     };
+    orders: {
+        parameters: {
+            query?: {
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageOrderRow"];
+                };
+            };
+        };
+    };
+    place: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderForm"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PlacedOrder"];
+                };
+            };
+        };
+    };
+    payAgain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                n: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaymentLink"];
+                };
+            };
+        };
+    };
+    checkPayment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                n: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Order"];
+                };
+            };
+        };
+    };
+    cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                n: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Order"];
+                };
+            };
+        };
+    };
+    quote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuoteForm"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Quote"];
+                };
+            };
+        };
+    };
     preview: {
         parameters: {
             query?: never;
@@ -1846,6 +2245,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Product"];
+                };
+            };
+        };
+    };
+    order: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                n: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Order"];
                 };
             };
         };

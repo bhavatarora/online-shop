@@ -20,6 +20,9 @@ shop:
   jobs:
     check-payments: 24h
     send-refunds: 24h
+    expire-orders: 24h
+    repeat-events: 24h
+    delete-events: 24h
   admin-emails: admin@example.com
   images:
     folder: ./target/test-images

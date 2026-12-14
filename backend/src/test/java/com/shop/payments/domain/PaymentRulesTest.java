@@ -99,7 +99,9 @@ class PaymentRulesTest {
   }
 
   private UUID online() {
-    return tx(() -> paymentsApi.startOnline(order.id(), order.accountId(), order.number(), TOTAL));
+    UUID id = tx(() -> paymentsApi.startOnline(order.id(), order.accountId(), order.number(), TOTAL));
+    TestOrders.belongsTo(jdbcClient, id, order);
+    return id;
   }
 
   private UUID paidOnline() {

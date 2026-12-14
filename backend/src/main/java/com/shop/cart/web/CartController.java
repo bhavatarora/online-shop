@@ -1,7 +1,7 @@
 package com.shop.cart.web;
 
+import com.shop.cart.Cart;
 import com.shop.cart.CartLine;
-import com.shop.cart.domain.Cart;
 import com.shop.cart.domain.CartService;
 import com.shop.shared.CurrentUser;
 import io.swagger.v3.oas.annotations.Operation;

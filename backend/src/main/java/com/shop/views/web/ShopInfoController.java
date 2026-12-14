@@ -3,6 +3,8 @@ package com.shop.views.web;
 import com.shop.delivery.DeliverySettings;
 import com.shop.notification.NotificationSettings;
 import com.shop.orders.OrderSettings;
+import com.shop.orders.ReturnPolicy;
+import com.shop.orders.ReturnReason;
 import com.shop.payments.PaymentSettings;
 import com.shop.settings.SettingsApi;
 import com.shop.shared.ShopProperties;
@@ -30,11 +32,7 @@ class ShopInfoController {
 
   enum PaymentMethod { ONLINE, COD }
 
-  enum ReturnReason { DEFECTIVE, DAMAGED, WRONG_ITEM }
-
   record Delivery(long chargePaise, long freeFromPaise) {}
-
-  record ReturnPolicy(boolean accepted, int days, List<ReturnReason> reasons, String text) {}
 
   record ShopInfo(
       String name,

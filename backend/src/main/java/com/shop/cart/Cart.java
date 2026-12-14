@@ -1,4 +1,4 @@
-package com.shop.cart.domain;
+package com.shop.cart;
 
 import com.shop.catalogue.Photo;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -28,7 +28,7 @@ public record Cart(List<CartItem> items, long itemsTotalPaise, boolean canChecko
       long mrpPaise, long pricePaise, int quantity, int maxQuantity,
       @Schema(types = {"string", "null"}) CartProblem problem) {
 
-    boolean canBeBought() {
+    public boolean canBeBought() {
       return problem == null || problem == CartProblem.NOT_ENOUGH;
     }
   }
