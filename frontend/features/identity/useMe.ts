@@ -1,7 +1,6 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { browserApi, type Schemas } from "@/lib/api/client";
 
 /** The UI keeps no login data of its own; GET /me is the only source. */
@@ -21,10 +20,8 @@ export function useMe() {
   });
 }
 
-/** Afterwards all data held by TanStack Query is cleared, so nothing of the last user stays in the browser. */
+/** The home page is loaded afresh, so nothing of the last user stays in memory, including pages Next.js keeps hidden. */
 export function useLogout() {
-  const queryClient = useQueryClient();
-  const router = useRouter();
   return useMutation({
     mutationFn: async (everywhere: boolean) => {
       const api = browserApi();
@@ -32,9 +29,8 @@ export function useLogout() {
       if (error) throw new Error("Logout failed");
     },
     onSuccess: () => {
-      queryClient.clear();
-      router.push("/");
-      router.refresh();
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- a full load on purpose
+      window.location.assign("/");
     },
   });
 }

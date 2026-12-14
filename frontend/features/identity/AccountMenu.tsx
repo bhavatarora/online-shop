@@ -11,6 +11,7 @@ export function AccountMenu() {
   const { data: me, isPending } = useMe();
   const logout = useLogout();
   const pathname = usePathname();
+  const inAdmin = pathname.startsWith("/admin");
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
 
@@ -49,7 +50,7 @@ export function AccountMenu() {
         className="flex min-h-11 items-center gap-1 rounded-[8px] px-2 hover:bg-grey"
       >
         <UserIcon />
-        <span className="max-w-28 truncate text-sm">{firstName}</span>
+        <span className={`max-w-28 truncate text-sm ${inAdmin ? "max-sm:sr-only" : ""}`}>{firstName}</span>
       </button>
       {open && (
         <div role="menu" className="absolute right-0 z-30 mt-1 w-64 rounded-[8px] border border-line bg-page p-2">
@@ -57,7 +58,7 @@ export function AccountMenu() {
             <p className="font-semibold">{me.name}</p>
             <p className="truncate text-sm text-muted">{me.email}</p>
           </div>
-          {me.role === "ADMIN" && (
+          {me.role === "ADMIN" && !inAdmin && (
             <Link role="menuitem" href="/admin/orders" className={item} onClick={() => setOpen(false)}>
               Admin pages
             </Link>

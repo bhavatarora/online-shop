@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { AccountMenu } from "@/features/identity/AccountMenu";
 import { useMe } from "@/features/identity/useMe";
 import { Logo } from "@/features/layout/Logo";
 import { mainButton } from "@/features/ui/button";
@@ -69,8 +70,6 @@ export function AdminShell({ shopName, children }: { shopName: string; children:
 function AdminFrame({ shopName, children }: { shopName: string; children: React.ReactNode }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const { data: me } = useMe();
-  const adminName = me?.name ?? me?.email ?? "";
 
   const menu = (
     <nav aria-label="Admin" className="flex flex-col gap-1 p-3">
@@ -106,7 +105,7 @@ function AdminFrame({ shopName, children }: { shopName: string; children: React.
         </button>
         <Logo shopName={shopName} href="/admin/orders" />
         <span className="rounded-full bg-brand-light px-2 text-sm font-medium text-brand">Admin</span>
-        <span className="ml-auto text-sm text-muted">{adminName}</span>
+        <div className="ml-auto"><AccountMenu /></div>
       </header>
       <div className="flex flex-1">
         <aside className="hidden w-56 shrink-0 border-r border-line bg-grey lg:block">{menu}</aside>
