@@ -4,8 +4,10 @@ import Link from "next/link";
 import { useState } from "react";
 import type { Product, ReturnPolicy } from "@/lib/types";
 import { mainButton } from "@/features/ui/button";
+import { MAX_EACH } from "@/features/cart/cart-items";
 import { useCart } from "@/features/cart/CartContext";
 import { Price } from "@/features/ui/Price";
+import { QuantityStepper } from "@/features/ui/QuantityStepper";
 import { ProductPhoto } from "./ProductPhoto";
 import { chooseColour, chosenVariant, colourStates, initialChoice, photosFor, sizeStates, type Choice } from "./choice";
 
@@ -15,6 +17,7 @@ const optionButton =
 export function ProductDetails({ product, returnPolicy }: { product: Product; returnPolicy: ReturnPolicy }) {
   const [choice, setChoice] = useState<Choice>(() => initialChoice(product));
   const [photo, setPhoto] = useState(0);
+  const [quantity, setQuantity] = useState(1);
   const [message, setMessage] = useState<string | null>(null);
   const cart = useCart();
 
@@ -25,6 +28,20 @@ export function ProductDetails({ product, returnPolicy }: { product: Product; re
   const colourName = product.colours.find((c) => c.id === choice.colourId)?.value;
   const sizeName = product.sizes.find((s) => s.id === choice.sizeId)?.value;
 
+  const inCart = variant && cart.items.find((i) => i.variantId === variant.id);
+
+  const choose = (next: Choice) => {
+    setChoice(next);
+    setQuantity(1);
+    setMessage(null);
+  };
+  const add = () => {
+    if (!variant) return;
+    cart.add(product, variant.id, quantity);
+    const what = [sizeName, colourName].filter(Boolean).join(", ");
+    setMessage(`Added to cart: ${quantity}${what ? ` × ${what}` : ""}.`);
+  };
+
   let action: React.ReactNode;
   if (!variant) {
     action = (
@@ -32,17 +49,24 @@ export function ProductDetails({ product, returnPolicy }: { product: Product; re
         Choose a {missing.join(" and ") || "different option"}
       </button>
     );
-  } else if (variant.inStock && cart.items.some((i) => i.variantId === variant.id)) {
+  } else if (variant.inStock && inCart) {
     action = (
-      <Link href="/cart" className={`${mainButton} w-full`}>
-        Go to cart
-      </Link>
+      <div className="flex items-center gap-3">
+        <QuantityStepper value={inCart.quantity} max={inCart.maxQuantity} label="Quantity in the cart"
+          onChange={(n) => { cart.setQuantity(variant.id, n); setMessage(null); }} />
+        <Link href="/cart" className={`${mainButton} flex-1`}>
+          Go to cart
+        </Link>
+      </div>
     );
   } else if (variant.inStock) {
     action = (
-      <button type="button" className={`${mainButton} w-full`} onClick={() => { cart.add(product, variant.id); setMessage(`Added to cart${sizeName || colourName ? `: ${[sizeName, colourName].filter(Boolean).join(", ")}` : ""}.`); }}>
-        Add to cart
-      </button>
+      <div className="flex items-center gap-3">
+        <QuantityStepper value={quantity} max={MAX_EACH} onChange={setQuantity} label="Quantity" />
+        <button type="button" className={`${mainButton} flex-1`} onClick={add}>
+          Add to cart
+        </button>
+      </div>
     );
   } else {
     action = (
@@ -86,7 +110,7 @@ export function ProductDetails({ product, returnPolicy }: { product: Product; re
               {colourStates(product).map((c) => {
                 const selected = c.id === choice.colourId;
                 return (
-                  <button key={c.id} type="button" aria-pressed={selected} onClick={() => { setChoice(chooseColour(product, choice, c.id)); setPhoto(0); setMessage(null); }} className={`${optionButton} ${selected ? "border-brand bg-brand-light font-medium text-brand" : "border-line hover:border-brand"}`}>
+                  <button key={c.id} type="button" aria-pressed={selected} onClick={() => { choose(chooseColour(product, choice, c.id)); setPhoto(0); }} className={`${optionButton} ${selected ? "border-brand bg-brand-light font-medium text-brand" : "border-line hover:border-brand"}`}>
                     {c.value}
                     {c.soldOut && <span className="ml-1 text-xs text-problem">(sold out)</span>}
                   </button>
@@ -105,7 +129,7 @@ export function ProductDetails({ product, returnPolicy }: { product: Product; re
               {sizeStates(product, choice).map((s) => {
                 const selected = s.id === choice.sizeId;
                 return (
-                  <button key={s.id} type="button" disabled={!s.exists} aria-pressed={selected} onClick={() => { setChoice({ ...choice, sizeId: s.id }); setMessage(null); }} className={`${optionButton} ${selected ? "border-brand bg-brand-light font-medium text-brand" : "border-line hover:border-brand"}`}>
+                  <button key={s.id} type="button" disabled={!s.exists} aria-pressed={selected} onClick={() => choose({ ...choice, sizeId: s.id })} className={`${optionButton} ${selected ? "border-brand bg-brand-light font-medium text-brand" : "border-line hover:border-brand"}`}>
                     {s.value}
                     {s.exists && s.soldOut && <span className="ml-1 text-xs text-problem">(sold out)</span>}
                     {!s.exists && <span className="sr-only"> (not made in this colour)</span>}

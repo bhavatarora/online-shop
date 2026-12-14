@@ -4,6 +4,8 @@ import type { NextConfig } from "next";
 const backendUrl = process.env.BACKEND_URL ?? "http://localhost:8090";
 
 const nextConfig: NextConfig = {
+  // The badge would cover the buttons at the bottom of the screen in the phone view. Errors are still shown.
+  devIndicators: false,
   cacheComponents: true,
   partialPrefetching: true,
   experimental: {

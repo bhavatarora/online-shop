@@ -46,7 +46,7 @@ export function useCart() {
   return {
     items: current,
     count: itemCount(current),
-    add: (p: Product, variantId: string) => update((x) => addItem(x, p, variantId)),
+    add: (p: Product, variantId: string, quantity: number) => update((x) => addItem(x, p, variantId, quantity)),
     setQuantity: (variantId: string, quantity: number) => update((x) => setQuantity(x, variantId, quantity)),
     remove: (variantId: string) => update((x) => removeItem(x, variantId)),
   };
