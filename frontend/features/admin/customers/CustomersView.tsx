@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { SearchIcon } from "@/features/ui/icons";
+import { clickableRow, rowLink } from "@/features/ui/button";
 import { formatPhone } from "@/lib/format";
 import { CustomerStatus, sourceText } from "./CustomerStatus";
 import { useCustomers } from "./useCustomers";
@@ -65,9 +66,9 @@ export function CustomersView() {
             </thead>
             <tbody>
               {data.items.map((c) => (
-                <tr key={c.accountId} className="border-b border-line hover:bg-grey">
+                <tr key={c.accountId} className={`${clickableRow} border-b border-line`}>
                   <td className="py-2 pr-3">
-                    <Link href={`/admin/customers/${c.accountId}`} className="font-medium text-brand hover:underline">
+                    <Link href={`/admin/customers/${c.accountId}`} className={rowLink}>
                       {c.name || "(no name)"}
                     </Link>
                   </td>

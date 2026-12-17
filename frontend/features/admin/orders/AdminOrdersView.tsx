@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { formatDateTime, formatPhone, formatRupees } from "@/lib/format";
 import { StatusBadge, statusText } from "@/features/ui/StatusBadge";
-import { outlineButton } from "@/features/ui/button";
+import { clickableRow, outlineButton, rowLink } from "@/features/ui/button";
 import { SearchIcon } from "@/features/ui/icons";
 import { Loading, Spinner } from "@/features/ui/Spinner";
 import { ATTENTION, attentionLabel, methodText, sourceText } from "./admin-order-text";
@@ -160,9 +160,9 @@ export function AdminOrdersView() {
             </thead>
             <tbody>
               {data.items.map((r) => (
-                <tr key={r.orderNumber} className={`border-b border-line align-top hover:bg-grey ${r.highlighted ? "bg-[#fdf4f3]" : ""}`}>
+                <tr key={r.orderNumber} className={`${clickableRow} border-b border-line align-top ${r.highlighted ? "bg-[#fdf4f3]" : ""}`}>
                   <td className="py-2 pr-3">
-                    <Link href={`/admin/orders/${r.orderNumber}`} className="font-medium text-brand hover:underline">
+                    <Link href={`/admin/orders/${r.orderNumber}`} className={rowLink}>
                       {r.orderNumber}
                     </Link>
                     {r.source !== "WEBSITE" && <span className="block text-xs text-muted">{sourceText(r.source)}</span>}
