@@ -89,3 +89,40 @@ export const indiaDateTimeValue = (at: Date) => `${indiaDay(at)}T${indiaTime.for
 
 /** A date and time field's value, read as India time, as an ISO instant. */
 export const instantFromIndia = (value: string) => new Date(`${value}:00+05:30`).toISOString();
+
+/** An amount typed in rupees, such as 849 or 849.50, in paise; null if it is not a positive amount with at most 2 decimals. */
+export function paiseFromRupees(text: string): number | null {
+  const t = text.trim().replace(/,/g, "");
+  if (!/^\d+(\.\d{1,2})?$/.test(t)) return null;
+  const [whole, fraction = ""] = t.split(".");
+  const paise = Number(whole) * 100 + Number(fraction.padEnd(2, "0"));
+  return paise > 0 ? paise : null;
+}
+
+/** Paise as rupees for a form field: 84900 as "849", 84950 as "849.50". */
+export const rupeesValue = (paise: number) =>
+  paise % 100 === 0 ? String(paise / 100) : `${Math.floor(paise / 100)}.${String(paise % 100).padStart(2, "0")}`;
+
+export const returnReasonText = (r: AdminOrder["returnPolicy"]["reasons"][number]) =>
+  ({ DEFECTIVE: "Defective", DAMAGED: "Damaged", WRONG_ITEM: "Wrong item" })[r];
+
+export const returnStatusText = (s: AdminOrder["returns"][number]["status"]) =>
+  ({ RECORDED: "Recorded", APPROVED: "Approved", RECEIVED: "Items received", ACCEPTED: "Accepted", REJECTED: "Rejected" })[s];
+
+/** Pieces of each order item still free to return: bought minus returns that were not rejected. */
+export function leftToReturn(o: Pick<AdminOrder, "items" | "returns">): Record<string, number> {
+  const left: Record<string, number> = Object.fromEntries(o.items.map((i) => [i.id, i.quantity]));
+  for (const r of o.returns) {
+    if (r.status === "REJECTED") continue;
+    for (const l of r.items) left[l.orderItemId] = (left[l.orderItemId] ?? 0) - l.quantity;
+  }
+  return left;
+}
+
+/** The days a return can have been reported on: from delivery to the policy's last day, but not after today. */
+export function reportedRange(deliveredOn: string, days: number, today: string): { min: string; max: string } {
+  const last = new Date(`${deliveredOn}T12:00:00Z`);
+  last.setUTCDate(last.getUTCDate() + days);
+  const lastDay = last.toISOString().slice(0, 10);
+  return { min: deliveredOn, max: lastDay < today ? lastDay : today };
+}

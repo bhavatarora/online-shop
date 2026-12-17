@@ -4,7 +4,10 @@ import { useState } from "react";
 import { ApiFailure } from "@/features/account/useAccount";
 import { dangerButton, mainButton, outlineButton } from "@/features/ui/button";
 import { Spinner } from "@/features/ui/Spinner";
-import { corrections, indiaDateTimeValue, indiaDay, instantFromIndia } from "./admin-order-text";
+import {
+  corrections, indiaDateTimeValue, indiaDay, instantFromIndia, leftToReturn, paiseFromRupees, reportedRange, returnReasonText,
+  rupeesValue,
+} from "./admin-order-text";
 import { useOrderStep, type AdminAction, type AdminOrder, type StepRequest } from "./useAdminOrders";
 
 const input = "min-h-11 w-full rounded-[8px] border border-line px-3 focus:border-brand focus:outline-none";
@@ -24,12 +27,14 @@ const LABELS: Record<AdminAction, string> = {
   restock: "Put good items back in stock",
   resend: "Send the same parcel again",
   resendReplacement: "Pack a replacement",
+  refund: "Refund",
   correct: "Correct a mistake",
+  returnItems: "Record a return",
   cancel: "Cancel order",
 };
 
 /** What went wrong, in words for the admin. */
-function problemText(error: unknown): string {
+export function problemText(error: unknown): string {
   const e = error instanceof ApiFailure ? error.error : undefined;
   switch (e?.code) {
     case "STATUS_CHANGED":
@@ -40,6 +45,14 @@ function problemText(error: unknown): string {
       return "There is not enough stock for a replacement. Add stock first.";
     case "NOT_ENOUGH_ON_HAND":
       return "The shelf has fewer items than the order. Check the stock first.";
+    case "RECENT_LOGIN_REQUIRED":
+      return "For money, please log in again. You are on your way to the login; then try once more.";
+    case "REFUND_TOO_HIGH":
+      return "That is more than is left of the payment.";
+    case "RETURN_NOT_ALLOWED":
+      return "This return is outside the order's return policy: check the reason and the day it was reported.";
+    case "KEY_REUSED":
+      return "This form was already sent with other details. Close it and start again.";
     default:
       return "Could not save. Please try again.";
   }
@@ -121,6 +134,14 @@ function StepForm({ action, order, saving, problem, onSend, onClose }: {
   );
   const [correction, setCorrection] = useState(0);
   const [newDate, setNewDate] = useState(order.deliveredOn ?? today);
+  const [amount, setAmount] = useState(order.suggestedRefundPaise ? rupeesValue(order.suggestedRefundPaise) : "");
+  const [returnKey] = useState(() => crypto.randomUUID());
+  const left = leftToReturn(order);
+  const range = order.deliveredOn ? reportedRange(order.deliveredOn, order.returnPolicy.days, today) : { min: today, max: today };
+  const [returned, setReturned] = useState<Record<string, number>>({});
+  const [reason, setReason] = useState(order.returnPolicy.reasons[0] ?? "DEFECTIVE");
+  const [reportedOn, setReportedOn] = useState(range.max);
+  const [localProblem, setLocalProblem] = useState<string | null>(null);
 
   const minDate = pickedUp ? indiaDay(new Date(pickedUp)) : undefined;
   const chosen = options[correction];
@@ -150,6 +171,16 @@ function StepForm({ action, order, saving, problem, onSend, onClose }: {
         });
       case "cancel":
         return onSend({ step: "cancel", body: { note } });
+      case "refund": {
+        const paise = paiseFromRupees(amount);
+        if (paise === null) return setLocalProblem("Enter the amount in rupees, such as 849 or 849.50.");
+        return onSend({ step: "refund", body: { amountPaise: paise } });
+      }
+      case "returnItems": {
+        const items = order.items.filter((i) => (returned[i.id] ?? 0) > 0).map((i) => ({ orderItemId: i.id, quantity: returned[i.id] }));
+        if (items.length === 0) return setLocalProblem("Enter how many of at least one item come back.");
+        return onSend({ step: "return", key: returnKey, body: { reason, description: note.trim() || null, reportedOn, items } });
+      }
     }
   }
 
@@ -162,7 +193,7 @@ function StepForm({ action, order, saving, problem, onSend, onClose }: {
   );
 
   return (
-    <form className={panel} onSubmit={(e) => { e.preventDefault(); submit(); }}>
+    <form className={panel} onSubmit={(e) => { e.preventDefault(); setLocalProblem(null); submit(); }}>
       <h3 className="font-semibold">{LABELS[action]}</h3>
 
       {action === "book" && (
@@ -272,6 +303,54 @@ function StepForm({ action, order, saving, problem, onSend, onClose }: {
         </>
       )}
 
+      {action === "refund" && (
+        <>
+          <label className="flex flex-col gap-1 text-sm font-medium">
+            Amount in rupees
+            <span className="font-normal text-muted">Suggested: the total without the delivery charge. It is refunded to the way the customer paid.</span>
+            <input inputMode="decimal" required value={amount} onChange={(e) => setAmount(e.target.value)} className={input} />
+          </label>
+          <p className="text-sm text-muted">You may be asked to log in again, because this sends money.</p>
+        </>
+      )}
+
+      {action === "returnItems" && (
+        <>
+          <p className="text-sm text-muted">
+            Under the order&apos;s policy: {order.returnPolicy.days} days from delivery. Returned items do not go back to stock.
+          </p>
+          {order.items.map((i) => (
+            <label key={i.id} className="flex items-center justify-between gap-3 text-sm">
+              <span>
+                {i.name}
+                {(i.size || i.colour) && <span className="text-muted"> · {[i.size, i.colour].filter(Boolean).join(", ")}</span>}
+                <span className="text-muted"> ({left[i.id] ?? 0} can be returned)</span>
+              </span>
+              <input type="number" min={0} max={left[i.id] ?? 0} value={returned[i.id] ?? 0} disabled={(left[i.id] ?? 0) === 0}
+                onChange={(e) => setReturned({ ...returned, [i.id]: Number(e.target.value) })}
+                className="min-h-11 w-20 rounded-[8px] border border-line px-2 text-right focus:border-brand focus:outline-none" />
+            </label>
+          ))}
+          <label className="flex flex-col gap-1 text-sm font-medium">
+            Reason
+            <select value={reason} onChange={(e) => setReason(e.target.value as typeof reason)} className={input}>
+              {order.returnPolicy.reasons.map((r) => (
+                <option key={r} value={r}>{returnReasonText(r)}</option>
+              ))}
+            </select>
+          </label>
+          <label className="flex flex-col gap-1 text-sm font-medium">
+            Reported by the customer on
+            <input type="date" required min={range.min} max={range.max} value={reportedOn}
+              onChange={(e) => setReportedOn(e.target.value)} className={input} />
+          </label>
+          <label className="flex flex-col gap-1 text-sm font-medium">
+            What is wrong <span className="font-normal text-muted">(optional)</span>
+            <textarea maxLength={500} rows={2} value={note} onChange={(e) => setNote(e.target.value)} className={`${input} py-2`} />
+          </label>
+        </>
+      )}
+
       {action === "cancel" && (
         <>
           {noteField("Note", "Why the order is cancelled; kept in the history.", 500)}
@@ -282,7 +361,7 @@ function StepForm({ action, order, saving, problem, onSend, onClose }: {
         </>
       )}
 
-      {problem && <p role="alert" className="text-sm text-problem">{problem}</p>}
+      {(localProblem ?? problem) && <p role="alert" className="text-sm text-problem">{localProblem ?? problem}</p>}
       <div className="flex flex-wrap gap-3">
         <button type="submit" disabled={saving}
           className={action === "cancel" ? `${dangerButton} border border-problem` : mainButton}>

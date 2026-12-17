@@ -7,8 +7,10 @@ import { Loading } from "@/features/ui/Spinner";
 import { INDIAN_STATES } from "@/lib/indian-states";
 import { formatDate, formatDateTime, formatPhone, formatRupees } from "@/lib/format";
 import {
-  attentionLabel, cancelReasonText, methodText, parcelText, paymentStatusText, refundReasonText, refundStatusText, sourceText,
+  attentionLabel, cancelReasonText, methodText, parcelText, paymentStatusText, refundReasonText, refundStatusText,
+  returnReasonText, returnStatusText, sourceText,
 } from "./admin-order-text";
+import { PaymentActions, RefundActions, ReturnActions } from "./MoneyActions";
 import { NoteForm, OrderSteps } from "./OrderSteps";
 import { useAdminOrder, type AdminOrder } from "./useAdminOrders";
 
@@ -122,6 +124,7 @@ export function AdminOrderView({ number }: { number: string }) {
                   {p.reference && ` · reference ${p.reference}`}
                   {p.refundedPaise > 0 && ` · ${formatRupees(p.refundedPaise)} refunded`}
                 </p>
+                <PaymentActions order={o} payment={p} />
               </li>
             ))}
           </ul>
@@ -169,10 +172,13 @@ export function AdminOrderView({ number }: { number: string }) {
                 </p>
                 <p className="text-muted">
                   {r.method === "MANUAL" ? "By bank transfer" : "Through the payment provider"} · asked {formatDateTime(r.createdAt)}
+                  {r.approvedByName && ` by ${r.approvedByName}`}
+                  {r.attempts > 0 && ` · ${r.attempts} ${r.attempts === 1 ? "attempt" : "attempts"}`}
                   {r.sentAt && ` · sent ${formatDateTime(r.sentAt)}`}
                   {r.transferReference && ` · reference ${r.transferReference}`}
                 </p>
                 {r.failureReason && <p className="text-problem">{r.failureReason}</p>}
+                <RefundActions order={o} refund={r} />
               </li>
             ))}
           </ul>
@@ -185,11 +191,25 @@ export function AdminOrderView({ number }: { number: string }) {
             {o.returns.map((r) => (
               <li key={r.id} className={`${box} text-sm`}>
                 <p className="font-medium">
-                  {r.reason.charAt(0) + r.reason.slice(1).toLowerCase().replace("_", " ")} · {r.status.toLowerCase()}
+                  {returnReasonText(r.reason)} · {returnStatusText(r.status)}
                 </p>
                 <p className="text-muted">Reported {formatDate(r.reportedOn)}</p>
+                <ul className="my-1">
+                  {r.items.map((l) => {
+                    const item = o.items.find((i) => i.id === l.orderItemId);
+                    return (
+                      <li key={l.orderItemId}>
+                        {l.quantity} × {item?.name}
+                        {item && (item.size || item.colour) && (
+                          <span className="text-muted"> · {[item.size, item.colour].filter(Boolean).join(", ")}</span>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
                 {r.description && <p>{r.description}</p>}
                 {r.rejectionReason && <p className="text-problem">Rejected: {r.rejectionReason}</p>}
+                <ReturnActions order={o} ret={r} />
               </li>
             ))}
           </ul>

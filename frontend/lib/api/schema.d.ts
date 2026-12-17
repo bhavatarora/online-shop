@@ -335,6 +335,108 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/returns/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject a return with a reason */
+        post: operations["rejectReturn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/returns/{id}/receive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The returned items have arrived */
+        post: operations["receiveReturn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/returns/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve a recorded return */
+        post: operations["approveReturn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/returns/{id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept a received return and refund it; needs a recent login */
+        post: operations["acceptReturn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/refunds/{id}/sent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The refund was transferred by hand; needs a recent login */
+        post: operations["refundSent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/refunds/{id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send a failed refund through the payment provider again; needs a recent login */
+        post: operations["retryRefund"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/products": {
         parameters: {
             query?: never;
@@ -387,6 +489,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/payments/{id}/received": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The courier paid the cash it collected */
+        post: operations["courierPaid"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Orders, newest first; search in order number, name and phone; filters, and orders needing attention */
+        get: operations["orders_1"];
+        put?: never;
+        /** Enter an order that came by WhatsApp, phone or another way; repeating the same key gives the same order */
+        post: operations["placeOutside"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/orders/{n}/ship": {
         parameters: {
             query?: never;
@@ -398,6 +535,23 @@ export interface paths {
         put?: never;
         /** The courier picked up the booked parcel */
         post: operations["ship"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/orders/{n}/returns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record a return of a delivered order; the key becomes the return's ID */
+        post: operations["recordReturn"];
         delete?: never;
         options?: never;
         head?: never;
@@ -432,6 +586,23 @@ export interface paths {
         put?: never;
         /** Send the returned parcel again, or pack a replacement */
         post: operations["resend"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/orders/{n}/refund": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Refund a paid order that was not delivered; needs a recent login */
+        post: operations["refund"];
         delete?: never;
         options?: never;
         head?: never;
@@ -585,6 +756,23 @@ export interface paths {
         put?: never;
         /** The courier could not deliver this time and tries again */
         post: operations["attemptFailed"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/orders/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** What a WhatsApp, phone or other order would cost, with what stands in its way */
+        post: operations["quote_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -873,23 +1061,6 @@ export interface paths {
         };
         /** The price for an MRP and a discount, as saving would calculate it */
         get: operations["pricePreview"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/orders": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Orders, newest first; search in order number, name and phone; filters, and orders needing attention */
-        get: operations["orders_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1300,13 +1471,8 @@ export interface components {
             pinCodes: string[];
             areaName?: string | null;
         };
-        ProductVersion: {
-            /** Format: int32 */
-            version: number;
-        };
-        ShipForm: {
-            /** Format: date-time */
-            pickedUpAt: string;
+        RejectForm: {
+            reason: string;
         };
         AdminMessage: {
             /** Format: uuid */
@@ -1355,15 +1521,18 @@ export interface components {
             notDeliveredAt?: string | null;
             restocked: boolean;
             campaignSource?: string | null;
+            returnPolicy: components["schemas"]["ReturnPolicy"];
             payments: components["schemas"]["AdminPayment"][];
             shipments: components["schemas"]["AdminShipment"][];
             refunds: components["schemas"]["AdminRefund"][];
-            returns: components["schemas"]["AdminReturn"][];
+            returns: components["schemas"]["ReturnView"][];
             messages: components["schemas"]["AdminMessage"][];
             history: components["schemas"]["AdminOrderHistoryEntry"][];
             attention: ("CONFIRM_COD" | "TO_PACK" | "TO_SHIP" | "NOT_DELIVERED" | "REFUND" | "RETURN" | "MESSAGE_FAILED")[];
             highlighted: boolean;
-            allowedActions: ("confirm" | "pack" | "book" | "ship" | "attemptFailed" | "deliver" | "notDelivered" | "restock" | "resend" | "resendReplacement" | "correct" | "cancel")[];
+            allowedActions: ("confirm" | "pack" | "book" | "ship" | "attemptFailed" | "deliver" | "notDelivered" | "restock" | "resend" | "resendReplacement" | "refund" | "correct" | "returnItems" | "cancel")[];
+            /** Format: int64 */
+            suggestedRefundPaise?: number | null;
         };
         AdminOrderAddress: {
             recipientName: string;
@@ -1430,6 +1599,7 @@ export interface components {
             receivedAt?: string | null;
             /** Format: date-time */
             createdAt: string;
+            allowedActions: "received"[];
         };
         AdminRefund: {
             /** Format: uuid */
@@ -1442,24 +1612,16 @@ export interface components {
             method: "PROVIDER" | "MANUAL";
             /** @enum {string} */
             status: "REQUESTED" | "PROCESSING" | "SENT" | "FAILED";
+            /** Format: int32 */
+            attempts: number;
             transferReference?: string | null;
             failureReason?: string | null;
+            approvedByName?: string | null;
             /** Format: date-time */
             sentAt?: string | null;
             /** Format: date-time */
             createdAt: string;
-        };
-        AdminReturn: {
-            /** Format: uuid */
-            id: string;
-            /** @enum {string} */
-            status: "RECORDED" | "APPROVED" | "RECEIVED" | "ACCEPTED" | "REJECTED";
-            /** @enum {string} */
-            reason: "DEFECTIVE" | "DAMAGED" | "WRONG_ITEM";
-            description?: string | null;
-            /** Format: date */
-            reportedOn: string;
-            rejectionReason?: string | null;
+            allowedActions: ("retry" | "sent")[];
         };
         AdminShipment: {
             /** Format: uuid */
@@ -1476,6 +1638,94 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
         };
+        ReturnLine: {
+            /** Format: uuid */
+            orderItemId: string;
+            /** Format: int32 */
+            quantity: number;
+        };
+        ReturnView: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            status: "RECORDED" | "APPROVED" | "RECEIVED" | "ACCEPTED" | "REJECTED";
+            /** @enum {string} */
+            reason: "DEFECTIVE" | "DAMAGED" | "WRONG_ITEM";
+            description?: string | null;
+            /** Format: date */
+            reportedOn: string;
+            rejectionReason?: string | null;
+            items: components["schemas"]["ReturnLine"][];
+            /** Format: int64 */
+            suggestedRefundPaise: number;
+            allowedActions: ("approve" | "receive" | "accept" | "reject")[];
+        };
+        AcceptForm: {
+            /** Format: int64 */
+            refundPaise: number;
+        };
+        TransferForm: {
+            transferReference: string;
+        };
+        ProductVersion: {
+            /** Format: int32 */
+            version: number;
+        };
+        ReferenceForm: {
+            reference: string;
+        };
+        NewCustomer: {
+            name: string;
+            phone: string;
+            email: string;
+        };
+        OutsideOrderForm: {
+            /** Format: uuid */
+            accountId?: string | null;
+            newCustomer?: components["schemas"]["NewCustomer"];
+            /** @enum {string} */
+            source: "WEBSITE" | "WHATSAPP" | "PHONE" | "OTHER";
+            items: components["schemas"]["OutsideOrderLine"][];
+            address: components["schemas"]["TypedAddress"];
+            /** @enum {string} */
+            paymentMethod: "ONLINE" | "COD" | "DIRECT";
+            paymentReference?: string | null;
+            /** Format: int64 */
+            discountPaise?: number | null;
+            discountReason?: string | null;
+            /** Format: int64 */
+            expectedTotalPaise: number;
+            overrideLimits: boolean;
+        };
+        OutsideOrderLine: {
+            /** Format: uuid */
+            variantId: string;
+            /** Format: int32 */
+            quantity: number;
+        };
+        TypedAddress: {
+            recipientName: string;
+            phone: string;
+            line1: string;
+            line2?: string | null;
+            landmark?: string | null;
+            city: string;
+            /** @enum {string} */
+            state: "ANDHRA_PRADESH" | "ARUNACHAL_PRADESH" | "ASSAM" | "BIHAR" | "CHHATTISGARH" | "GOA" | "GUJARAT" | "HARYANA" | "HIMACHAL_PRADESH" | "JHARKHAND" | "KARNATAKA" | "KERALA" | "MADHYA_PRADESH" | "MAHARASHTRA" | "MANIPUR" | "MEGHALAYA" | "MIZORAM" | "NAGALAND" | "ODISHA" | "PUNJAB" | "RAJASTHAN" | "SIKKIM" | "TAMIL_NADU" | "TELANGANA" | "TRIPURA" | "UTTAR_PRADESH" | "UTTARAKHAND" | "WEST_BENGAL" | "ANDAMAN_AND_NICOBAR_ISLANDS" | "CHANDIGARH" | "DADRA_AND_NAGAR_HAVELI_AND_DAMAN_AND_DIU" | "DELHI" | "JAMMU_AND_KASHMIR" | "LADAKH" | "LAKSHADWEEP" | "PUDUCHERRY";
+            pinCode: string;
+        };
+        ShipForm: {
+            /** Format: date-time */
+            pickedUpAt: string;
+        };
+        ReturnForm: {
+            /** @enum {string} */
+            reason: "DEFECTIVE" | "DAMAGED" | "WRONG_ITEM";
+            description?: string | null;
+            /** Format: date */
+            reportedOn: string;
+            items: components["schemas"]["ReturnLine"][];
+        };
         RestockLine: {
             /** Format: uuid */
             variantId: string;
@@ -1484,6 +1734,10 @@ export interface components {
         };
         ResendForm: {
             replacement: boolean;
+        };
+        RefundForm: {
+            /** Format: int64 */
+            amountPaise: number;
         };
         OrderNoteForm: {
             note: string;
@@ -1508,6 +1762,44 @@ export interface components {
             courierName: string;
             trackingNumber: string;
             trackingUrl?: string | null;
+        };
+        OutsideQuoteForm: {
+            items: components["schemas"]["OutsideOrderLine"][];
+            pinCode?: string | null;
+            /** @enum {string|null} */
+            paymentMethod?: "ONLINE" | "COD" | "DIRECT" | null;
+            /** Format: int64 */
+            discountPaise?: number | null;
+        };
+        OutsideOrderQuote: {
+            items: components["schemas"]["OutsideOrderQuoteLine"][];
+            /** Format: int64 */
+            itemsTotalPaise: number;
+            /** Format: int64 */
+            discountPaise: number;
+            /** Format: int64 */
+            deliveryChargePaise: number;
+            /** Format: int64 */
+            totalPaise: number;
+            warnings: ("AREA_NOT_SERVED" | "ABOVE_COD_LIMIT" | "COD_DISABLED")[];
+        };
+        OutsideOrderQuoteLine: {
+            /** Format: uuid */
+            variantId: string;
+            name: string;
+            size?: string | null;
+            colour?: string | null;
+            sku?: string | null;
+            /** Format: int64 */
+            mrpPaise: number;
+            /** Format: int64 */
+            pricePaise: number;
+            /** Format: int32 */
+            quantity: number;
+            /** Format: int32 */
+            available: number;
+            /** @enum {string|null} */
+            problem?: "NOT_SOLD" | "NOT_ENOUGH" | null;
         };
         ReasonForm: {
             reason: string;
@@ -2477,6 +2769,150 @@ export interface operations {
             };
         };
     };
+    rejectReturn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RejectForm"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminOrder"];
+                };
+            };
+        };
+    };
+    receiveReturn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminOrder"];
+                };
+            };
+        };
+    };
+    approveReturn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminOrder"];
+                };
+            };
+        };
+    };
+    acceptReturn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptForm"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminOrder"];
+                };
+            };
+        };
+    };
+    refundSent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransferForm"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminOrder"];
+                };
+            };
+        };
+    };
+    retryRefund: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminOrder"];
+                };
+            };
+        };
+    };
     products: {
         parameters: {
             query?: {
@@ -2577,6 +3013,86 @@ export interface operations {
             };
         };
     };
+    courierPaid: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReferenceForm"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminOrder"];
+                };
+            };
+        };
+    };
+    orders_1: {
+        parameters: {
+            query?: {
+                q?: string;
+                status?: "AWAITING_PAYMENT" | "AWAITING_CONFIRMATION" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "NOT_DELIVERED" | "CANCELLED";
+                paymentMethod?: "ONLINE" | "COD" | "DIRECT";
+                source?: "WEBSITE" | "WHATSAPP" | "PHONE" | "OTHER";
+                accountId?: string;
+                attention?: "CONFIRM_COD" | "TO_PACK" | "TO_SHIP" | "NOT_DELIVERED" | "REFUND" | "RETURN" | "MESSAGE_FAILED";
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageAdminOrderRow"];
+                };
+            };
+        };
+    };
+    placeOutside: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OutsideOrderForm"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminOrder"];
+                };
+            };
+        };
+    };
     ship: {
         parameters: {
             query?: never;
@@ -2589,6 +3105,34 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ShipForm"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminOrder"];
+                };
+            };
+        };
+    };
+    recordReturn: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                n: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReturnForm"];
             };
         };
         responses: {
@@ -2641,6 +3185,32 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ResendForm"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminOrder"];
+                };
+            };
+        };
+    };
+    refund: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                n: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RefundForm"];
             };
         };
         responses: {
@@ -2877,6 +3447,30 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["AdminOrder"];
+                };
+            };
+        };
+    };
+    quote_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OutsideQuoteForm"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OutsideOrderQuote"];
                 };
             };
         };
@@ -3282,34 +3876,6 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PricePreview"];
-                };
-            };
-        };
-    };
-    orders_1: {
-        parameters: {
-            query?: {
-                q?: string;
-                status?: "AWAITING_PAYMENT" | "AWAITING_CONFIRMATION" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "NOT_DELIVERED" | "CANCELLED";
-                paymentMethod?: "ONLINE" | "COD" | "DIRECT";
-                source?: "WEBSITE" | "WHATSAPP" | "PHONE" | "OTHER";
-                accountId?: string;
-                attention?: "CONFIRM_COD" | "TO_PACK" | "TO_SHIP" | "NOT_DELIVERED" | "REFUND" | "RETURN" | "MESSAGE_FAILED";
-                page?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PageAdminOrderRow"];
                 };
             };
         };

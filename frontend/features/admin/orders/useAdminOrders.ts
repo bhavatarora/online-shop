@@ -74,7 +74,15 @@ export type StepRequest =
   | { step: "not-delivered"; body: Schemas["NotDeliveredForm"] }
   | { step: "restock"; body: Schemas["RestockLine"][] }
   | { step: "resend"; body: Schemas["ResendForm"] }
-  | { step: "correct"; body: Schemas["CorrectForm"] };
+  | { step: "correct"; body: Schemas["CorrectForm"] }
+  | { step: "refund"; body: Schemas["RefundForm"] }
+  | { step: "return"; key: string; body: Schemas["ReturnForm"] }
+  | { step: "return-approve" | "return-receive"; id: string }
+  | { step: "return-reject"; id: string; body: Schemas["RejectForm"] }
+  | { step: "return-accept"; id: string; body: Schemas["AcceptForm"] }
+  | { step: "payment-received"; id: string; body: Schemas["ReferenceForm"] }
+  | { step: "refund-retry"; id: string }
+  | { step: "refund-sent"; id: string; body: Schemas["TransferForm"] };
 
 async function send(number: string, request: StepRequest): Promise<AdminOrder> {
   const api = browserApi();
@@ -105,6 +113,27 @@ async function send(number: string, request: StepRequest): Promise<AdminOrder> {
         return api.POST("/api/v1/admin/orders/{n}/resend", { ...path, body: request.body });
       case "correct":
         return api.POST("/api/v1/admin/orders/{n}/correct", { ...path, body: request.body });
+      case "refund":
+        return api.POST("/api/v1/admin/orders/{n}/refund", { ...path, body: request.body });
+      case "return":
+        return api.POST("/api/v1/admin/orders/{n}/returns", {
+          params: { path: { n: number }, header: { "Idempotency-Key": request.key } },
+          body: request.body,
+        });
+      case "return-approve":
+        return api.POST("/api/v1/admin/returns/{id}/approve", { params: { path: { id: request.id } } });
+      case "return-receive":
+        return api.POST("/api/v1/admin/returns/{id}/receive", { params: { path: { id: request.id } } });
+      case "return-reject":
+        return api.POST("/api/v1/admin/returns/{id}/reject", { params: { path: { id: request.id } }, body: request.body });
+      case "return-accept":
+        return api.POST("/api/v1/admin/returns/{id}/accept", { params: { path: { id: request.id } }, body: request.body });
+      case "payment-received":
+        return api.POST("/api/v1/admin/payments/{id}/received", { params: { path: { id: request.id } }, body: request.body });
+      case "refund-retry":
+        return api.POST("/api/v1/admin/refunds/{id}/retry", { params: { path: { id: request.id } } });
+      case "refund-sent":
+        return api.POST("/api/v1/admin/refunds/{id}/sent", { params: { path: { id: request.id } }, body: request.body });
     }
   })();
   if (!result.data) throw new ApiFailure(result.error as ApiError);

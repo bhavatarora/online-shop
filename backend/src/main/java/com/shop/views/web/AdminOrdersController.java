@@ -17,6 +17,7 @@ import com.shop.orders.OutsideOrdersApi.OutsideOrderQuote;
 import com.shop.orders.ReturnsApi;
 import com.shop.orders.ReturnsApi.ReturnLine;
 import com.shop.orders.ReturnsApi.ReturnView;
+import com.shop.orders.ReturnPolicy;
 import com.shop.orders.ReturnReason;
 import com.shop.payments.PaymentMethod;
 import com.shop.payments.PaymentStatus;
@@ -212,6 +213,7 @@ class AdminOrdersController {
       @Schema(types = {"string", "null"}, format = "date-time") Instant notDeliveredAt,
       boolean restocked,
       @Schema(types = {"string", "null"}) String campaignSource,
+      ReturnPolicy returnPolicy,
       List<AdminPayment> payments, List<AdminShipment> shipments, List<AdminRefund> refunds, List<ReturnView> returns,
       List<AdminMessage> messages, List<AdminOrderHistoryEntry> history, List<Attention> attention, boolean highlighted,
       List<AdminAction> allowedActions,
@@ -381,14 +383,14 @@ class AdminOrdersController {
             rs.getLong("delivery_charge_paise"), rs.getLong("total_paise"), instant(rs, "expires_at"),
             rs.getString("cancel_reason") == null ? null : CancelReason.valueOf(rs.getString("cancel_reason")),
             rs.getObject("delivered_on", LocalDate.class), instant(rs, "not_delivered_at"), rs.getBoolean("restocked"),
-            rs.getString("campaign_source"), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(),
+            rs.getString("campaign_source"), returnPolicy(rs), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(),
             attention(rs), rs.getBoolean("highlighted"), List.of(), null), rs.getObject("payment_id", UUID.class)))
         .optional().orElseThrow(ApiException::notFound);
     AdminOrder o = head.order();
     return new AdminOrder(o.orderNumber(), o.placedAt(), o.status(), o.source(), o.paymentMethod(), o.customer(),
         o.address(), items(id), o.itemsTotalPaise(), o.discountPaise(), o.discountReason(), o.deliveryChargePaise(),
         o.totalPaise(), o.expiresAt(), o.cancelReason(), o.deliveredOn(), o.notDeliveredAt(), o.restocked(),
-        o.campaignSource(), payments(id, head.paymentId()), shipments(id), refunds(id), returnsApi.returns(id),
+        o.campaignSource(), o.returnPolicy(), payments(id, head.paymentId()), shipments(id), refunds(id), returnsApi.returns(id),
         messages(id), history(id), o.attention(), o.highlighted(), adminOrdersApi.allowedActions(id),
         adminOrdersApi.suggestedRefundPaise(id));
   }
@@ -678,6 +680,14 @@ class AdminOrdersController {
       }
     }
     return list;
+  }
+
+  /** The policy the order was bought under; returns follow it, whatever the shop's policy is now. */
+  private static ReturnPolicy returnPolicy(ResultSet rs) throws SQLException {
+    String reasons = rs.getString("return_reasons").replaceAll("[{}]", "");
+    return new ReturnPolicy(rs.getBoolean("returns_accepted"), rs.getInt("return_days"),
+        reasons.isEmpty() ? List.of() : java.util.Arrays.stream(reasons.split(",")).map(ReturnReason::valueOf).toList(),
+        rs.getString("return_policy_text"));
   }
 
   private static Instant instant(ResultSet rs, String column) throws SQLException {
