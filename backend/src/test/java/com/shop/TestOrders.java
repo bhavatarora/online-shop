@@ -51,7 +51,8 @@ public final class TestOrders {
 
   public static void deleteAll(JdbcClient jdbcClient) {
     eventsDone(jdbcClient);
-    for (String table : List.of("delivery.shipment_history", "delivery.shipment", "payments.refund_history",
+    // Notices point to their orders, so they go first.
+    for (String table : List.of("notification.message_delivery", "notification.notification", "delivery.shipment_history", "delivery.shipment", "payments.refund_history",
         "payments.refund", "payments.provider_message", "payments.payment_history", "payments.payment",
         "orders.customer_order")) {
       jdbcClient.sql("delete from " + table).update();

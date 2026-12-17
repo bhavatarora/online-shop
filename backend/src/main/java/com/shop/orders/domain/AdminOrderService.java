@@ -9,6 +9,7 @@ import com.shop.orders.ActorType;
 import com.shop.orders.AdminAction;
 import com.shop.orders.AdminOrdersApi;
 import com.shop.orders.CancelReason;
+import com.shop.orders.OrderNotice;
 import com.shop.orders.OrderStatus;
 import com.shop.orders.ReturnsApi;
 import com.shop.orders.domain.OrderData.Item;
@@ -57,10 +58,11 @@ class AdminOrderService implements AdminOrdersApi {
   private final ReturnsApi returnsApi;
   private final AccountLock accountLock;
   private final Clock clock;
+  private final OrderNotices orderNotices;
 
   AdminOrderService(
       OrderStore orderStore, OrderLifecycle orderLifecycle, InventoryApi inventoryApi, PaymentsApi paymentsApi,
-      DeliveryApi deliveryApi, ReturnsApi returnsApi, AccountLock accountLock, Clock clock) {
+      DeliveryApi deliveryApi, ReturnsApi returnsApi, AccountLock accountLock, Clock clock, OrderNotices orderNotices) {
     this.orderStore = orderStore;
     this.orderLifecycle = orderLifecycle;
     this.inventoryApi = inventoryApi;
@@ -69,6 +71,7 @@ class AdminOrderService implements AdminOrdersApi {
     this.returnsApi = returnsApi;
     this.accountLock = accountLock;
     this.clock = clock;
+    this.orderNotices = orderNotices;
   }
 
   @Override
@@ -130,6 +133,7 @@ class AdminOrderService implements AdminOrdersApi {
     OrderData o = lock(number, OrderStatus.AWAITING_CONFIRMATION);
     inventoryApi.confirm(o.reservationId());
     change(o, OrderStatus.CONFIRMED, null, actorId);
+    orderNotices.publish(o, OrderNotice.Type.CONFIRMED);
   }
 
   @Override
@@ -164,6 +168,8 @@ class AdminOrderService implements AdminOrdersApi {
     OrderData o = lock(number, OrderStatus.PACKED);
     deliveryApi.pickedUp(o.id(), pickedUpAt, actorId); // refuses a parcel that is not booked
     change(o, OrderStatus.SHIPPED, null, actorId);
+    Shipment parcel = deliveryApi.latestShipment(o.id()).orElseThrow();
+    orderNotices.shipped(o, parcel.courierName(), parcel.trackingNumber());
   }
 
   @Override
@@ -185,6 +191,7 @@ class AdminOrderService implements AdminOrdersApi {
       paymentsApi.codCollected(o.id(), actorId);
     }
     change(o, OrderStatus.DELIVERED, null, actorId);
+    orderNotices.publish(o, OrderNotice.Type.DELIVERED);
   }
 
   @Override

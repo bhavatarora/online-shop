@@ -26,6 +26,12 @@ public class TestDatabaseConfig {
   }
 
   @Bean
+  @Primary
+  RecordingMailSender recordingMailSender() {
+    return new RecordingMailSender();
+  }
+
+  @Bean
   FlywayMigrationStrategy cleanAndMigrateTestDatabase(DataSource dataSource) {
     return flyway -> {
       String database = JdbcClient.create(dataSource).sql("select current_database()").query(String.class).single();

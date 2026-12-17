@@ -321,7 +321,7 @@ class PaymentRulesTest {
     assertThat(onlyRefund().transferReference()).isEqualTo("UTR 998");
     refused(ErrorCode.STATUS_CHANGED, () -> paymentsApi.refundSentByHand(refund, "UTR 999", ADMIN));
     assertThat(applicationEvents.stream(RefundSent.class))
-        .containsExactly(new RefundSent(refund, order.id(), order.accountId(), 1_000));
+        .containsExactly(new RefundSent(refund, order.id(), order.number(), order.accountId(), 1_000));
   }
 
   @Test

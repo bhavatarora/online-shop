@@ -20,7 +20,9 @@ public record ShopProperties(
     Login login,
     Payments payments,
     Session session,
-    List<String> adminEmails) {
+    List<String> adminEmails,
+    /** Where emails about new orders go; empty sends none. */
+    String adminNotifyEmail) {
 
   public enum Environment { LOCAL, PRODUCTION }
 
@@ -51,6 +53,7 @@ public record ShopProperties(
   }
 
   public ShopProperties {
+    adminNotifyEmail = adminNotifyEmail == null || adminNotifyEmail.isBlank() ? null : adminNotifyEmail.trim();
     adminEmails = adminEmails == null ? List.of()
         : adminEmails.stream().map(e -> e.trim().toLowerCase(Locale.ROOT)).filter(e -> !e.isEmpty()).toList();
     List<String> problems = new ArrayList<>();

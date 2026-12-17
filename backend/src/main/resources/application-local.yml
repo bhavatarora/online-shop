@@ -10,6 +10,7 @@ shop:
   # Demo products: when-empty (only if there is no product at all), add (next to existing ones) or off.
   demo-data: ${SHOP_DEMO_DATA:when-empty}
   admin-emails: ${SHOP_ADMIN_EMAILS:admin@example.com}
+  admin-notify-email: ${SHOP_ADMIN_NOTIFY_EMAIL:admin@example.com}
   # Local limits: 30 minutes idle and 2 hours at most. For short limits, start the backend with
   # SHOP_SESSION_IDLE=2m and SHOP_SESSION_MAX=10m (see README).
   session:
@@ -21,6 +22,10 @@ shop:
     activity-save-interval: 15s
 
 spring:
+  # Mailpit, the test mailbox: http://localhost:8025
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
   flyway:
     # The second folder holds the tables of the payment simulator.
     locations: classpath:db/migration,classpath:db/simulator

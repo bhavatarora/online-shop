@@ -65,6 +65,16 @@ spring:
       max-file-size: 10MB
       max-request-size: 11MB
 
+  # Outgoing emails; the address they come from is the shop email in the settings. Without SPRING_MAIL_HOST no
+  # email is sent and they wait in the database.
+  mail:
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 10000
+      mail.smtp.writetimeout: 10000
+
 server:
   port: ${SERVER_PORT:8090}
   shutdown: graceful
@@ -87,6 +97,8 @@ shop:
     check-payments: 5m
     send-refunds: 1m
     expire-orders: 1m
+    send-emails: 30s
+    stock-alerts: 1m
     repeat-events: 1m
     delete-events: 24h
   # Photo files; the folder is relative to backend/ when started with Maven.
@@ -95,6 +107,8 @@ shop:
     base-url: /api/v1/media
   # Admin role only for these emails, and only if Google says the email is verified.
   admin-emails: ${SHOP_ADMIN_EMAILS:}
+  # Where emails about new orders go; empty sends none.
+  admin-notify-email: ${SHOP_ADMIN_NOTIFY_EMAIL:}
   # Production limits; application-local.yml has the local ones.
   session:
     customer-idle: 14d

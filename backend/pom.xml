@@ -41,14 +41,19 @@
       <groupId>org.flywaydb</groupId>
       <artifactId>flyway-database-postgresql</artifactId>
     </dependency>
+    <!-- Also needed to compile: live updates use its LISTEN notifications. -->
     <dependency>
       <groupId>org.postgresql</groupId>
       <artifactId>postgresql</artifactId>
-      <scope>runtime</scope>
     </dependency>
     <dependency>
       <groupId>org.springframework.modulith</groupId>
       <artifactId>spring-modulith-starter-jdbc</artifactId>
+    </dependency>
+    <!-- Emails to customers and the shop; locally they go to Mailpit. -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-mail</artifactId>
     </dependency>
     <!-- Login: Spring Security, Google through OAuth2/OpenID Connect, sessions in PostgreSQL. -->
     <dependency>

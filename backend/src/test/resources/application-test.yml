@@ -21,9 +21,12 @@ shop:
     check-payments: 24h
     send-refunds: 24h
     expire-orders: 24h
+    send-emails: 24h
+    stock-alerts: 24h
     repeat-events: 24h
     delete-events: 24h
   admin-emails: admin@example.com
+  admin-notify-email: shop-owner@example.com
   images:
     folder: ./target/test-images
   # The session tests use short limits: 2 minutes idle, 10 minutes at most.

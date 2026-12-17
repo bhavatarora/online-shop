@@ -13,6 +13,7 @@ import com.shop.inventory.InventoryApi;
 import com.shop.inventory.StockLine;
 import com.shop.orders.ActorType;
 import com.shop.orders.CancelReason;
+import com.shop.orders.OrderNotice;
 import com.shop.orders.OrderSettings;
 import com.shop.orders.OrderSource;
 import com.shop.orders.OrderStatus;
@@ -68,11 +69,13 @@ public class CheckoutService {
   private final AccountLock accountLock;
   private final TransactionTemplate transactionTemplate;
   private final Clock clock;
+  private final OrderNotices orderNotices;
 
   CheckoutService(
       OrderStore orderStore, OrderLifecycle orderLifecycle, CartApi cartApi, CatalogueApi catalogueApi,
       CustomerApi customerApi, DeliveryApi deliveryApi, InventoryApi inventoryApi, PaymentsApi paymentsApi,
-      SettingsApi settingsApi, AccountLock accountLock, TransactionTemplate transactionTemplate, Clock clock) {
+      SettingsApi settingsApi, AccountLock accountLock, TransactionTemplate transactionTemplate, Clock clock,
+      OrderNotices orderNotices) {
     this.orderStore = orderStore;
     this.orderLifecycle = orderLifecycle;
     this.cartApi = cartApi;
@@ -85,6 +88,7 @@ public class CheckoutService {
     this.accountLock = accountLock;
     this.transactionTemplate = transactionTemplate;
     this.clock = clock;
+    this.orderNotices = orderNotices;
   }
 
   public enum NotAllowed { DISABLED, ABOVE_COD_LIMIT }
@@ -242,6 +246,7 @@ public class CheckoutService {
     } else {
       orderStore.setPayment(id, paymentsApi.startCod(id, accountId, order.number(), order.totalPaise()));
       cartApi.removeOrdered(accountId, items.stream().map(CartItem::variantId).toList());
+      orderNotices.publish(order, OrderNotice.Type.PLACED);
     }
     return order;
   }

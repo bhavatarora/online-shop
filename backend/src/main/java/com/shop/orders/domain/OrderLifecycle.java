@@ -6,6 +6,7 @@ import com.shop.inventory.InventoryApi;
 import com.shop.inventory.StockLine;
 import com.shop.orders.ActorType;
 import com.shop.orders.CancelReason;
+import com.shop.orders.OrderNotice;
 import com.shop.orders.OrderStatus;
 import com.shop.orders.domain.OrderData.Item;
 import com.shop.payments.Payment;
@@ -31,14 +32,17 @@ class OrderLifecycle {
   private final PaymentsApi paymentsApi;
   private final CartApi cartApi;
   private final DeliveryApi deliveryApi;
+  private final OrderNotices orderNotices;
 
   OrderLifecycle(
-      OrderStore orderStore, InventoryApi inventoryApi, PaymentsApi paymentsApi, CartApi cartApi, DeliveryApi deliveryApi) {
+      OrderStore orderStore, InventoryApi inventoryApi, PaymentsApi paymentsApi, CartApi cartApi, DeliveryApi deliveryApi,
+      OrderNotices orderNotices) {
     this.orderStore = orderStore;
     this.inventoryApi = inventoryApi;
     this.paymentsApi = paymentsApi;
     this.cartApi = cartApi;
     this.deliveryApi = deliveryApi;
+    this.orderNotices = orderNotices;
   }
 
   /** A packed order's items go back on the shelf at once, and its booked parcel is cancelled. */
@@ -50,15 +54,20 @@ class OrderLifecycle {
     } else {
       inventoryApi.release(order.reservationId());
     }
+    long refunded = 0;
     switch (order.paymentMethod()) {
       case COD -> paymentsApi.codNotCollected(order.id(), actorId);
       case ONLINE, DIRECT -> {
         if (order.paymentId() == null) {
           paymentsApi.abandonOnline(order.id(), "Order cancelled");
         } else {
-          refundAll(order, actorId);
+          refunded = refundAll(order, actorId);
         }
       }
+    }
+    // A customer who placed a newer order instead needs no message about the one it replaced.
+    if (reason != CancelReason.REPLACED) {
+      orderNotices.cancelled(order, refunded);
     }
   }
 
@@ -66,7 +75,8 @@ class OrderLifecycle {
     return orderStore.items(order.id()).stream().map(i -> new StockLine(i.variantId(), i.quantity())).toList();
   }
 
-  private void refundAll(OrderData order, UUID actorId) {
+  /** What is being refunded. */
+  private long refundAll(OrderData order, UUID actorId) {
     Payment payment = paymentsApi.payments(order.id()).stream().filter(p -> p.id().equals(order.paymentId())).findFirst()
         .orElseThrow();
     long left = payment.amountPaise() - payment.refundedPaise();
@@ -74,6 +84,7 @@ class OrderLifecycle {
       paymentsApi.refund(new RefundRequest(
           payment.id(), left, RefundReason.CANCELLED, "cancel:" + order.id(), order.id(), actorId));
     }
+    return left;
   }
 
   void confirmPaid(OrderData order, UUID paymentId) {
@@ -99,6 +110,7 @@ class OrderLifecycle {
     change(order, OrderStatus.CONFIRMED, null, note, ActorType.SYSTEM, null);
     orderStore.setPayment(order.id(), paymentId);
     cartApi.removeOrdered(order.accountId(), orderStore.items(order.id()).stream().map(Item::variantId).toList());
+    orderNotices.publish(order, OrderNotice.Type.PLACED);
   }
 
   void change(

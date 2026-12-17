@@ -8,6 +8,7 @@ import com.shop.inventory.InsufficientStockException;
 import com.shop.inventory.InventoryApi;
 import com.shop.inventory.StockLine;
 import com.shop.orders.ActorType;
+import com.shop.orders.OrderNotice;
 import com.shop.orders.OrderSource;
 import com.shop.orders.OrderStatus;
 import com.shop.orders.OutsideOrdersApi;
@@ -50,11 +51,12 @@ class OutsideOrderService implements OutsideOrdersApi {
   private final AccountLock accountLock;
   private final TransactionTemplate transactionTemplate;
   private final Clock clock;
+  private final OrderNotices orderNotices;
 
   OutsideOrderService(
       OrderStore orderStore, CheckoutService checkoutService, CatalogueApi catalogueApi, CustomerApi customerApi,
       DeliveryApi deliveryApi, InventoryApi inventoryApi, PaymentsApi paymentsApi, AccountLock accountLock,
-      TransactionTemplate transactionTemplate, Clock clock) {
+      TransactionTemplate transactionTemplate, Clock clock, OrderNotices orderNotices) {
     this.orderStore = orderStore;
     this.checkoutService = checkoutService;
     this.catalogueApi = catalogueApi;
@@ -65,6 +67,7 @@ class OutsideOrderService implements OutsideOrdersApi {
     this.accountLock = accountLock;
     this.transactionTemplate = transactionTemplate;
     this.clock = clock;
+    this.orderNotices = orderNotices;
   }
 
   /** What makes a repeated key the same request. */
@@ -269,6 +272,8 @@ class OutsideOrderService implements OutsideOrdersApi {
         ? paymentsApi.startCod(id, accountId, order.number(), order.totalPaise())
         : paymentsApi.recordDirect(id, accountId, order.number(), order.totalPaise(), r.paymentReference(), actorId);
     orderStore.setPayment(id, paymentId);
+    // Paid directly: the customer is told the order is placed and paid; cash: that it is confirmed.
+    orderNotices.publish(order, r.paymentMethod() == PaymentMethod.DIRECT ? OrderNotice.Type.PLACED : OrderNotice.Type.CONFIRMED);
     return order.number();
   }
 }

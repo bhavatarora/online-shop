@@ -151,7 +151,8 @@ class Refunds {
   private void announce(Refund refund, String note, UUID actorId) {
     paymentStore.addRefundHistory(refund.id(), refund.status(), RefundStatus.SENT, note, actorId);
     applicationEventPublisher.publishEvent(
-        new RefundSent(refund.id(), refund.orderId(), refund.accountId(), refund.amountPaise()));
+        new RefundSent(refund.id(), refund.orderId(), paymentStore.payment(refund.paymentId()).orderNumber(),
+            refund.accountId(), refund.amountPaise()));
   }
 
   /** In a transaction. Tries again later, or gives up after the last wait. */
