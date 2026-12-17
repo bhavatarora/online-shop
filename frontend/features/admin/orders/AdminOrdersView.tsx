@@ -50,7 +50,9 @@ export function AdminOrdersView() {
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-[28px] font-semibold">Orders</h1>
-        <span className="text-sm text-muted">WhatsApp and phone orders can be entered soon.</span>
+        <Link href="/admin/orders/new" className={outlineButton}>
+          New WhatsApp or phone order
+        </Link>
       </div>
 
       <section aria-label="Needing attention" className="flex flex-wrap gap-2">

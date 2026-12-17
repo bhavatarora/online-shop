@@ -1677,7 +1677,7 @@ export interface components {
         NewCustomer: {
             name: string;
             phone: string;
-            email: string;
+            email?: string | null;
         };
         OutsideOrderForm: {
             /** Format: uuid */

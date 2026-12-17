@@ -18,7 +18,7 @@ public interface OutsideOrdersApi {
   record OutsideOrderLine(UUID variantId, int quantity) {}
 
   /** {@code email} can be null. */
-  record NewCustomer(String name, String phone, String email) {}
+  record NewCustomer(String name, String phone, @Schema(types = {"string", "null"}) String email) {}
 
   /** Exactly one of {@code accountId} and {@code newCustomer}; the reference only for DIRECT, the reason only with a discount. */
   record Request(
