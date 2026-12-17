@@ -1,5 +1,6 @@
 package com.shop.customer.domain;
 
+import com.shop.customer.CustomerApi.DeliveryAddress;
 import com.shop.customer.IndianState;
 import com.shop.customer.data.AccountEntity;
 import com.shop.customer.data.AccountRepository;
@@ -48,14 +49,14 @@ public class MyAccountService {
   @Transactional
   public Profile changeProfile(UUID me, String name, String phone) {
     List<FieldError> errors = new ArrayList<>();
-    String cleanName = text(name);
+    String cleanName = AddressRules.text(name);
     if (cleanName == null) {
       errors.add(new FieldError("name", "Enter your name"));
     } else if (cleanName.length() > 100) {
       errors.add(new FieldError("name", "At most 100 characters"));
     }
     String cleanPhone = null;
-    if (text(phone) != null) {
+    if (AddressRules.text(phone) != null) {
       cleanPhone = IndianFormats.mobile(phone).orElse(null);
       if (cleanPhone == null) {
         errors.add(new FieldError("phone", "Enter a 10-digit Indian mobile number"));
@@ -122,52 +123,8 @@ public class MyAccountService {
   }
 
   private static void fill(AddressEntity address, AddressInput in, Instant now) {
-    List<FieldError> errors = new ArrayList<>();
-    String name = required(in.recipientName(), "recipientName", 100, "Enter the name of the person receiving the parcel", errors);
-    String phone = IndianFormats.mobile(in.phone()).orElse(null);
-    if (phone == null) {
-      errors.add(new FieldError("phone", "Enter a 10-digit Indian mobile number"));
-    }
-    String line1 = required(in.line1(), "line1", 150, "Enter the house number and street", errors);
-    String line2 = optional(in.line2(), "line2", 150, errors);
-    String landmark = optional(in.landmark(), "landmark", 100, errors);
-    String city = required(in.city(), "city", 80, "Enter the city or town", errors);
-    if (in.state() == null) {
-      errors.add(new FieldError("state", "Choose the state"));
-    }
-    String pin = text(in.pinCode());
-    if (!IndianFormats.isPinCode(pin)) {
-      errors.add(new FieldError("pinCode", "Enter a 6-digit PIN code that does not start with 0"));
-    }
-    if (!errors.isEmpty()) {
-      throw ApiException.validation(errors);
-    }
-    address.change(name, phone, line1, line2, landmark, city, in.state(), pin, now);
-  }
-
-  private static String text(String value) {
-    if (value == null) {
-      return null;
-    }
-    String t = value.trim();
-    return t.isEmpty() ? null : t;
-  }
-
-  private static String required(String value, String field, int max, String missing, List<FieldError> errors) {
-    String t = text(value);
-    if (t == null) {
-      errors.add(new FieldError(field, missing));
-    } else if (t.length() > max) {
-      errors.add(new FieldError(field, "At most " + max + " characters"));
-    }
-    return t;
-  }
-
-  private static String optional(String value, String field, int max, List<FieldError> errors) {
-    String t = text(value);
-    if (t != null && t.length() > max) {
-      errors.add(new FieldError(field, "At most " + max + " characters"));
-    }
-    return t;
+    DeliveryAddress a = AddressRules.check(new DeliveryAddress(in.recipientName(), in.phone(), in.line1(), in.line2(),
+        in.landmark(), in.city(), in.state(), in.pinCode()), "");
+    address.change(a.recipientName(), a.phone(), a.line1(), a.line2(), a.landmark(), a.city(), a.state(), a.pinCode(), now);
   }
 }

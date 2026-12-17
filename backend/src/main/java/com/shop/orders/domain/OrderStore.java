@@ -124,17 +124,19 @@ class OrderStore {
             rs.getTimestamp("created_at").toInstant())).list();
   }
 
-  void insert(OrderData o, String campaignSource) {
+  /** {@code discountReason} and {@code createdBy} only for orders an admin entered. */
+  void insert(OrderData o, String campaignSource, String discountReason, UUID createdBy) {
     jdbcClient.sql("""
             insert into orders.customer_order (id, order_number, account_id, source, status, payment_method,
               items_total_paise, discount_paise, delivery_charge_paise, total_paise, ship_name, ship_phone, ship_line1,
               ship_line2, ship_landmark, ship_city, ship_state, ship_pin_code, returns_accepted, return_days, return_reasons,
-              return_policy_text, reservation_id, expires_at, campaign_source, checkout_key, created_at)
+              return_policy_text, reservation_id, expires_at, campaign_source, checkout_key, created_at, discount_reason, created_by)
             values (:id, :number, :accountId, cast(:source as orders.order_source), cast(:status as orders.order_status),
               cast(:method as payments.payment_method), :itemsTotal, :discount, :delivery, :total, :name, :phone, :line1,
               cast(:line2 as varchar), cast(:landmark as varchar), :city, cast(:state as customer.indian_state), :pin,
               :accepted, :days, cast(:reasons as orders.return_reason[]), :policy, :reservationId,
-              cast(:expiresAt as timestamptz), cast(:campaign as varchar), :key, :placedAt)""")
+              cast(:expiresAt as timestamptz), cast(:campaign as varchar), :key, :placedAt, cast(:discountReason as varchar),
+              cast(:createdBy as uuid))""")
         .param("id", o.id()).param("number", o.number()).param("accountId", o.accountId()).param("source", o.source().name())
         .param("status", o.status().name()).param("method", o.paymentMethod().name())
         .param("itemsTotal", o.itemsTotalPaise()).param("discount", o.discountPaise())
@@ -146,7 +148,8 @@ class OrderStore {
         .param("reasons", o.returnPolicy().reasons().stream().map(Enum::name).collect(Collectors.joining(",", "{", "}")))
         .param("policy", o.returnPolicy().text()).param("reservationId", o.reservationId())
         .param("expiresAt", o.expiresAt() == null ? null : o.expiresAt().toString()).param("campaign", campaignSource)
-        .param("key", o.checkoutKey()).param("placedAt", at(o.placedAt())).update();
+        .param("key", o.checkoutKey()).param("placedAt", at(o.placedAt())).param("discountReason", discountReason)
+        .param("createdBy", createdBy == null ? null : createdBy.toString()).update();
   }
 
   void insertItem(OrderData o, Item item) {

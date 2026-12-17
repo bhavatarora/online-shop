@@ -10,10 +10,14 @@ import com.shop.orders.AdminAction;
 import com.shop.orders.AdminOrdersApi;
 import com.shop.orders.CancelReason;
 import com.shop.orders.OrderStatus;
+import com.shop.orders.ReturnsApi;
 import com.shop.orders.domain.OrderData.Item;
 import com.shop.payments.PaymentMethod;
 import com.shop.payments.PaymentStatus;
 import com.shop.payments.PaymentsApi;
+import com.shop.payments.PaymentsApi.RefundRequest;
+import com.shop.payments.Refund;
+import com.shop.payments.RefundReason;
 import com.shop.shared.AccountLock;
 import com.shop.shared.ApiError.FieldError;
 import com.shop.shared.ApiException;
@@ -50,17 +54,19 @@ class AdminOrderService implements AdminOrdersApi {
   private final InventoryApi inventoryApi;
   private final PaymentsApi paymentsApi;
   private final DeliveryApi deliveryApi;
+  private final ReturnsApi returnsApi;
   private final AccountLock accountLock;
   private final Clock clock;
 
   AdminOrderService(
       OrderStore orderStore, OrderLifecycle orderLifecycle, InventoryApi inventoryApi, PaymentsApi paymentsApi,
-      DeliveryApi deliveryApi, AccountLock accountLock, Clock clock) {
+      DeliveryApi deliveryApi, ReturnsApi returnsApi, AccountLock accountLock, Clock clock) {
     this.orderStore = orderStore;
     this.orderLifecycle = orderLifecycle;
     this.inventoryApi = inventoryApi;
     this.paymentsApi = paymentsApi;
     this.deliveryApi = deliveryApi;
+    this.returnsApi = returnsApi;
     this.accountLock = accountLock;
     this.clock = clock;
   }
@@ -85,7 +91,16 @@ class AdminOrderService implements AdminOrdersApi {
           ? List.of(AdminAction.book, AdminAction.ship, AdminAction.cancel)
           : List.of(AdminAction.book, AdminAction.cancel);
       case SHIPPED -> List.of(AdminAction.attemptFailed, AdminAction.deliver, AdminAction.notDelivered, AdminAction.correct);
-      case DELIVERED -> correctionBlocked(o) ? List.of() : List.of(AdminAction.correct);
+      case DELIVERED -> {
+        List<AdminAction> actions = new ArrayList<>();
+        if (returnsApi.canRecord(orderId)) {
+          actions.add(AdminAction.returnItems);
+        }
+        if (!correctionBlocked(o)) {
+          actions.add(AdminAction.correct);
+        }
+        yield actions;
+      }
       case NOT_DELIVERED -> {
         List<AdminAction> actions = new ArrayList<>();
         if (parcelBack) {
@@ -96,6 +111,9 @@ class AdminOrderService implements AdminOrdersApi {
             actions.add(AdminAction.resend);
           }
           actions.add(AdminAction.resendReplacement);
+          if (paid(o)) {
+            actions.add(AdminAction.refund);
+          }
         }
         if (!correctionBlocked(o)) {
           actions.add(AdminAction.correct);
@@ -282,6 +300,82 @@ class AdminOrderService implements AdminOrdersApi {
   public void addNote(String number, String note, UUID actorId) {
     String text = text(note, "note", NOTE_MAX);
     note(lock(number), text, actorId);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public Long suggestedRefundPaise(UUID orderId) {
+    OrderData o = orderStore.find(orderId).orElseThrow(ApiException::notFound);
+    if (o.status() != OrderStatus.NOT_DELIVERED || !paid(o) || refunded(o)) {
+      return null;
+    }
+    return Math.min(o.totalPaise() - o.deliveryChargePaise(), left(o));
+  }
+
+  @Override
+  @Transactional
+  public void refund(String number, long amountPaise, UUID actorId) {
+    if (amountPaise < 1) {
+      throw ApiException.validation(List.of(new FieldError("amountPaise", "Enter the amount to refund")));
+    }
+    OrderData o = lock(number, OrderStatus.NOT_DELIVERED);
+    Shipment parcel = deliveryApi.latestShipment(o.id()).orElse(null);
+    if (!paid(o) || refunded(o) || parcel == null) {
+      throw new ApiException(ErrorCode.STATUS_CHANGED);
+    }
+    paymentsApi.refund(new RefundRequest(o.paymentId(), amountPaise, RefundReason.FAILED_DELIVERY, "failed:" + parcel.id(),
+        null, actorId));
+    note(o, "Refund of " + ReturnService.rupees(amountPaise) + " because it was not delivered", actorId);
+  }
+
+  @Override
+  @Transactional
+  public void courierPaid(String number, UUID paymentId, String reference, UUID actorId) {
+    OrderData o = lock(number);
+    ownPayment(o, paymentId);
+    paymentsApi.codReceived(paymentId, reference, actorId);
+    note(o, "Cash received from the courier, reference " + reference.trim(), actorId);
+  }
+
+  @Override
+  @Transactional
+  public void retryRefund(String number, UUID refundId, UUID actorId) {
+    OrderData o = lock(number);
+    ownRefund(o, refundId);
+    paymentsApi.retryRefund(refundId, actorId);
+    note(o, "Refund sent to the payment provider again", actorId);
+  }
+
+  @Override
+  @Transactional
+  public void refundSent(String number, UUID refundId, String transferReference, UUID actorId) {
+    OrderData o = lock(number);
+    Refund refund = ownRefund(o, refundId);
+    paymentsApi.refundSentByHand(refundId, transferReference, actorId);
+    note(o, "Refund of " + ReturnService.rupees(refund.amountPaise()) + " transferred, reference " + transferReference.trim(),
+        actorId);
+  }
+
+  /** A payment or refund ID that belongs to another order is answered like one that does not exist. */
+  private void ownPayment(OrderData o, UUID paymentId) {
+    paymentsApi.payments(o.id()).stream().filter(p -> p.id().equals(paymentId)).findFirst()
+        .orElseThrow(ApiException::notFound);
+  }
+
+  private Refund ownRefund(OrderData o, UUID refundId) {
+    return paymentsApi.refunds(o.id()).stream().filter(r -> r.id().equals(refundId)).findFirst()
+        .orElseThrow(ApiException::notFound);
+  }
+
+  /** The shop has the money of the payment that counts for the order. */
+  private boolean paid(OrderData o) {
+    return paymentsApi.payments(o.id()).stream().anyMatch(p -> p.id().equals(o.paymentId())
+        && (p.status() == PaymentStatus.PAID || p.status() == PaymentStatus.COLLECTED || p.status() == PaymentStatus.RECEIVED));
+  }
+
+  private long left(OrderData o) {
+    return paymentsApi.payments(o.id()).stream().filter(p -> p.id().equals(o.paymentId()))
+        .mapToLong(p -> p.amountPaise() - p.refundedPaise()).findFirst().orElse(0);
   }
 
   /** The order, locked, if it is in one of the statuses; with none given, in any status. */

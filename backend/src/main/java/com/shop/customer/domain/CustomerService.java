@@ -5,9 +5,16 @@ import com.shop.customer.CustomerApi;
 import com.shop.customer.data.AccountEntity;
 import com.shop.customer.data.AccountRepository;
 import com.shop.customer.data.AddressRepository;
+import com.shop.shared.ApiError.FieldError;
+import com.shop.shared.ApiException;
 import com.shop.shared.Ids;
+import com.shop.shared.IndianFormats;
 import java.time.Clock;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
+import java.util.regex.Pattern;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -32,6 +39,37 @@ class CustomerService implements CustomerApi {
   public UUID createWebsiteAccount(String name, String email) {
     AccountEntity account = new AccountEntity(Ids.newId(), name, email, AccountSource.WEBSITE, null, clock.instant());
     return accountRepository.save(account).id();
+  }
+
+  /** A plain check that catches typing mistakes; whether the address works shows when a message is sent. */
+  private static final Pattern EMAIL = Pattern.compile("[^@\\s]+@[^@\\s]+\\.[^@\\s]+");
+
+  @Override
+  @Transactional(propagation = Propagation.MANDATORY)
+  public UUID createAccountByAdmin(String name, String phone, String email, UUID actorId) {
+    List<FieldError> errors = new ArrayList<>();
+    String cleanName = AddressRules.required(name, "newCustomer.name", 100, "Enter the customer's name", errors);
+    String cleanPhone = IndianFormats.mobile(phone).orElse(null);
+    if (cleanPhone == null) {
+      errors.add(new FieldError("newCustomer.phone", "Enter a 10-digit Indian mobile number"));
+    }
+    String cleanEmail = AddressRules.optional(email, "newCustomer.email", 254, errors);
+    if (cleanEmail != null && !EMAIL.matcher(cleanEmail).matches()) {
+      errors.add(new FieldError("newCustomer.email", "Enter an email address such as name@example.com"));
+    }
+    if (!errors.isEmpty()) {
+      throw ApiException.validation(errors);
+    }
+    Instant now = clock.instant();
+    AccountEntity account = new AccountEntity(Ids.newId(), cleanName, cleanEmail, AccountSource.ADMIN, actorId, now);
+    account.changeProfile(cleanName, cleanPhone, now);
+    // Written at once, because the order that follows is saved with plain SQL that must see the account.
+    return accountRepository.saveAndFlush(account).id();
+  }
+
+  @Override
+  public DeliveryAddress checkAddress(DeliveryAddress typed) {
+    return AddressRules.check(typed, "address.");
   }
 
   @Override

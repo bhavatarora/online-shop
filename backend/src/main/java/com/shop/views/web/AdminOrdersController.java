@@ -1,5 +1,6 @@
 package com.shop.views.web;
 
+import com.shop.customer.CustomerApi.DeliveryAddress;
 import com.shop.customer.IndianState;
 import com.shop.delivery.ShipmentStatus;
 import com.shop.orders.ActorType;
@@ -9,8 +10,14 @@ import com.shop.orders.AdminOrdersApi.RestockLine;
 import com.shop.orders.CancelReason;
 import com.shop.orders.OrderSource;
 import com.shop.orders.OrderStatus;
+import com.shop.orders.OutsideOrdersApi;
+import com.shop.orders.OutsideOrdersApi.NewCustomer;
+import com.shop.orders.OutsideOrdersApi.OutsideOrderLine;
+import com.shop.orders.OutsideOrdersApi.OutsideOrderQuote;
+import com.shop.orders.ReturnsApi;
+import com.shop.orders.ReturnsApi.ReturnLine;
+import com.shop.orders.ReturnsApi.ReturnView;
 import com.shop.orders.ReturnReason;
-import com.shop.orders.ReturnStatus;
 import com.shop.payments.PaymentMethod;
 import com.shop.payments.PaymentStatus;
 import com.shop.payments.RefundMethod;
@@ -18,6 +25,7 @@ import com.shop.payments.RefundReason;
 import com.shop.payments.RefundStatus;
 import com.shop.shared.ApiException;
 import com.shop.shared.CurrentUser;
+import com.shop.shared.IdempotencyKey;
 import com.shop.shared.Page;
 import com.shop.shared.PageQuery;
 import io.swagger.v3.oas.annotations.Operation;
@@ -38,14 +46,17 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
+import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -53,7 +64,7 @@ import org.springframework.web.bind.annotation.RestController;
  * module, and the answer is the order as it is afterwards.
  */
 @RestController
-@RequestMapping("/api/v1/admin/orders")
+@RequestMapping("/api/v1/admin")
 @Tag(name = "Admin: orders")
 class AdminOrdersController {
 
@@ -62,11 +73,19 @@ class AdminOrdersController {
 
   private final JdbcClient jdbcClient;
   private final AdminOrdersApi adminOrdersApi;
+  private final OutsideOrdersApi outsideOrdersApi;
+  private final ReturnsApi returnsApi;
+  private final CurrentUser currentUser;
   private final Clock clock;
 
-  AdminOrdersController(JdbcClient jdbcClient, AdminOrdersApi adminOrdersApi, Clock clock) {
+  AdminOrdersController(
+      JdbcClient jdbcClient, AdminOrdersApi adminOrdersApi, OutsideOrdersApi outsideOrdersApi, ReturnsApi returnsApi,
+      CurrentUser currentUser, Clock clock) {
     this.jdbcClient = jdbcClient;
     this.adminOrdersApi = adminOrdersApi;
+    this.outsideOrdersApi = outsideOrdersApi;
+    this.returnsApi = returnsApi;
+    this.currentUser = currentUser;
     this.clock = clock;
   }
 
@@ -137,13 +156,19 @@ class AdminOrdersController {
       @Schema(types = {"string", "null"}) String sku,
       long mrpPaise, long unitPricePaise, int quantity) {}
 
+  /** {@code received}: the courier paid the cash it collected. */
+  enum PaymentAction { received }
+
+  /** {@code retry}: through the payment provider again; {@code sent}: the admin transferred it by hand. */
+  enum RefundAction { retry, sent }
+
   /** {@code counts}: the payment that counts for the order; the others are earlier attempts or extra payments. */
   record AdminPayment(
       UUID id, PaymentMethod method, PaymentStatus status, long amountPaise, long refundedPaise, boolean counts,
       @Schema(types = {"string", "null"}) String reference,
       @Schema(types = {"string", "null"}, format = "date-time") Instant paidAt,
       @Schema(types = {"string", "null"}, format = "date-time") Instant receivedAt,
-      Instant createdAt) {}
+      Instant createdAt, List<PaymentAction> allowedActions) {}
 
   record AdminShipment(
       UUID id, ShipmentStatus status,
@@ -155,17 +180,12 @@ class AdminOrdersController {
       Instant createdAt) {}
 
   record AdminRefund(
-      UUID id, long amountPaise, RefundReason reason, RefundMethod method, RefundStatus status,
+      UUID id, long amountPaise, RefundReason reason, RefundMethod method, RefundStatus status, int attempts,
       @Schema(types = {"string", "null"}) String transferReference,
       @Schema(types = {"string", "null"}) String failureReason,
+      @Schema(types = {"string", "null"}) String approvedByName,
       @Schema(types = {"string", "null"}, format = "date-time") Instant sentAt,
-      Instant createdAt) {}
-
-  record AdminReturn(
-      UUID id, ReturnStatus status, ReturnReason reason,
-      @Schema(types = {"string", "null"}) String description,
-      LocalDate reportedOn,
-      @Schema(types = {"string", "null"}) String rejectionReason) {}
+      Instant createdAt, List<RefundAction> allowedActions) {}
 
   record AdminMessage(
       UUID id, String type, String recipient, MessageStatus status, int attempts,
@@ -192,9 +212,11 @@ class AdminOrdersController {
       @Schema(types = {"string", "null"}, format = "date-time") Instant notDeliveredAt,
       boolean restocked,
       @Schema(types = {"string", "null"}) String campaignSource,
-      List<AdminPayment> payments, List<AdminShipment> shipments, List<AdminRefund> refunds, List<AdminReturn> returns,
+      List<AdminPayment> payments, List<AdminShipment> shipments, List<AdminRefund> refunds, List<ReturnView> returns,
       List<AdminMessage> messages, List<AdminOrderHistoryEntry> history, List<Attention> attention, boolean highlighted,
-      List<AdminAction> allowedActions) {}
+      List<AdminAction> allowedActions,
+      /** For the refund of a paid order that was not delivered. */
+      @Schema(types = {"integer", "null"}, format = "int64") Long suggestedRefundPaise) {}
 
   record OrderNoteForm(String note) {}
 
@@ -211,9 +233,45 @@ class AdminOrdersController {
   record CorrectForm(
       OrderStatus toStatus, @Schema(types = {"string", "null"}, format = "date") LocalDate deliveredOn, String reason) {}
 
+  record OutsideQuoteForm(
+      List<OutsideOrderLine> items,
+      @Schema(types = {"string", "null"}) String pinCode,
+      @Schema(types = {"string", "null"}) PaymentMethod paymentMethod,
+      @Schema(types = {"integer", "null"}, format = "int64") Long discountPaise) {}
+
+  /** The address as typed, without an ID; {@code line2} and {@code landmark} can be empty. */
+  record TypedAddress(
+      String recipientName, String phone, String line1,
+      @Schema(types = {"string", "null"}) String line2,
+      @Schema(types = {"string", "null"}) String landmark,
+      String city, IndianState state, String pinCode) {}
+
+  record OutsideOrderForm(
+      @Schema(types = {"string", "null"}, format = "uuid") UUID accountId,
+      @Schema(types = {"object", "null"}) NewCustomer newCustomer,
+      OrderSource source, List<OutsideOrderLine> items, TypedAddress address, PaymentMethod paymentMethod,
+      @Schema(types = {"string", "null"}) String paymentReference,
+      @Schema(types = {"integer", "null"}, format = "int64") Long discountPaise,
+      @Schema(types = {"string", "null"}) String discountReason,
+      long expectedTotalPaise, boolean overrideLimits) {}
+
+  record RefundForm(long amountPaise) {}
+
+  record ReturnForm(
+      ReturnReason reason, @Schema(types = {"string", "null"}) String description, LocalDate reportedOn,
+      List<ReturnLine> items) {}
+
+  record RejectForm(String reason) {}
+
+  record AcceptForm(long refundPaise) {}
+
+  record ReferenceForm(String reference) {}
+
+  record TransferForm(String transferReference) {}
+
   // Lists
 
-  @GetMapping
+  @GetMapping("/orders")
   @Operation(summary = "Orders, newest first; search in order number, name and phone; filters, and orders needing attention")
   @Transactional(readOnly = true)
   public Page<AdminOrderRow> orders(
@@ -280,7 +338,7 @@ class AdminOrdersController {
     return Page.of(rows, query, total);
   }
 
-  @GetMapping("/attention")
+  @GetMapping("/orders/attention")
   @Operation(summary = "How many orders need each kind of attention")
   @Transactional(readOnly = true)
   public Map<Attention, Long> attentionCounts() {
@@ -300,7 +358,7 @@ class AdminOrdersController {
 
   // One order
 
-  @GetMapping("/{n}")
+  @GetMapping("/orders/{n}")
   @Operation(summary = "One order with everything that happened to it, and what the admin can do next")
   @Transactional(readOnly = true)
   public AdminOrder order(@PathVariable String n) {
@@ -324,14 +382,15 @@ class AdminOrdersController {
             rs.getString("cancel_reason") == null ? null : CancelReason.valueOf(rs.getString("cancel_reason")),
             rs.getObject("delivered_on", LocalDate.class), instant(rs, "not_delivered_at"), rs.getBoolean("restocked"),
             rs.getString("campaign_source"), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(),
-            attention(rs), rs.getBoolean("highlighted"), List.of()), rs.getObject("payment_id", UUID.class)))
+            attention(rs), rs.getBoolean("highlighted"), List.of(), null), rs.getObject("payment_id", UUID.class)))
         .optional().orElseThrow(ApiException::notFound);
     AdminOrder o = head.order();
     return new AdminOrder(o.orderNumber(), o.placedAt(), o.status(), o.source(), o.paymentMethod(), o.customer(),
         o.address(), items(id), o.itemsTotalPaise(), o.discountPaise(), o.discountReason(), o.deliveryChargePaise(),
         o.totalPaise(), o.expiresAt(), o.cancelReason(), o.deliveredOn(), o.notDeliveredAt(), o.restocked(),
-        o.campaignSource(), payments(id, head.paymentId()), shipments(id), refunds(id), returns(id), messages(id),
-        history(id), o.attention(), o.highlighted(), adminOrdersApi.allowedActions(id));
+        o.campaignSource(), payments(id, head.paymentId()), shipments(id), refunds(id), returnsApi.returns(id),
+        messages(id), history(id), o.attention(), o.highlighted(), adminOrdersApi.allowedActions(id),
+        adminOrdersApi.suggestedRefundPaise(id));
   }
 
   private List<AdminOrderItem> items(UUID orderId) {
@@ -346,7 +405,9 @@ class AdminOrdersController {
         .query((rs, i) -> new AdminPayment(rs.getObject("id", UUID.class),
             PaymentMethod.valueOf(rs.getString("method")), PaymentStatus.valueOf(rs.getString("status")),
             rs.getLong("amount_paise"), rs.getLong("refunded_paise"), rs.getObject("id", UUID.class).equals(countingId),
-            rs.getString("reference"), instant(rs, "paid_at"), instant(rs, "received_at"), instant(rs, "created_at")))
+            rs.getString("reference"), instant(rs, "paid_at"), instant(rs, "received_at"), instant(rs, "created_at"),
+            "COD".equals(rs.getString("method")) && "COLLECTED".equals(rs.getString("status"))
+                ? List.of(PaymentAction.received) : List.of()))
         .list();
   }
 
@@ -359,20 +420,28 @@ class AdminOrdersController {
         .list();
   }
 
+  /** A failed refund can be tried again through the provider, or sent by hand; a manual one waits for the transfer. */
   private List<AdminRefund> refunds(UUID orderId) {
-    return jdbcClient.sql("select * from payments.refund where order_id = :id order by id").param("id", orderId)
-        .query((rs, i) -> new AdminRefund(rs.getObject("id", UUID.class), rs.getLong("amount_paise"),
-            RefundReason.valueOf(rs.getString("reason")), RefundMethod.valueOf(rs.getString("method")),
-            RefundStatus.valueOf(rs.getString("status")), rs.getString("transfer_reference"),
-            rs.getString("failure_reason"), instant(rs, "sent_at"), instant(rs, "created_at")))
-        .list();
-  }
-
-  private List<AdminReturn> returns(UUID orderId) {
-    return jdbcClient.sql("select * from orders.return_case where order_id = :id order by id").param("id", orderId)
-        .query((rs, i) -> new AdminReturn(rs.getObject("id", UUID.class), ReturnStatus.valueOf(rs.getString("status")),
-            ReturnReason.valueOf(rs.getString("reason")), rs.getString("description"),
-            rs.getObject("reported_on", LocalDate.class), rs.getString("rejection_reason")))
+    return jdbcClient.sql("""
+            select r.*, coalesce(a.name, a.contact_email) as approved_by_name from payments.refund r
+            left join identity.app_user u on u.id = r.approved_by left join customer.account a on a.id = u.account_id
+            where r.order_id = :id order by r.id""")
+        .param("id", orderId)
+        .query((rs, i) -> {
+          RefundMethod method = RefundMethod.valueOf(rs.getString("method"));
+          RefundStatus status = RefundStatus.valueOf(rs.getString("status"));
+          List<RefundAction> actions = new ArrayList<>();
+          if (status == RefundStatus.FAILED && method == RefundMethod.PROVIDER) {
+            actions.add(RefundAction.retry);
+          }
+          if (status == RefundStatus.FAILED || (method == RefundMethod.MANUAL && status == RefundStatus.REQUESTED)) {
+            actions.add(RefundAction.sent);
+          }
+          return new AdminRefund(rs.getObject("id", UUID.class), rs.getLong("amount_paise"),
+              RefundReason.valueOf(rs.getString("reason")), method, status, rs.getInt("attempts"),
+              rs.getString("transfer_reference"), rs.getString("failure_reason"), rs.getString("approved_by_name"),
+              instant(rs, "sent_at"), instant(rs, "created_at"), actions);
+        })
         .list();
   }
 
@@ -407,88 +476,190 @@ class AdminOrdersController {
 
   // Actions; each answers the order as it is afterwards
 
-  @PostMapping("/{n}/confirm")
+  @PostMapping("/orders/{n}/confirm")
   @Operation(summary = "Confirm a cash order")
   public AdminOrder confirm(@PathVariable String n) {
     adminOrdersApi.confirm(n, actor());
     return order(n);
   }
 
-  @PostMapping("/{n}/pack")
+  @PostMapping("/orders/{n}/pack")
   @Operation(summary = "The items are packed and leave the shelf")
   public AdminOrder pack(@PathVariable String n) {
     adminOrdersApi.pack(n, actor());
     return order(n);
   }
 
-  @PostMapping("/{n}/cancel")
+  @PostMapping("/orders/{n}/cancel")
   @Operation(summary = "Cancel with a note; a packed order's items go back to stock, and what was paid is refunded")
   public AdminOrder cancel(@PathVariable String n, @RequestBody OrderNoteForm form) {
     adminOrdersApi.cancel(n, form.note(), actor());
     return order(n);
   }
 
-  @PostMapping("/{n}/book")
+  @PostMapping("/orders/{n}/book")
   @Operation(summary = "Book the parcel with a courier, or change the booking")
   public AdminOrder book(@PathVariable String n, @RequestBody BookForm form) {
     adminOrdersApi.book(n, form.courierName(), form.trackingNumber(), form.trackingUrl(), actor());
     return order(n);
   }
 
-  @PostMapping("/{n}/ship")
+  @PostMapping("/orders/{n}/ship")
   @Operation(summary = "The courier picked up the booked parcel")
   public AdminOrder ship(@PathVariable String n, @RequestBody ShipForm form) {
     adminOrdersApi.ship(n, form.pickedUpAt(), actor());
     return order(n);
   }
 
-  @PostMapping("/{n}/attempt-failed")
+  @PostMapping("/orders/{n}/attempt-failed")
   @Operation(summary = "The courier could not deliver this time and tries again")
   public AdminOrder attemptFailed(@PathVariable String n, @RequestBody OrderNoteForm form) {
     adminOrdersApi.attemptFailed(n, form.note(), actor());
     return order(n);
   }
 
-  @PostMapping("/{n}/deliver")
+  @PostMapping("/orders/{n}/deliver")
   @Operation(summary = "Delivered on a day from the pickup to today; cash on delivery counts as collected")
   public AdminOrder deliver(@PathVariable String n, @RequestBody DeliverForm form) {
     adminOrdersApi.deliver(n, form.deliveredOn(), actor());
     return order(n);
   }
 
-  @PostMapping("/{n}/not-delivered")
+  @PostMapping("/orders/{n}/not-delivered")
   @Operation(summary = "The parcel came back or was lost")
   public AdminOrder notDelivered(@PathVariable String n, @RequestBody NotDeliveredForm form) {
     adminOrdersApi.notDelivered(n, form.outcome(), form.note(), actor());
     return order(n);
   }
 
-  @PostMapping("/{n}/restock")
+  @PostMapping("/orders/{n}/restock")
   @Operation(summary = "Once, for a parcel that came back: the items that can be sold again go back to stock")
   public AdminOrder restock(@PathVariable String n, @RequestBody List<RestockLine> lines) {
     adminOrdersApi.restock(n, lines, actor());
     return order(n);
   }
 
-  @PostMapping("/{n}/resend")
+  @PostMapping("/orders/{n}/resend")
   @Operation(summary = "Send the returned parcel again, or pack a replacement")
   public AdminOrder resend(@PathVariable String n, @RequestBody ResendForm form) {
     adminOrdersApi.resend(n, form.replacement(), actor());
     return order(n);
   }
 
-  @PostMapping("/{n}/correct")
+  @PostMapping("/orders/{n}/correct")
   @Operation(summary = "Take back a step entered by mistake, or change the delivery date, with a reason")
   public AdminOrder correct(@PathVariable String n, @RequestBody CorrectForm form) {
     adminOrdersApi.correct(n, form.toStatus(), form.deliveredOn(), form.reason(), actor());
     return order(n);
   }
 
-  @PostMapping("/{n}/notes")
+  @PostMapping("/orders/{n}/notes")
   @Operation(summary = "Add a note to the history")
   public AdminOrder addNote(@PathVariable String n, @RequestBody OrderNoteForm form) {
     adminOrdersApi.addNote(n, form.note(), actor());
     return order(n);
+  }
+
+  // Orders entered by an admin
+
+  @PostMapping("/orders/quote")
+  @Operation(summary = "What a WhatsApp, phone or other order would cost, with what stands in its way")
+  public OutsideOrderQuote quote(@RequestBody OutsideQuoteForm form) {
+    return outsideOrdersApi.quote(form.items(), form.pinCode(), form.paymentMethod(),
+        form.discountPaise() == null ? 0 : form.discountPaise());
+  }
+
+  @PostMapping("/orders")
+  @ResponseStatus(HttpStatus.CREATED)
+  @Operation(summary = "Enter an order that came by WhatsApp, phone or another way; repeating the same key gives the same order")
+  public AdminOrder placeOutside(@RequestHeader(IdempotencyKey.HEADER) String key, @RequestBody OutsideOrderForm form) {
+    TypedAddress a = form.address();
+    DeliveryAddress address = a == null ? null
+        : new DeliveryAddress(a.recipientName(), a.phone(), a.line1(), a.line2(), a.landmark(), a.city(), a.state(), a.pinCode());
+    String number = outsideOrdersApi.place(IdempotencyKey.parse(key), new OutsideOrdersApi.Request(form.accountId(),
+        form.newCustomer(), form.source(), form.items(), address, form.paymentMethod(), form.paymentReference(),
+        form.discountPaise() == null ? 0 : form.discountPaise(), form.discountReason(), form.expectedTotalPaise(),
+        form.overrideLimits()), actor());
+    return order(number);
+  }
+
+  // Money and returns
+
+  @PostMapping("/orders/{n}/refund")
+  @Operation(summary = "Refund a paid order that was not delivered; needs a recent login")
+  public AdminOrder refund(@PathVariable String n, @RequestBody RefundForm form) {
+    adminOrdersApi.refund(n, form.amountPaise(), recentActor());
+    return order(n);
+  }
+
+  @PostMapping("/orders/{n}/returns")
+  @Operation(summary = "Record a return of a delivered order; the key becomes the return's ID")
+  public AdminOrder recordReturn(
+      @PathVariable String n, @RequestHeader(IdempotencyKey.HEADER) String key, @RequestBody ReturnForm form) {
+    returnsApi.record(n, IdempotencyKey.parse(key), form.reason(), form.description(), form.reportedOn(), form.items(),
+        actor());
+    return order(n);
+  }
+
+  @PostMapping("/returns/{id}/approve")
+  @Operation(summary = "Approve a recorded return")
+  public AdminOrder approveReturn(@PathVariable UUID id) {
+    return order(returnsApi.approve(id, actor()));
+  }
+
+  @PostMapping("/returns/{id}/receive")
+  @Operation(summary = "The returned items have arrived")
+  public AdminOrder receiveReturn(@PathVariable UUID id) {
+    return order(returnsApi.receive(id, actor()));
+  }
+
+  @PostMapping("/returns/{id}/reject")
+  @Operation(summary = "Reject a return with a reason")
+  public AdminOrder rejectReturn(@PathVariable UUID id, @RequestBody RejectForm form) {
+    return order(returnsApi.reject(id, form.reason(), actor()));
+  }
+
+  @PostMapping("/returns/{id}/accept")
+  @Operation(summary = "Accept a received return and refund it; needs a recent login")
+  public AdminOrder acceptReturn(@PathVariable UUID id, @RequestBody AcceptForm form) {
+    return order(returnsApi.accept(id, form.refundPaise(), recentActor()));
+  }
+
+  @PostMapping("/payments/{id}/received")
+  @Operation(summary = "The courier paid the cash it collected")
+  public AdminOrder courierPaid(@PathVariable UUID id, @RequestBody ReferenceForm form) {
+    String n = numberOf("select order_number from payments.payment where id = :id", id);
+    adminOrdersApi.courierPaid(n, id, form.reference(), actor());
+    return order(n);
+  }
+
+  @PostMapping("/refunds/{id}/retry")
+  @Operation(summary = "Send a failed refund through the payment provider again; needs a recent login")
+  public AdminOrder retryRefund(@PathVariable UUID id) {
+    UUID actor = recentActor();
+    String n = numberOf(REFUND_ORDER, id);
+    adminOrdersApi.retryRefund(n, id, actor);
+    return order(n);
+  }
+
+  @PostMapping("/refunds/{id}/sent")
+  @Operation(summary = "The refund was transferred by hand; needs a recent login")
+  public AdminOrder refundSent(@PathVariable UUID id, @RequestBody TransferForm form) {
+    UUID actor = recentActor();
+    String n = numberOf(REFUND_ORDER, id);
+    adminOrdersApi.refundSent(n, id, form.transferReference(), actor);
+    return order(n);
+  }
+
+  private static final String REFUND_ORDER =
+      "select o.order_number from payments.refund r join orders.customer_order o on o.id = r.order_id where r.id = :id";
+
+  private String numberOf(String sql, UUID id) {
+    return jdbcClient.sql(sql).param("id", id).query(String.class).optional().orElseThrow(ApiException::notFound);
+  }
+
+  private UUID recentActor() {
+    return currentUser.requireRecentLogin().userId();
   }
 
   private static UUID actor() {

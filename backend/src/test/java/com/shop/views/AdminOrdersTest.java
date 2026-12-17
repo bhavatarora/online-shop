@@ -477,7 +477,8 @@ class AdminOrdersTest {
     toShipped(number);
     ok(number, "deliver", Map.of("deliveredOn", today()));
     jdbcClient.sql("update payments.payment set status = 'RECEIVED' where order_number = :n").param("n", number).update();
-    assertThat(allowed(number)).isEmpty();
+    // A return can still be recorded, but the delivery can no longer be taken back.
+    assertThat(allowed(number)).containsExactly("returnItems");
     assertError(act(number, "correct", Map.of("toStatus", "SHIPPED", "reason", "x")), 409, "STATUS_CHANGED");
   }
 

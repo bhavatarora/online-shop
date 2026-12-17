@@ -132,7 +132,8 @@ public class CheckoutService {
     return new MethodOffer(method, reason == null, reason);
   }
 
-  private ReturnPolicy returnPolicy() {
+  /** The policy of the shop now; each order keeps a copy of it. */
+  ReturnPolicy returnPolicy() {
     return new ReturnPolicy(settingsApi.bool(OrderSettings.RETURNS_ACCEPTED),
         (int) settingsApi.number(OrderSettings.RETURN_DAYS),
         settingsApi.list(OrderSettings.RETURN_REASONS).stream().map(ReturnReason::valueOf).toList(),
@@ -224,11 +225,11 @@ public class CheckoutService {
     List<CartItem> items = quote.cart().items();
     UUID reservationId = inventoryApi.reserve(id, online ? accountId : null,
         items.stream().map(i -> new StockLine(i.variantId(), i.quantity())).toList());
-    OrderData order = new OrderData(id, NUMBER_DATE.format(now) + "-" + "%04d".formatted(RANDOM.nextInt(10_000)), accountId,
+    OrderData order = new OrderData(id, newNumber(now), accountId,
         OrderSource.WEBSITE, online ? OrderStatus.AWAITING_PAYMENT : OrderStatus.AWAITING_CONFIRMATION,
         request.paymentMethod(), quote.cart().itemsTotalPaise(), 0, quote.deliveryChargePaise(), quote.totalPaise(), address,
         quote.returnPolicy(), reservationId, null, expiresAt, null, null, key, now);
-    orderStore.insert(order, campaign(request.campaignSource()));
+    orderStore.insert(order, campaign(request.campaignSource()), null, null);
 
     Map<UUID, CatalogueApi.Item> products = catalogueApi.items(items.stream().map(CartItem::variantId).toList());
     for (CartItem i : items) {
@@ -243,6 +244,11 @@ public class CheckoutService {
       cartApi.removeOrdered(accountId, items.stream().map(CartItem::variantId).toList());
     }
     return order;
+  }
+
+  /** yyMMdd in India and 4 random digits; a number that is taken makes the transaction start again. */
+  static String newNumber(Instant now) {
+    return NUMBER_DATE.format(now) + "-" + "%04d".formatted(RANDOM.nextInt(10_000));
   }
 
   /** If the provider does not answer, the order stays and the customer can ask for the payment page again. */

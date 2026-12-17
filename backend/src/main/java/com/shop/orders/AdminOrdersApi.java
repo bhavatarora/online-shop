@@ -48,4 +48,19 @@ public interface AdminOrdersApi {
   void correct(String number, OrderStatus toStatus, LocalDate deliveredOn, String reason, UUID actorId);
 
   void addNote(String number, String note, UUID actorId);
+
+  /** A paid order that was not delivered: the total without the delivery charge, at most what is left; null otherwise. */
+  Long suggestedRefundPaise(UUID orderId);
+
+  /** Refunds a paid order that was not delivered, once per parcel. */
+  void refund(String number, long amountPaise, UUID actorId);
+
+  /** The courier has paid the cash it collected for this order's payment. */
+  void courierPaid(String number, UUID paymentId, String reference, UUID actorId);
+
+  /** Sends a failed refund of this order through the payment provider again. */
+  void retryRefund(String number, UUID refundId, UUID actorId);
+
+  /** The admin transferred a refund of this order by hand. */
+  void refundSent(String number, UUID refundId, String transferReference, UUID actorId);
 }
