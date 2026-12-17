@@ -316,7 +316,7 @@ class AdminOrderService implements AdminOrdersApi {
     if (o.status() != OrderStatus.NOT_DELIVERED || !paid(o) || refunded(o)) {
       return null;
     }
-    return Math.min(o.totalPaise() - o.deliveryChargePaise(), left(o));
+    return Math.min(o.totalPaise() - o.deliveryChargePaise(), leftPaise(o));
   }
 
   @Override
@@ -380,7 +380,7 @@ class AdminOrderService implements AdminOrdersApi {
         && (p.status() == PaymentStatus.PAID || p.status() == PaymentStatus.COLLECTED || p.status() == PaymentStatus.RECEIVED));
   }
 
-  private long left(OrderData o) {
+  private long leftPaise(OrderData o) {
     return paymentsApi.payments(o.id()).stream().filter(p -> p.id().equals(o.paymentId()))
         .mapToLong(p -> p.amountPaise() - p.refundedPaise()).findFirst().orElse(0);
   }

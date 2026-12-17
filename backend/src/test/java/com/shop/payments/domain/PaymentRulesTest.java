@@ -14,6 +14,7 @@ import com.shop.ShopTest;
 import com.shop.TestClock;
 import com.shop.TestOrders;
 import com.shop.TestOrders.TestOrder;
+import com.shop.shared.Ids;
 import com.shop.payments.Payment;
 import com.shop.payments.PaymentProvider;
 import com.shop.payments.PaymentStatus;
@@ -64,6 +65,7 @@ class PaymentRulesTest {
   @Autowired PaymentsApi paymentsApi;
   @Autowired OnlinePayments onlinePayments;
   @Autowired Refunds refunds;
+  @Autowired ProviderMessages providerMessages;
   @Autowired JdbcClient jdbcClient;
   @Autowired TransactionTemplate transactionTemplate;
   @Autowired TestClock testClock;
@@ -397,5 +399,17 @@ class PaymentRulesTest {
     }
     verify(paymentGateway, times(6)).refund(any(), any(), anyLong());
     assertThat(paymentsApi.refunds(order.id())).allMatch(r -> r.status() == RefundStatus.SENT);
+  }
+
+  @Test
+  void aMessageAboutARefundTheShopDoesNotKnowIsNotedAndAccepted() {
+    byte[] body = "a refund made in the provider's dashboard".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+    when(paymentGateway.verify(any(), any())).thenReturn(new PaymentGateway.ProviderEventData(
+        "ev-unknown-refund", com.shop.payments.ProviderEvent.REFUND_SENT, null, null, Ids.newId(), 500));
+    // Refusing it would make the provider send it again and again; it is kept once, like any message.
+    providerMessages.receive("simulator", new org.springframework.http.HttpHeaders(), body);
+    providerMessages.receive("simulator", new org.springframework.http.HttpHeaders(), body);
+    assertThat(jdbcClient.sql("select count(*) from payments.provider_message where provider_event_id = 'ev-unknown-refund'")
+        .query(Long.class).single()).isEqualTo(1);
   }
 }

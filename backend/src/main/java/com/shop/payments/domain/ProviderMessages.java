@@ -64,8 +64,17 @@ public class ProviderMessages {
           onlinePayments.failed(payment.id(), "Reported by the payment provider");
         }
       }
-      case REFUND_SENT -> refunds.sent(event.refundId(), null);
-      case REFUND_FAILED -> refunds.failed(event.refundId(), "Reported by the payment provider");
+      case REFUND_SENT, REFUND_FAILED -> {
+        // A refund the shop does not know, such as one made in the provider's own dashboard, is noted and the message
+        // accepted, like an unknown payment; refusing it would make the provider send it again and again.
+        if (!paymentStore.refundExists(event.refundId())) {
+          log.error("Message {} is about an unknown refund {}", event.eventId(), event.refundId());
+        } else if (event.type() == ProviderEvent.REFUND_SENT) {
+          refunds.sent(event.refundId(), null);
+        } else {
+          refunds.failed(event.refundId(), "Reported by the payment provider");
+        }
+      }
       case OTHER -> { }
     }
   }

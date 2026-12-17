@@ -1,10 +1,8 @@
 package com.shop.orders.domain;
 
 import com.shop.orders.AccountOrdersApi;
-import com.shop.payments.PaymentStatus;
 import com.shop.payments.PaymentsApi;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
@@ -12,8 +10,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 class AccountOrders implements AccountOrdersApi {
-
-  private static final Set<PaymentStatus> PAID = Set.of(PaymentStatus.PAID, PaymentStatus.COLLECTED, PaymentStatus.RECEIVED);
 
   private final JdbcClient jdbcClient;
   private final PaymentsApi paymentsApi;
@@ -23,6 +19,10 @@ class AccountOrders implements AccountOrdersApi {
     this.paymentsApi = paymentsApi;
   }
 
+  /**
+   * A paid order that was not delivered stays open until it has a refund. Any refund settles it, as on the admin's list
+   * of orders needing attention: the refund of an order that was not delivered leaves out the delivery charge on purpose.
+   */
   @Override
   @Transactional(readOnly = true)
   public boolean hasOpenOrders(UUID accountId) {
@@ -35,13 +35,10 @@ class AccountOrders implements AccountOrdersApi {
     if (ordersOrReturns || paymentsApi.hasOpenRefunds(accountId)) {
       return true;
     }
-    record NotDelivered(UUID id, UUID paymentId) {}
-    List<NotDelivered> notDelivered = jdbcClient.sql("""
-            select id, payment_id from orders.customer_order where account_id = :accountId and status = 'NOT_DELIVERED'""")
-        .param("accountId", accountId)
-        .query((rs, i) -> new NotDelivered(rs.getObject("id", UUID.class), rs.getObject("payment_id", UUID.class))).list();
-    return notDelivered.stream().anyMatch(o -> o.paymentId() != null
-        && paymentsApi.payments(o.id()).stream().anyMatch(p -> p.id().equals(o.paymentId()) && PAID.contains(p.status()))
-        && paymentsApi.refunds(o.id()).stream().noneMatch(r -> r.paymentId().equals(o.paymentId())));
+    List<UUID> payments = jdbcClient.sql("""
+            select payment_id from orders.customer_order
+            where account_id = :accountId and status = 'NOT_DELIVERED' and payment_id is not null""")
+        .param("accountId", accountId).query(UUID.class).list();
+    return !paymentsApi.paidWithoutRefund(payments).isEmpty();
   }
 }

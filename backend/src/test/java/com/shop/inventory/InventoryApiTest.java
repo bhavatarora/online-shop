@@ -279,4 +279,19 @@ class InventoryApiTest {
     assertThat(level(shirt)).endsWith("/0");
     assertThat(level(bottle)).endsWith("/0");
   }
+
+  @Test
+  void tryingToReserveTooMuchAnswersEmptyAndGivesBackWhatItHeld() {
+    UUID none = variant("none", 1);
+    java.util.Optional<UUID> reservation = transactionTemplate.execute(tx ->
+        inventoryApi.tryReserve(Ids.newId(), null, List.of(new StockLine(shirt, 2), new StockLine(none, 2))));
+    assertThat(reservation).isEmpty();
+    assertThat(level(shirt)).isEqualTo("10/0"); // what was held of the shirt is back, in the same transaction
+    assertThat(jdbcClient.sql("select count(*) from inventory.stock_reservation").query(Long.class).single()).isZero();
+    java.util.Optional<UUID> enough = transactionTemplate.execute(tx ->
+        inventoryApi.tryReserve(Ids.newId(), null, List.of(new StockLine(shirt, 2))));
+    assertThat(enough).isPresent();
+    assertThat(level(shirt)).isEqualTo("10/2");
+    assertNumbersAddUp();
+  }
 }

@@ -57,12 +57,15 @@ class OnlinePayments {
           paymentId, payment.orderNumber(), amountPaise, payment.amountPaise());
       return;
     }
-    jdbcClient.sql("""
+    int changed = jdbcClient.sql("""
             update payments.payment
             set status = 'PAID', provider_payment_ref = :ref, paid_at = :now, updated_at = now()
             where id = :id and status in ('PENDING', 'NOT_COMPLETED')""")
         .param("ref", providerPaymentRef).param("now", clock.instant().atOffset(ZoneOffset.UTC)).param("id", paymentId)
         .update();
+    if (changed == 0) {
+      return; // not in a status that can become paid, whatever was read before
+    }
     paymentStore.addPaymentHistory(paymentId, payment.status(), PaymentStatus.PAID, null, null);
     applicationEventPublisher.publishEvent(new PaymentSucceeded(paymentId, payment.orderId()));
   }

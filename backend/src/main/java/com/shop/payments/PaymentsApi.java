@@ -1,6 +1,8 @@
 package com.shop.payments;
 
+import java.util.Collection;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -19,6 +21,9 @@ public interface PaymentsApi {
   List<Payment> payments(UUID orderId);
 
   List<Refund> refunds(UUID orderId);
+
+  /** Of these payments, those the shop has the money of and that have no refund at all. */
+  Set<UUID> paidWithoutRefund(Collection<UUID> paymentIds);
 
   /** A refund of the account that has not reached the customer yet. */
   boolean hasOpenRefunds(UUID accountId);

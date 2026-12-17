@@ -3,6 +3,7 @@ package com.shop.inventory;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -25,6 +26,12 @@ public interface InventoryApi {
    * @throws InsufficientStockException with every variant that is short
    */
   UUID reserve(UUID referenceId, UUID replaceableBy, List<StockLine> lines);
+
+  /**
+   * Like {@link #reserve}, but answers empty instead of throwing when something is short, so the caller's transaction can
+   * go on, for example to refund a payment that came too late for the last item.
+   */
+  Optional<UUID> tryReserve(UUID referenceId, UUID replaceableBy, List<StockLine> lines);
 
   void confirm(UUID reservationId);
 

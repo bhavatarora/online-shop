@@ -248,18 +248,18 @@ class ReturnService implements ReturnsApi {
    */
   private long suggestedRefund(OrderData o, UUID returnId, List<ReturnLine> lines) {
     Map<UUID, Item> items = orderStore.items(o.id()).stream().collect(Collectors.toMap(Item::id, Function.identity()));
-    long value = lines.stream().mapToLong(l -> items.get(l.orderItemId()).unitPricePaise() * l.quantity()).sum();
-    long discountShare = o.itemsTotalPaise() == 0 ? 0 : Math.ceilDiv(o.discountPaise() * value, o.itemsTotalPaise());
-    long suggested = Math.max(0, value - discountShare) / 100 * 100;
+    long valuePaise = lines.stream().mapToLong(l -> items.get(l.orderItemId()).unitPricePaise() * l.quantity()).sum();
+    long discountSharePaise = o.itemsTotalPaise() == 0 ? 0 : Math.ceilDiv(o.discountPaise() * valuePaise, o.itemsTotalPaise());
+    long suggestedPaise = Math.max(0, valuePaise - discountSharePaise) / 100 * 100;
     Map<UUID, Integer> returned = returnedSoFar(o.id(), returnId);
     lines.forEach(l -> returned.merge(l.orderItemId(), l.quantity(), Integer::sum));
     boolean everything = items.values().stream().allMatch(i -> returned.getOrDefault(i.id(), 0) >= i.quantity());
     if (everything) {
-      suggested += o.deliveryChargePaise();
+      suggestedPaise += o.deliveryChargePaise();
     }
-    long left = paymentsApi.payments(o.id()).stream().filter(p -> p.id().equals(o.paymentId()))
+    long leftPaise = paymentsApi.payments(o.id()).stream().filter(p -> p.id().equals(o.paymentId()))
         .mapToLong(p -> p.amountPaise() - p.refundedPaise()).findFirst().orElse(0);
-    return Math.min(suggested, left);
+    return Math.min(suggestedPaise, leftPaise);
   }
 
   /** Pieces per order item in returns that were not rejected, leaving out one return if given. */

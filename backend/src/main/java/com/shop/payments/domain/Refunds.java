@@ -124,12 +124,16 @@ class Refunds {
     if (!allowed) {
       throw new ApiException(ErrorCode.STATUS_CHANGED);
     }
-    jdbcClient.sql("""
+    int changed = jdbcClient.sql("""
             update payments.refund
             set status = 'SENT', method = 'MANUAL', transfer_reference = :reference, sent_at = :now, next_attempt_at = null,
                 updated_at = now()
-            where id = :id""")
-        .param("reference", transferReference).param("now", at(clock.instant())).param("id", refundId).update();
+            where id = :id and status = cast(:from as payments.refund_status)""")
+        .param("reference", transferReference).param("now", at(clock.instant())).param("id", refundId)
+        .param("from", refund.status().name()).update();
+    if (changed == 0) {
+      throw new ApiException(ErrorCode.STATUS_CHANGED);
+    }
     announce(refund, "Transferred by hand: " + transferReference, actorId);
   }
 
@@ -139,13 +143,16 @@ class Refunds {
     if (refund.status() == RefundStatus.SENT || refund.method() != RefundMethod.PROVIDER) {
       return;
     }
-    jdbcClient.sql("""
+    int changed = jdbcClient.sql("""
             update payments.refund
             set status = 'SENT', provider_refund_ref = cast(:ref as varchar), sent_at = :now, next_attempt_at = null,
                 failure_reason = null, updated_at = now()
-            where id = :id""")
-        .param("ref", providerRefundRef).param("now", at(clock.instant())).param("id", refundId).update();
-    announce(refund, null, null);
+            where id = :id and status = cast(:from as payments.refund_status)""")
+        .param("ref", providerRefundRef).param("now", at(clock.instant())).param("id", refundId)
+        .param("from", refund.status().name()).update();
+    if (changed == 1) {
+      announce(refund, null, null);
+    }
   }
 
   private void announce(Refund refund, String note, UUID actorId) {
@@ -165,14 +172,17 @@ class Refunds {
     int failures = Math.max(1, refund.attempts());
     boolean givenUp = failures > WAITS.size();
     RefundStatus next = givenUp ? RefundStatus.FAILED : RefundStatus.REQUESTED;
-    jdbcClient.sql("""
+    int changed = jdbcClient.sql("""
             update payments.refund
             set status = cast(:status as payments.refund_status), failure_reason = cast(:reason as varchar),
                 next_attempt_at = cast(:next as timestamptz), updated_at = now()
-            where id = :id""")
+            where id = :id and status = cast(:from as payments.refund_status)""")
         .param("status", next.name()).param("reason", PaymentStore.shortened(reason, 300))
         .param("next", givenUp ? null : clock.instant().plus(WAITS.get(failures - 1)).toString())
-        .param("id", refundId).update();
+        .param("id", refundId).param("from", refund.status().name()).update();
+    if (changed == 0) {
+      return;
+    }
     paymentStore.addRefundHistory(refundId, refund.status(), next, reason, null);
     if (givenUp) {
       log.error("Refund {} failed {} times: {}", refundId, failures, reason);
@@ -184,13 +194,14 @@ class Refunds {
     if (refund.status() != RefundStatus.REQUESTED && refund.status() != RefundStatus.PROCESSING) {
       return; // the provider's message was faster
     }
-    jdbcClient.sql("""
+    int changed = jdbcClient.sql("""
             update payments.refund
             set status = 'PROCESSING', provider_refund_ref = coalesce(cast(:ref as varchar), provider_refund_ref),
                 next_attempt_at = :next, updated_at = now()
-            where id = :id""")
-        .param("ref", providerRefundRef).param("next", at(clock.instant().plus(CHECK_AGAIN))).param("id", refundId).update();
-    if (refund.status() == RefundStatus.REQUESTED) {
+            where id = :id and status = cast(:from as payments.refund_status)""")
+        .param("ref", providerRefundRef).param("next", at(clock.instant().plus(CHECK_AGAIN))).param("id", refundId)
+        .param("from", refund.status().name()).update();
+    if (changed == 1 && refund.status() == RefundStatus.REQUESTED) {
       paymentStore.addRefundHistory(refundId, RefundStatus.REQUESTED, RefundStatus.PROCESSING, null, null);
     }
   }

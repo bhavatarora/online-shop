@@ -16,7 +16,6 @@ import com.shop.payments.RefundReason;
 import com.shop.shared.ApiException;
 import com.shop.shared.ErrorCode;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
@@ -54,20 +53,20 @@ class OrderLifecycle {
     } else {
       inventoryApi.release(order.reservationId());
     }
-    long refunded = 0;
+    long refundedPaise = 0;
     switch (order.paymentMethod()) {
       case COD -> paymentsApi.codNotCollected(order.id(), actorId);
       case ONLINE, DIRECT -> {
         if (order.paymentId() == null) {
           paymentsApi.abandonOnline(order.id(), "Order cancelled");
         } else {
-          refunded = refundAll(order, actorId);
+          refundedPaise = refundAll(order, actorId);
         }
       }
     }
     // A customer who placed a newer order instead needs no message about the one it replaced.
     if (reason != CancelReason.REPLACED) {
-      orderNotices.cancelled(order, refunded);
+      orderNotices.cancelled(order, refundedPaise);
     }
   }
 
@@ -79,12 +78,12 @@ class OrderLifecycle {
   private long refundAll(OrderData order, UUID actorId) {
     Payment payment = paymentsApi.payments(order.id()).stream().filter(p -> p.id().equals(order.paymentId())).findFirst()
         .orElseThrow();
-    long left = payment.amountPaise() - payment.refundedPaise();
-    if (left > 0) {
+    long leftPaise = payment.amountPaise() - payment.refundedPaise();
+    if (leftPaise > 0) {
       paymentsApi.refund(new RefundRequest(
-          payment.id(), left, RefundReason.CANCELLED, "cancel:" + order.id(), order.id(), actorId));
+          payment.id(), leftPaise, RefundReason.CANCELLED, "cancel:" + order.id(), order.id(), actorId));
     }
-    return left;
+    return leftPaise;
   }
 
   void confirmPaid(OrderData order, UUID paymentId) {
@@ -94,12 +93,12 @@ class OrderLifecycle {
 
   /** Paid after the hold was over, while the items are still there. False if they are not. */
   boolean confirmPaidLate(OrderData order, UUID paymentId) {
-    List<StockLine> lines = stockLines(order);
-    Map<UUID, Integer> available = inventoryApi.available(lines.stream().map(StockLine::variantId).toList(), order.accountId());
-    if (lines.stream().anyMatch(l -> available.get(l.variantId()) < l.quantity())) {
+    // One attempt that holds everything or nothing: checking first and reserving after could lose the last item in
+    // between, and the payment would then be neither confirmed nor refunded.
+    UUID reservationId = inventoryApi.tryReserve(order.id(), null, stockLines(order)).orElse(null);
+    if (reservationId == null) {
       return false;
     }
-    UUID reservationId = inventoryApi.reserve(order.id(), null, lines);
     inventoryApi.confirm(reservationId);
     orderStore.setReservation(order.id(), reservationId);
     becomeConfirmed(order, paymentId, "Paid after the time limit; the items were still available");

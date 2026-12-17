@@ -62,6 +62,11 @@ class PaymentStore {
         .query(PaymentStore::refund).optional().orElseThrow(ApiException::notFound);
   }
 
+  boolean refundExists(UUID id) {
+    return id != null && jdbcClient.sql("select exists (select 1 from payments.refund where id = :id)").param("id", id)
+        .query(Boolean.class).single();
+  }
+
   Optional<Refund> refundByKey(String requestKey) {
     return jdbcClient.sql("select * from payments.refund where request_key = :key").param("key", requestKey)
         .query(PaymentStore::refund).optional();

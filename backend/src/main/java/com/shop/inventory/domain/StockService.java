@@ -14,6 +14,7 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.TreeMap;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -73,10 +74,30 @@ class StockService implements InventoryApi {
   @Transactional(propagation = Propagation.MANDATORY)
   public UUID reserve(UUID referenceId, UUID replaceableBy, List<StockLine> lines) {
     Map<String, StockLine> ordered = inOrder(lines);
+    List<UUID> missing = hold(ordered);
+    if (!missing.isEmpty()) {
+      throw new InsufficientStockException(missing);
+    }
+    return record(referenceId, replaceableBy, ordered);
+  }
+
+  @Override
+  @Transactional(propagation = Propagation.MANDATORY)
+  public Optional<UUID> tryReserve(UUID referenceId, UUID replaceableBy, List<StockLine> lines) {
+    Map<String, StockLine> ordered = inOrder(lines);
+    return hold(ordered).isEmpty() ? Optional.of(record(referenceId, replaceableBy, ordered)) : Optional.empty();
+  }
+
+  /**
+   * Holds every line, or none: the variants that are short, after giving back what was held of the others, so the
+   * transaction can go on either way.
+   */
+  private List<UUID> hold(Map<String, StockLine> ordered) {
     if (ordered.isEmpty()) {
       throw new IllegalArgumentException("Nothing to reserve");
     }
     List<UUID> missing = new ArrayList<>();
+    List<StockLine> held = new ArrayList<>();
     for (StockLine line : ordered.values()) {
       int changed = jdbcClient.sql("""
               update inventory.stock_level set reserved = reserved + :quantity, updated_at = now()
@@ -84,11 +105,20 @@ class StockService implements InventoryApi {
           .param("quantity", line.quantity()).param("variantId", line.variantId()).update();
       if (changed == 0) {
         missing.add(line.variantId());
+      } else {
+        held.add(line);
       }
     }
     if (!missing.isEmpty()) {
-      throw new InsufficientStockException(missing); // rolls back the lines that did have enough
+      for (StockLine line : held) {
+        jdbcClient.sql("update inventory.stock_level set reserved = reserved - :quantity, updated_at = now() where variant_id = :variantId")
+            .param("quantity", line.quantity()).param("variantId", line.variantId()).update();
+      }
     }
+    return missing;
+  }
+
+  private UUID record(UUID referenceId, UUID replaceableBy, Map<String, StockLine> ordered) {
     UUID reservationId = Ids.newId();
     for (StockLine line : ordered.values()) {
       jdbcClient.sql("""

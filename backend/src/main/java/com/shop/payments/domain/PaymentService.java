@@ -16,6 +16,7 @@ import com.shop.shared.ShopProperties;
 import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.Collection;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -83,6 +84,19 @@ class PaymentService implements PaymentsApi {
 
   @Override
   @Transactional(readOnly = true)
+  public Set<UUID> paidWithoutRefund(Collection<UUID> paymentIds) {
+    if (paymentIds.isEmpty()) {
+      return Set.of();
+    }
+    return Set.copyOf(jdbcClient.sql("""
+            select p.id from payments.payment p
+            where p.id in (:ids) and p.status in ('PAID', 'COLLECTED', 'RECEIVED')
+              and not exists (select 1 from payments.refund r where r.payment_id = p.id)""")
+        .param("ids", paymentIds).query(UUID.class).list());
+  }
+
+  @Override
+  @Transactional(readOnly = true)
   public boolean hasOpenRefunds(UUID accountId) {
     return jdbcClient.sql("select exists (select 1 from payments.refund where account_id = :accountId and status <> 'SENT')")
         .param("accountId", accountId).query(Boolean.class).single();
@@ -144,14 +158,16 @@ class PaymentService implements PaymentsApi {
     }
     CreatedPayment created = gateway.create(paymentId, payment.orderNumber(), payment.amountPaise(),
         shopProperties.siteUrl("/orders/" + payment.orderNumber() + "/result"));
-    jdbcClient.sql("""
+    // Two requests at the same moment may both ask the provider; only the first page is kept, and both customers are
+    // sent to it, so the payment that arrives is always one the shop knows.
+    int saved = jdbcClient.sql("""
             update payments.payment
             set provider = cast(:provider as payments.payment_provider), provider_order_ref = :ref, checkout_url = :url,
                 updated_at = now()
-            where id = :id""")
+            where id = :id and checkout_url is null""")
         .param("provider", gateway.provider().name()).param("ref", created.providerOrderRef())
         .param("url", created.checkoutUrl()).param("id", paymentId).update();
-    return created.checkoutUrl();
+    return saved == 1 ? created.checkoutUrl() : paymentStore.payment(paymentId).checkoutUrl();
   }
 
   @Override
@@ -186,7 +202,7 @@ class PaymentService implements PaymentsApi {
     if (payment.refundedPaise() > 0) {
       throw new ApiException(ErrorCode.STATUS_CHANGED);
     }
-    changeCod(orderId, Set.of(PaymentStatus.COLLECTED, PaymentStatus.NOT_COLLECTED), PaymentStatus.PENDING, note, actorId);
+    changeCod(payment, Set.of(PaymentStatus.COLLECTED, PaymentStatus.NOT_COLLECTED), PaymentStatus.PENDING, note, actorId);
   }
 
   private Payment cod(UUID orderId) {
@@ -195,12 +211,21 @@ class PaymentService implements PaymentsApi {
   }
 
   private void changeCod(UUID orderId, Set<PaymentStatus> from, PaymentStatus to, String note, UUID actorId) {
-    Payment payment = cod(orderId);
+    changeCod(cod(orderId), from, to, note, actorId);
+  }
+
+  /** {@code payment} is locked; the update also checks its status, so a change made meanwhile is never overwritten. */
+  private void changeCod(Payment payment, Set<PaymentStatus> from, PaymentStatus to, String note, UUID actorId) {
     if (!from.contains(payment.status())) {
       throw new ApiException(ErrorCode.STATUS_CHANGED);
     }
-    jdbcClient.sql("update payments.payment set status = cast(:to as payments.payment_status), updated_at = now() where id = :id")
-        .param("to", to.name()).param("id", payment.id()).update();
+    int changed = jdbcClient.sql("""
+            update payments.payment set status = cast(:to as payments.payment_status), updated_at = now()
+            where id = :id and status = cast(:from as payments.payment_status)""")
+        .param("to", to.name()).param("id", payment.id()).param("from", payment.status().name()).update();
+    if (changed == 0) {
+      throw new ApiException(ErrorCode.STATUS_CHANGED);
+    }
     paymentStore.addPaymentHistory(payment.id(), payment.status(), to, note, actorId);
   }
 
