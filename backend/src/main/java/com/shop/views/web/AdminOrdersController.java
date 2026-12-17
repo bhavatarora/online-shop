@@ -1,0 +1,520 @@
+package com.shop.views.web;
+
+import com.shop.customer.IndianState;
+import com.shop.delivery.ShipmentStatus;
+import com.shop.orders.ActorType;
+import com.shop.orders.AdminAction;
+import com.shop.orders.AdminOrdersApi;
+import com.shop.orders.AdminOrdersApi.RestockLine;
+import com.shop.orders.CancelReason;
+import com.shop.orders.OrderSource;
+import com.shop.orders.OrderStatus;
+import com.shop.orders.ReturnReason;
+import com.shop.orders.ReturnStatus;
+import com.shop.payments.PaymentMethod;
+import com.shop.payments.PaymentStatus;
+import com.shop.payments.RefundMethod;
+import com.shop.payments.RefundReason;
+import com.shop.payments.RefundStatus;
+import com.shop.shared.ApiException;
+import com.shop.shared.CurrentUser;
+import com.shop.shared.Page;
+import com.shop.shared.PageQuery;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * The admin's order screens. Lists and details are read here across the modules; every change is made by the orders
+ * module, and the answer is the order as it is afterwards.
+ */
+@RestController
+@RequestMapping("/api/v1/admin/orders")
+@Tag(name = "Admin: orders")
+class AdminOrdersController {
+
+  /** A paid order that was not delivered is highlighted after this long without a refund. */
+  private static final Duration REFUND_DECISION_DUE = Duration.ofDays(7);
+
+  private final JdbcClient jdbcClient;
+  private final AdminOrdersApi adminOrdersApi;
+  private final Clock clock;
+
+  AdminOrdersController(JdbcClient jdbcClient, AdminOrdersApi adminOrdersApi, Clock clock) {
+    this.jdbcClient = jdbcClient;
+    this.adminOrdersApi = adminOrdersApi;
+    this.clock = clock;
+  }
+
+  enum Attention { CONFIRM_COD, TO_PACK, TO_SHIP, NOT_DELIVERED, REFUND, RETURN, MESSAGE_FAILED }
+
+  /** How sending an email about the order went. */
+  enum MessageStatus { PENDING, SENT, FAILED }
+
+  private static final String PAID = """
+      exists (select 1 from payments.payment p where p.id = o.payment_id and p.status in ('PAID', 'COLLECTED', 'RECEIVED'))
+      and not exists (select 1 from payments.refund r where r.payment_id = o.payment_id)""";
+
+  /** Each condition reads the order as {@code o}. */
+  private static final Map<Attention, String> CONDITIONS = new LinkedHashMap<>();
+
+  static {
+    CONDITIONS.put(Attention.CONFIRM_COD, "o.status = 'AWAITING_CONFIRMATION'");
+    CONDITIONS.put(Attention.TO_PACK, "o.status = 'CONFIRMED'");
+    CONDITIONS.put(Attention.TO_SHIP, "o.status = 'PACKED'");
+    CONDITIONS.put(Attention.NOT_DELIVERED, """
+        (o.status = 'NOT_DELIVERED' and ((%s)
+          or (not o.restocked and (select s.status from delivery.shipment s where s.order_id = o.id
+                                   order by s.id desc limit 1) = 'RETURNED')))""".formatted(PAID));
+    CONDITIONS.put(Attention.REFUND, """
+        exists (select 1 from payments.refund r where r.order_id = o.id
+                and (r.status = 'FAILED' or (r.method = 'MANUAL' and r.status = 'REQUESTED')))""");
+    CONDITIONS.put(Attention.RETURN, """
+        exists (select 1 from orders.return_case rc where rc.order_id = o.id
+                and rc.status in ('RECORDED', 'APPROVED', 'RECEIVED'))""");
+    CONDITIONS.put(Attention.MESSAGE_FAILED, """
+        exists (select 1 from notification.message_delivery m join notification.notification n on n.id = m.notification_id
+                where n.order_id = o.id and m.status = 'FAILED')""");
+  }
+
+  private static final String HIGHLIGHTED =
+      "(o.status = 'NOT_DELIVERED' and o.not_delivered_at <= :due and " + PAID + ")";
+
+  private static final String FLAGS;
+
+  static {
+    StringBuilder flags = new StringBuilder();
+    CONDITIONS.forEach((a, condition) -> flags.append(", (").append(condition).append(") as ").append(a.name().toLowerCase(Locale.ROOT)));
+    FLAGS = flags.append(", ").append(HIGHLIGHTED).append(" as highlighted").toString();
+  }
+
+  /** {@code highlighted}: not delivered and paid for a week, and nobody has decided about a refund. */
+  record AdminOrderRow(
+      String orderNumber, Instant placedAt, OrderStatus status, PaymentMethod paymentMethod, OrderSource source,
+      long totalPaise, int itemCount, String firstItemName, String customerName, String phone, String city,
+      List<Attention> attention, boolean highlighted) {}
+
+  record Customer(
+      UUID accountId,
+      @Schema(types = {"string", "null"}) String name,
+      @Schema(types = {"string", "null"}) String phone,
+      @Schema(types = {"string", "null"}) String email) {}
+
+  record Address(
+      String recipientName, String phone, String line1,
+      @Schema(types = {"string", "null"}) String line2,
+      @Schema(types = {"string", "null"}) String landmark,
+      String city, IndianState state, String pinCode) {}
+
+  record Item(
+      UUID id, UUID variantId, String name,
+      @Schema(types = {"string", "null"}) String size,
+      @Schema(types = {"string", "null"}) String colour,
+      @Schema(types = {"string", "null"}) String sku,
+      long mrpPaise, long unitPricePaise, int quantity) {}
+
+  /** {@code counts}: the payment that counts for the order; the others are earlier attempts or extra payments. */
+  record AdminPayment(
+      UUID id, PaymentMethod method, PaymentStatus status, long amountPaise, long refundedPaise, boolean counts,
+      @Schema(types = {"string", "null"}) String reference,
+      @Schema(types = {"string", "null"}, format = "date-time") Instant paidAt,
+      @Schema(types = {"string", "null"}, format = "date-time") Instant receivedAt,
+      Instant createdAt) {}
+
+  record AdminShipment(
+      UUID id, ShipmentStatus status,
+      @Schema(types = {"string", "null"}) String courierName,
+      @Schema(types = {"string", "null"}) String trackingNumber,
+      @Schema(types = {"string", "null"}) String trackingUrl,
+      @Schema(types = {"string", "null"}, format = "date-time") Instant pickedUpAt,
+      @Schema(types = {"string", "null"}, format = "date") LocalDate deliveredOn,
+      Instant createdAt) {}
+
+  record AdminRefund(
+      UUID id, long amountPaise, RefundReason reason, RefundMethod method, RefundStatus status,
+      @Schema(types = {"string", "null"}) String transferReference,
+      @Schema(types = {"string", "null"}) String failureReason,
+      @Schema(types = {"string", "null"}, format = "date-time") Instant sentAt,
+      Instant createdAt) {}
+
+  record AdminReturn(
+      UUID id, ReturnStatus status, ReturnReason reason,
+      @Schema(types = {"string", "null"}) String description,
+      LocalDate reportedOn,
+      @Schema(types = {"string", "null"}) String rejectionReason) {}
+
+  record AdminMessage(
+      UUID id, String type, String recipient, MessageStatus status, int attempts,
+      @Schema(types = {"string", "null"}) String lastError,
+      @Schema(types = {"string", "null"}, format = "date-time") Instant sentAt,
+      Instant createdAt) {}
+
+  /** A note without a change of status has the same old and new status. */
+  record HistoryEntry(
+      Instant at,
+      @Schema(types = {"string", "null"}) OrderStatus oldStatus,
+      OrderStatus newStatus,
+      @Schema(types = {"string", "null"}) String note,
+      ActorType actorType, String actorName) {}
+
+  record AdminOrder(
+      String orderNumber, Instant placedAt, OrderStatus status, OrderSource source, PaymentMethod paymentMethod,
+      Customer customer, Address address, List<Item> items, long itemsTotalPaise, long discountPaise,
+      @Schema(types = {"string", "null"}) String discountReason,
+      long deliveryChargePaise, long totalPaise,
+      @Schema(types = {"string", "null"}, format = "date-time") Instant expiresAt,
+      @Schema(types = {"string", "null"}) CancelReason cancelReason,
+      @Schema(types = {"string", "null"}, format = "date") LocalDate deliveredOn,
+      @Schema(types = {"string", "null"}, format = "date-time") Instant notDeliveredAt,
+      boolean restocked,
+      @Schema(types = {"string", "null"}) String campaignSource,
+      List<AdminPayment> payments, List<AdminShipment> shipments, List<AdminRefund> refunds, List<AdminReturn> returns,
+      List<AdminMessage> messages, List<HistoryEntry> history, List<Attention> attention, boolean highlighted,
+      List<AdminAction> allowedActions) {}
+
+  record NoteForm(String note) {}
+
+  record BookForm(String courierName, String trackingNumber, @Schema(types = {"string", "null"}) String trackingUrl) {}
+
+  record ShipForm(Instant pickedUpAt) {}
+
+  record DeliverForm(LocalDate deliveredOn) {}
+
+  record NotDeliveredForm(ShipmentStatus outcome, String note) {}
+
+  record ResendForm(boolean replacement) {}
+
+  record CorrectForm(
+      OrderStatus toStatus, @Schema(types = {"string", "null"}, format = "date") LocalDate deliveredOn, String reason) {}
+
+  // Lists
+
+  @GetMapping
+  @Operation(summary = "Orders, newest first; search in order number, name and phone; filters, and orders needing attention")
+  @Transactional(readOnly = true)
+  public Page<AdminOrderRow> orders(
+      @RequestParam(required = false) String q, @RequestParam(required = false) OrderStatus status,
+      @RequestParam(required = false) PaymentMethod paymentMethod, @RequestParam(required = false) OrderSource source,
+      @RequestParam(required = false) UUID accountId, @RequestParam(required = false) Attention attention,
+      @RequestParam(required = false) Integer page) {
+    PageQuery query = PageQuery.of(page, PageQuery.ADMIN_SIZE);
+    Map<String, Object> params = new HashMap<>();
+    StringBuilder where = new StringBuilder(" where true");
+    String search = q == null ? "" : q.trim().toLowerCase(Locale.ROOT);
+    if (!search.isEmpty()) {
+      String digits = search.replaceAll("\\D", "");
+      if (digits.length() > 10) {
+        digits = digits.substring(digits.length() - 10); // +91 98765 43210 finds the stored +919876543210
+      }
+      where.append(" ").append("""
+          and (lower(o.order_number) like :like escape '\\'
+                or lower(coalesce(a.name, '')) like :like escape '\\' or lower(o.ship_name) like :like escape '\\'
+                or (:digits <> '' and (o.ship_phone like :phoneLike escape '\\'
+                                       or coalesce(a.phone, '') like :phoneLike escape '\\')))""");
+      params.put("like", likeOf(search));
+      params.put("digits", digits.length() >= 3 ? digits : "");
+      params.put("phoneLike", likeOf(digits));
+    }
+    if (status != null) {
+      where.append(" and o.status = cast(:status as orders.order_status)");
+      params.put("status", status.name());
+    }
+    if (paymentMethod != null) {
+      where.append(" and o.payment_method = cast(:method as payments.payment_method)");
+      params.put("method", paymentMethod.name());
+    }
+    if (source != null) {
+      where.append(" and o.source = cast(:source as orders.order_source)");
+      params.put("source", source.name());
+    }
+    if (accountId != null) {
+      where.append(" and o.account_id = :accountId");
+      params.put("accountId", accountId);
+    }
+    if (attention != null) {
+      where.append(" and ").append(CONDITIONS.get(attention));
+    }
+    String from = " from orders.customer_order o join customer.account a on a.id = o.account_id";
+    long total = jdbcClient.sql("select count(*)" + from + where).params(params).query(Long.class).single();
+    params.put("due", due());
+    params.put("limit", query.size());
+    params.put("offset", query.offset());
+    List<AdminOrderRow> rows = jdbcClient.sql("""
+            select o.order_number, o.created_at, o.status, o.payment_method, o.source, o.total_paise, i.pieces, i.first_name,
+                   coalesce(a.name, o.ship_name) as customer_name, o.ship_phone, o.ship_city %s
+            %s
+            join lateral (select sum(quantity) as pieces, (array_agg(product_name order by id))[1] as first_name
+                          from orders.order_item where order_id = o.id) i on true
+            %s order by o.id desc limit :limit offset :offset""".formatted(FLAGS, from, where))
+        .params(params)
+        .query((rs, n) -> new AdminOrderRow(rs.getString("order_number"), rs.getTimestamp("created_at").toInstant(),
+            OrderStatus.valueOf(rs.getString("status")), PaymentMethod.valueOf(rs.getString("payment_method")),
+            OrderSource.valueOf(rs.getString("source")), rs.getLong("total_paise"), rs.getInt("pieces"),
+            rs.getString("first_name"), rs.getString("customer_name"), rs.getString("ship_phone"),
+            rs.getString("ship_city"), attention(rs), rs.getBoolean("highlighted")))
+        .list();
+    return Page.of(rows, query, total);
+  }
+
+  @GetMapping("/attention")
+  @Operation(summary = "How many orders need each kind of attention")
+  @Transactional(readOnly = true)
+  public Map<Attention, Long> attentionCounts() {
+    StringBuilder sql = new StringBuilder("select ");
+    CONDITIONS.forEach((a, condition) -> sql.append("count(*) filter (where ").append(condition).append(") as ")
+        .append(a.name().toLowerCase(Locale.ROOT)).append(", "));
+    sql.setLength(sql.length() - 2);
+    sql.append(" from orders.customer_order o");
+    return jdbcClient.sql(sql.toString()).query((rs, n) -> {
+      Map<Attention, Long> counts = new LinkedHashMap<>();
+      for (Attention a : Attention.values()) {
+        counts.put(a, rs.getLong(a.name().toLowerCase(Locale.ROOT)));
+      }
+      return counts;
+    }).single();
+  }
+
+  // One order
+
+  @GetMapping("/{n}")
+  @Operation(summary = "One order with everything that happened to it, and what the admin can do next")
+  @Transactional(readOnly = true)
+  public AdminOrder order(@PathVariable String n) {
+    UUID id = adminOrdersApi.idOf(n);
+    record Head(AdminOrder order, UUID paymentId) {}
+    Head head = jdbcClient.sql("""
+            select o.*, a.name as account_name, a.phone as account_phone, a.contact_email %s
+            from orders.customer_order o join customer.account a on a.id = o.account_id where o.id = :id"""
+            .formatted(FLAGS))
+        .param("id", id).param("due", due())
+        .query((rs, i) -> new Head(new AdminOrder(rs.getString("order_number"), instant(rs, "created_at"),
+            OrderStatus.valueOf(rs.getString("status")), OrderSource.valueOf(rs.getString("source")),
+            PaymentMethod.valueOf(rs.getString("payment_method")),
+            new Customer(rs.getObject("account_id", UUID.class), rs.getString("account_name"),
+                rs.getString("account_phone"), rs.getString("contact_email")),
+            new Address(rs.getString("ship_name"), rs.getString("ship_phone"), rs.getString("ship_line1"),
+                rs.getString("ship_line2"), rs.getString("ship_landmark"), rs.getString("ship_city"),
+                IndianState.valueOf(rs.getString("ship_state")), rs.getString("ship_pin_code")),
+            List.of(), rs.getLong("items_total_paise"), rs.getLong("discount_paise"), rs.getString("discount_reason"),
+            rs.getLong("delivery_charge_paise"), rs.getLong("total_paise"), instant(rs, "expires_at"),
+            rs.getString("cancel_reason") == null ? null : CancelReason.valueOf(rs.getString("cancel_reason")),
+            rs.getObject("delivered_on", LocalDate.class), instant(rs, "not_delivered_at"), rs.getBoolean("restocked"),
+            rs.getString("campaign_source"), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(),
+            attention(rs), rs.getBoolean("highlighted"), List.of()), rs.getObject("payment_id", UUID.class)))
+        .optional().orElseThrow(ApiException::notFound);
+    AdminOrder o = head.order();
+    return new AdminOrder(o.orderNumber(), o.placedAt(), o.status(), o.source(), o.paymentMethod(), o.customer(),
+        o.address(), items(id), o.itemsTotalPaise(), o.discountPaise(), o.discountReason(), o.deliveryChargePaise(),
+        o.totalPaise(), o.expiresAt(), o.cancelReason(), o.deliveredOn(), o.notDeliveredAt(), o.restocked(),
+        o.campaignSource(), payments(id, head.paymentId()), shipments(id), refunds(id), returns(id), messages(id),
+        history(id), o.attention(), o.highlighted(), adminOrdersApi.allowedActions(id));
+  }
+
+  private List<Item> items(UUID orderId) {
+    return jdbcClient.sql("select * from orders.order_item where order_id = :id order by id").param("id", orderId)
+        .query((rs, i) -> new Item(rs.getObject("id", UUID.class), rs.getObject("variant_id", UUID.class),
+            rs.getString("product_name"), rs.getString("size"), rs.getString("colour"), rs.getString("sku"),
+            rs.getLong("mrp_paise"), rs.getLong("unit_price_paise"), rs.getInt("quantity"))).list();
+  }
+
+  private List<AdminPayment> payments(UUID orderId, UUID countingId) {
+    return jdbcClient.sql("select * from payments.payment where order_id = :id order by id").param("id", orderId)
+        .query((rs, i) -> new AdminPayment(rs.getObject("id", UUID.class),
+            PaymentMethod.valueOf(rs.getString("method")), PaymentStatus.valueOf(rs.getString("status")),
+            rs.getLong("amount_paise"), rs.getLong("refunded_paise"), rs.getObject("id", UUID.class).equals(countingId),
+            rs.getString("reference"), instant(rs, "paid_at"), instant(rs, "received_at"), instant(rs, "created_at")))
+        .list();
+  }
+
+  private List<AdminShipment> shipments(UUID orderId) {
+    return jdbcClient.sql("select * from delivery.shipment where order_id = :id order by id desc").param("id", orderId)
+        .query((rs, i) -> new AdminShipment(rs.getObject("id", UUID.class),
+            ShipmentStatus.valueOf(rs.getString("status")), rs.getString("courier_name"), rs.getString("tracking_number"),
+            rs.getString("tracking_url"), instant(rs, "picked_up_at"), rs.getObject("delivered_on", LocalDate.class),
+            instant(rs, "created_at")))
+        .list();
+  }
+
+  private List<AdminRefund> refunds(UUID orderId) {
+    return jdbcClient.sql("select * from payments.refund where order_id = :id order by id").param("id", orderId)
+        .query((rs, i) -> new AdminRefund(rs.getObject("id", UUID.class), rs.getLong("amount_paise"),
+            RefundReason.valueOf(rs.getString("reason")), RefundMethod.valueOf(rs.getString("method")),
+            RefundStatus.valueOf(rs.getString("status")), rs.getString("transfer_reference"),
+            rs.getString("failure_reason"), instant(rs, "sent_at"), instant(rs, "created_at")))
+        .list();
+  }
+
+  private List<AdminReturn> returns(UUID orderId) {
+    return jdbcClient.sql("select * from orders.return_case where order_id = :id order by id").param("id", orderId)
+        .query((rs, i) -> new AdminReturn(rs.getObject("id", UUID.class), ReturnStatus.valueOf(rs.getString("status")),
+            ReturnReason.valueOf(rs.getString("reason")), rs.getString("description"),
+            rs.getObject("reported_on", LocalDate.class), rs.getString("rejection_reason")))
+        .list();
+  }
+
+  private List<AdminMessage> messages(UUID orderId) {
+    return jdbcClient.sql("""
+            select m.*, cast(n.type as text) as notification_type from notification.message_delivery m
+            join notification.notification n on n.id = m.notification_id where n.order_id = :id order by m.id""")
+        .param("id", orderId)
+        .query((rs, i) -> new AdminMessage(rs.getObject("id", UUID.class), rs.getString("notification_type"),
+            rs.getString("recipient"), MessageStatus.valueOf(rs.getString("status")), rs.getInt("attempts"),
+            rs.getString("last_error"), instant(rs, "sent_at"), instant(rs, "created_at")))
+        .list();
+  }
+
+  private List<HistoryEntry> history(UUID orderId) {
+    return jdbcClient.sql("""
+            select h.created_at, cast(h.old_status as text) as old_status, cast(h.new_status as text) as new_status, h.note,
+                   cast(h.actor_type as text) as actor_type,
+                   case when h.actor_type = 'SYSTEM' then 'System'
+                        else coalesce(actor.name, actor.contact_email, initcap(cast(h.actor_type as text))) end as actor_name
+            from orders.order_history h
+            left join identity.app_user u on u.id = h.actor_id
+            left join customer.account actor on actor.id = u.account_id
+            where h.order_id = :id order by h.id""")
+        .param("id", orderId)
+        .query((rs, i) -> new HistoryEntry(instant(rs, "created_at"),
+            rs.getString("old_status") == null ? null : OrderStatus.valueOf(rs.getString("old_status")),
+            OrderStatus.valueOf(rs.getString("new_status")), rs.getString("note"),
+            ActorType.valueOf(rs.getString("actor_type")), rs.getString("actor_name")))
+        .list();
+  }
+
+  // Actions; each answers the order as it is afterwards
+
+  @PostMapping("/{n}/confirm")
+  @Operation(summary = "Confirm a cash order")
+  public AdminOrder confirm(@PathVariable String n) {
+    adminOrdersApi.confirm(n, actor());
+    return order(n);
+  }
+
+  @PostMapping("/{n}/pack")
+  @Operation(summary = "The items are packed and leave the shelf")
+  public AdminOrder pack(@PathVariable String n) {
+    adminOrdersApi.pack(n, actor());
+    return order(n);
+  }
+
+  @PostMapping("/{n}/cancel")
+  @Operation(summary = "Cancel with a note; a packed order's items go back to stock, and what was paid is refunded")
+  public AdminOrder cancel(@PathVariable String n, @RequestBody NoteForm form) {
+    adminOrdersApi.cancel(n, form.note(), actor());
+    return order(n);
+  }
+
+  @PostMapping("/{n}/book")
+  @Operation(summary = "Book the parcel with a courier, or change the booking")
+  public AdminOrder book(@PathVariable String n, @RequestBody BookForm form) {
+    adminOrdersApi.book(n, form.courierName(), form.trackingNumber(), form.trackingUrl(), actor());
+    return order(n);
+  }
+
+  @PostMapping("/{n}/ship")
+  @Operation(summary = "The courier picked up the booked parcel")
+  public AdminOrder ship(@PathVariable String n, @RequestBody ShipForm form) {
+    adminOrdersApi.ship(n, form.pickedUpAt(), actor());
+    return order(n);
+  }
+
+  @PostMapping("/{n}/attempt-failed")
+  @Operation(summary = "The courier could not deliver this time and tries again")
+  public AdminOrder attemptFailed(@PathVariable String n, @RequestBody NoteForm form) {
+    adminOrdersApi.attemptFailed(n, form.note(), actor());
+    return order(n);
+  }
+
+  @PostMapping("/{n}/deliver")
+  @Operation(summary = "Delivered on a day from the pickup to today; cash on delivery counts as collected")
+  public AdminOrder deliver(@PathVariable String n, @RequestBody DeliverForm form) {
+    adminOrdersApi.deliver(n, form.deliveredOn(), actor());
+    return order(n);
+  }
+
+  @PostMapping("/{n}/not-delivered")
+  @Operation(summary = "The parcel came back or was lost")
+  public AdminOrder notDelivered(@PathVariable String n, @RequestBody NotDeliveredForm form) {
+    adminOrdersApi.notDelivered(n, form.outcome(), form.note(), actor());
+    return order(n);
+  }
+
+  @PostMapping("/{n}/restock")
+  @Operation(summary = "Once, for a parcel that came back: the items that can be sold again go back to stock")
+  public AdminOrder restock(@PathVariable String n, @RequestBody List<RestockLine> lines) {
+    adminOrdersApi.restock(n, lines, actor());
+    return order(n);
+  }
+
+  @PostMapping("/{n}/resend")
+  @Operation(summary = "Send the returned parcel again, or pack a replacement")
+  public AdminOrder resend(@PathVariable String n, @RequestBody ResendForm form) {
+    adminOrdersApi.resend(n, form.replacement(), actor());
+    return order(n);
+  }
+
+  @PostMapping("/{n}/correct")
+  @Operation(summary = "Take back a step entered by mistake, or change the delivery date, with a reason")
+  public AdminOrder correct(@PathVariable String n, @RequestBody CorrectForm form) {
+    adminOrdersApi.correct(n, form.toStatus(), form.deliveredOn(), form.reason(), actor());
+    return order(n);
+  }
+
+  @PostMapping("/{n}/notes")
+  @Operation(summary = "Add a note to the history")
+  public AdminOrder addNote(@PathVariable String n, @RequestBody NoteForm form) {
+    adminOrdersApi.addNote(n, form.note(), actor());
+    return order(n);
+  }
+
+  private static UUID actor() {
+    return CurrentUser.require().userId();
+  }
+
+  private java.time.OffsetDateTime due() {
+    return clock.instant().minus(REFUND_DECISION_DUE).atOffset(ZoneOffset.UTC);
+  }
+
+  private static List<Attention> attention(ResultSet rs) throws SQLException {
+    List<Attention> list = new ArrayList<>();
+    for (Attention a : Attention.values()) {
+      if (rs.getBoolean(a.name().toLowerCase(Locale.ROOT))) {
+        list.add(a);
+      }
+    }
+    return list;
+  }
+
+  private static Instant instant(ResultSet rs, String column) throws SQLException {
+    Timestamp t = rs.getTimestamp(column);
+    return t == null ? null : t.toInstant();
+  }
+
+  private static String likeOf(String text) {
+    return "%" + text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
+  }
+}

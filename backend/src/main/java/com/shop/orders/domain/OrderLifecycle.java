@@ -1,6 +1,7 @@
 package com.shop.orders.domain;
 
 import com.shop.cart.CartApi;
+import com.shop.delivery.DeliveryApi;
 import com.shop.inventory.InventoryApi;
 import com.shop.inventory.StockLine;
 import com.shop.orders.ActorType;
@@ -29,17 +30,26 @@ class OrderLifecycle {
   private final InventoryApi inventoryApi;
   private final PaymentsApi paymentsApi;
   private final CartApi cartApi;
+  private final DeliveryApi deliveryApi;
 
-  OrderLifecycle(OrderStore orderStore, InventoryApi inventoryApi, PaymentsApi paymentsApi, CartApi cartApi) {
+  OrderLifecycle(
+      OrderStore orderStore, InventoryApi inventoryApi, PaymentsApi paymentsApi, CartApi cartApi, DeliveryApi deliveryApi) {
     this.orderStore = orderStore;
     this.inventoryApi = inventoryApi;
     this.paymentsApi = paymentsApi;
     this.cartApi = cartApi;
+    this.deliveryApi = deliveryApi;
   }
 
+  /** A packed order's items go back on the shelf at once, and its booked parcel is cancelled. */
   void cancel(OrderData order, CancelReason reason, String note, ActorType actor, UUID actorId) {
     change(order, OrderStatus.CANCELLED, reason, note, actor, actorId);
-    inventoryApi.release(order.reservationId());
+    if (order.status() == OrderStatus.PACKED) {
+      inventoryApi.returnToStock(order.reservationId(), stockLines(order));
+      deliveryApi.cancelBooking(order.id(), actorId);
+    } else {
+      inventoryApi.release(order.reservationId());
+    }
     switch (order.paymentMethod()) {
       case COD -> paymentsApi.codNotCollected(order.id(), actorId);
       case ONLINE, DIRECT -> {
@@ -50,6 +60,10 @@ class OrderLifecycle {
         }
       }
     }
+  }
+
+  List<StockLine> stockLines(OrderData order) {
+    return orderStore.items(order.id()).stream().map(i -> new StockLine(i.variantId(), i.quantity())).toList();
   }
 
   private void refundAll(OrderData order, UUID actorId) {
@@ -69,7 +83,7 @@ class OrderLifecycle {
 
   /** Paid after the hold was over, while the items are still there. False if they are not. */
   boolean confirmPaidLate(OrderData order, UUID paymentId) {
-    List<StockLine> lines = orderStore.items(order.id()).stream().map(i -> new StockLine(i.variantId(), i.quantity())).toList();
+    List<StockLine> lines = stockLines(order);
     Map<UUID, Integer> available = inventoryApi.available(lines.stream().map(StockLine::variantId).toList(), order.accountId());
     if (lines.stream().anyMatch(l -> available.get(l.variantId()) < l.quantity())) {
       return false;
@@ -87,7 +101,7 @@ class OrderLifecycle {
     cartApi.removeOrdered(order.accountId(), orderStore.items(order.id()).stream().map(Item::variantId).toList());
   }
 
-  private void change(
+  void change(
       OrderData order, OrderStatus to, CancelReason reason, String note, ActorType actor, UUID actorId) {
     if (!orderStore.changeStatus(order, to, reason)) {
       throw new ApiException(ErrorCode.STATUS_CHANGED);

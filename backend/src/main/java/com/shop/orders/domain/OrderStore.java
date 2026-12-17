@@ -52,6 +52,37 @@ class OrderStore {
         .query(OrderStore::order).optional();
   }
 
+  Optional<UUID> idOf(String number) {
+    return jdbcClient.sql("select id from orders.customer_order where order_number = :number").param("number", number)
+        .query(UUID.class).optional();
+  }
+
+  boolean restocked(UUID orderId) {
+    return jdbcClient.sql("select restocked from orders.customer_order where id = :id").param("id", orderId)
+        .query(Boolean.class).single();
+  }
+
+  boolean hasReturns(UUID orderId) {
+    return jdbcClient.sql("select exists (select 1 from orders.return_case where order_id = :id)").param("id", orderId)
+        .query(Boolean.class).single();
+  }
+
+  void setDeliveredOn(UUID orderId, LocalDate on) {
+    jdbcClient.sql("update orders.customer_order set delivered_on = :on, updated_at = now() where id = :id")
+        .param("on", on, java.sql.Types.DATE).param("id", orderId).update();
+  }
+
+  /** Null clears it, when the outcome was a mistake. */
+  void setNotDeliveredAt(UUID orderId, Instant at) {
+    jdbcClient.sql("update orders.customer_order set not_delivered_at = :at, updated_at = now() where id = :id")
+        .param("at", at == null ? null : at(at), java.sql.Types.TIMESTAMP_WITH_TIMEZONE).param("id", orderId).update();
+  }
+
+  void setRestocked(UUID orderId, boolean restocked) {
+    jdbcClient.sql("update orders.customer_order set restocked = :restocked, updated_at = now() where id = :id")
+        .param("restocked", restocked).param("id", orderId).update();
+  }
+
   Optional<OrderData> byCheckoutKey(UUID key) {
     return jdbcClient.sql("select * from orders.customer_order where checkout_key = :key").param("key", key)
         .query(OrderStore::order).optional();
