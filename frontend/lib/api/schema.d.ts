@@ -387,6 +387,210 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/orders/{n}/ship": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The courier picked up the booked parcel */
+        post: operations["ship"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/orders/{n}/restock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Once, for a parcel that came back: the items that can be sold again go back to stock */
+        post: operations["restock"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/orders/{n}/resend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send the returned parcel again, or pack a replacement */
+        post: operations["resend"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/orders/{n}/pack": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The items are packed and leave the shelf */
+        post: operations["pack"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/orders/{n}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a note to the history */
+        post: operations["addNote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/orders/{n}/not-delivered": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The parcel came back or was lost */
+        post: operations["notDelivered"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/orders/{n}/deliver": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Delivered on a day from the pickup to today; cash on delivery counts as collected */
+        post: operations["deliver"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/orders/{n}/correct": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take back a step entered by mistake, or change the delivery date, with a reason */
+        post: operations["correct"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/orders/{n}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm a cash order */
+        post: operations["confirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/orders/{n}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel with a note; a packed order's items go back to stock, and what was paid is refunded */
+        post: operations["cancel_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/orders/{n}/book": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Book the parcel with a courier, or change the booking */
+        post: operations["book"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/orders/{n}/attempt-failed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The courier could not deliver this time and tries again */
+        post: operations["attemptFailed"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/customers/{accountId}/unblock": {
         parameters: {
             query?: never;
@@ -669,6 +873,57 @@ export interface paths {
         };
         /** The price for an MRP and a discount, as saving would calculate it */
         get: operations["pricePreview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Orders, newest first; search in order number, name and phone; filters, and orders needing attention */
+        get: operations["orders_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/orders/{n}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One order with everything that happened to it, and what the admin can do next */
+        get: operations["order_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/orders/attention": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How many orders need each kind of attention */
+        get: operations["attentionCounts"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1049,6 +1304,211 @@ export interface components {
             /** Format: int32 */
             version: number;
         };
+        ShipForm: {
+            /** Format: date-time */
+            pickedUpAt: string;
+        };
+        AdminMessage: {
+            /** Format: uuid */
+            id: string;
+            type: string;
+            recipient: string;
+            /** @enum {string} */
+            status: "PENDING" | "SENT" | "FAILED";
+            /** Format: int32 */
+            attempts: number;
+            lastError?: string | null;
+            /** Format: date-time */
+            sentAt?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        AdminOrder: {
+            orderNumber: string;
+            /** Format: date-time */
+            placedAt: string;
+            /** @enum {string} */
+            status: "AWAITING_PAYMENT" | "AWAITING_CONFIRMATION" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "NOT_DELIVERED" | "CANCELLED";
+            /** @enum {string} */
+            source: "WEBSITE" | "WHATSAPP" | "PHONE" | "OTHER";
+            /** @enum {string} */
+            paymentMethod: "ONLINE" | "COD" | "DIRECT";
+            customer: components["schemas"]["AdminOrderCustomer"];
+            address: components["schemas"]["AdminOrderAddress"];
+            items: components["schemas"]["AdminOrderItem"][];
+            /** Format: int64 */
+            itemsTotalPaise: number;
+            /** Format: int64 */
+            discountPaise: number;
+            discountReason?: string | null;
+            /** Format: int64 */
+            deliveryChargePaise: number;
+            /** Format: int64 */
+            totalPaise: number;
+            /** Format: date-time */
+            expiresAt?: string | null;
+            /** @enum {string|null} */
+            cancelReason?: "EXPIRED" | "BY_CUSTOMER" | "BY_ADMIN" | "REPLACED" | null;
+            /** Format: date */
+            deliveredOn?: string | null;
+            /** Format: date-time */
+            notDeliveredAt?: string | null;
+            restocked: boolean;
+            campaignSource?: string | null;
+            payments: components["schemas"]["AdminPayment"][];
+            shipments: components["schemas"]["AdminShipment"][];
+            refunds: components["schemas"]["AdminRefund"][];
+            returns: components["schemas"]["AdminReturn"][];
+            messages: components["schemas"]["AdminMessage"][];
+            history: components["schemas"]["AdminOrderHistoryEntry"][];
+            attention: ("CONFIRM_COD" | "TO_PACK" | "TO_SHIP" | "NOT_DELIVERED" | "REFUND" | "RETURN" | "MESSAGE_FAILED")[];
+            highlighted: boolean;
+            allowedActions: ("confirm" | "pack" | "book" | "ship" | "attemptFailed" | "deliver" | "notDelivered" | "restock" | "resend" | "resendReplacement" | "correct" | "cancel")[];
+        };
+        AdminOrderAddress: {
+            recipientName: string;
+            phone: string;
+            line1: string;
+            line2?: string | null;
+            landmark?: string | null;
+            city: string;
+            /** @enum {string} */
+            state: "ANDHRA_PRADESH" | "ARUNACHAL_PRADESH" | "ASSAM" | "BIHAR" | "CHHATTISGARH" | "GOA" | "GUJARAT" | "HARYANA" | "HIMACHAL_PRADESH" | "JHARKHAND" | "KARNATAKA" | "KERALA" | "MADHYA_PRADESH" | "MAHARASHTRA" | "MANIPUR" | "MEGHALAYA" | "MIZORAM" | "NAGALAND" | "ODISHA" | "PUNJAB" | "RAJASTHAN" | "SIKKIM" | "TAMIL_NADU" | "TELANGANA" | "TRIPURA" | "UTTAR_PRADESH" | "UTTARAKHAND" | "WEST_BENGAL" | "ANDAMAN_AND_NICOBAR_ISLANDS" | "CHANDIGARH" | "DADRA_AND_NAGAR_HAVELI_AND_DAMAN_AND_DIU" | "DELHI" | "JAMMU_AND_KASHMIR" | "LADAKH" | "LAKSHADWEEP" | "PUDUCHERRY";
+            pinCode: string;
+        };
+        AdminOrderCustomer: {
+            /** Format: uuid */
+            accountId: string;
+            name?: string | null;
+            phone?: string | null;
+            email?: string | null;
+        };
+        AdminOrderHistoryEntry: {
+            /** Format: date-time */
+            at: string;
+            /** @enum {string|null} */
+            oldStatus?: "AWAITING_PAYMENT" | "AWAITING_CONFIRMATION" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "NOT_DELIVERED" | "CANCELLED" | null;
+            /** @enum {string} */
+            newStatus: "AWAITING_PAYMENT" | "AWAITING_CONFIRMATION" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "NOT_DELIVERED" | "CANCELLED";
+            note?: string | null;
+            /** @enum {string} */
+            actorType: "CUSTOMER" | "ADMIN" | "SYSTEM";
+            actorName: string;
+        };
+        AdminOrderItem: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            variantId: string;
+            name: string;
+            size?: string | null;
+            colour?: string | null;
+            sku?: string | null;
+            /** Format: int64 */
+            mrpPaise: number;
+            /** Format: int64 */
+            unitPricePaise: number;
+            /** Format: int32 */
+            quantity: number;
+        };
+        AdminPayment: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            method: "ONLINE" | "COD" | "DIRECT";
+            /** @enum {string} */
+            status: "PENDING" | "PAID" | "NOT_COMPLETED" | "COLLECTED" | "RECEIVED" | "NOT_COLLECTED";
+            /** Format: int64 */
+            amountPaise: number;
+            /** Format: int64 */
+            refundedPaise: number;
+            counts: boolean;
+            reference?: string | null;
+            /** Format: date-time */
+            paidAt?: string | null;
+            /** Format: date-time */
+            receivedAt?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        AdminRefund: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            amountPaise: number;
+            /** @enum {string} */
+            reason: "CANCELLED" | "LATE_PAYMENT" | "DUPLICATE_PAYMENT" | "RETURN" | "FAILED_DELIVERY";
+            /** @enum {string} */
+            method: "PROVIDER" | "MANUAL";
+            /** @enum {string} */
+            status: "REQUESTED" | "PROCESSING" | "SENT" | "FAILED";
+            transferReference?: string | null;
+            failureReason?: string | null;
+            /** Format: date-time */
+            sentAt?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        AdminReturn: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            status: "RECORDED" | "APPROVED" | "RECEIVED" | "ACCEPTED" | "REJECTED";
+            /** @enum {string} */
+            reason: "DEFECTIVE" | "DAMAGED" | "WRONG_ITEM";
+            description?: string | null;
+            /** Format: date */
+            reportedOn: string;
+            rejectionReason?: string | null;
+        };
+        AdminShipment: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            status: "BOOKED" | "PICKED_UP" | "ATTEMPT_FAILED" | "DELIVERED" | "RETURNED" | "LOST" | "CANCELLED";
+            courierName?: string | null;
+            trackingNumber?: string | null;
+            trackingUrl?: string | null;
+            /** Format: date-time */
+            pickedUpAt?: string | null;
+            /** Format: date */
+            deliveredOn?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        RestockLine: {
+            /** Format: uuid */
+            variantId: string;
+            /** Format: int32 */
+            quantity: number;
+        };
+        ResendForm: {
+            replacement: boolean;
+        };
+        OrderNoteForm: {
+            note: string;
+        };
+        NotDeliveredForm: {
+            /** @enum {string} */
+            outcome: "BOOKED" | "PICKED_UP" | "ATTEMPT_FAILED" | "DELIVERED" | "RETURNED" | "LOST" | "CANCELLED";
+            note: string;
+        };
+        DeliverForm: {
+            /** Format: date */
+            deliveredOn: string;
+        };
+        CorrectForm: {
+            /** @enum {string} */
+            toStatus: "AWAITING_PAYMENT" | "AWAITING_CONFIRMATION" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "NOT_DELIVERED" | "CANCELLED";
+            /** Format: date */
+            deliveredOn?: string | null;
+            reason: string;
+        };
+        BookForm: {
+            courierName: string;
+            trackingNumber: string;
+            trackingUrl?: string | null;
+        };
         ReasonForm: {
             reason: string;
         };
@@ -1319,6 +1779,38 @@ export interface components {
         PricePreview: {
             /** Format: int64 */
             pricePaise: number;
+        };
+        AdminOrderRow: {
+            orderNumber: string;
+            /** Format: date-time */
+            placedAt: string;
+            /** @enum {string} */
+            status: "AWAITING_PAYMENT" | "AWAITING_CONFIRMATION" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "NOT_DELIVERED" | "CANCELLED";
+            /** @enum {string} */
+            paymentMethod: "ONLINE" | "COD" | "DIRECT";
+            /** @enum {string} */
+            source: "WEBSITE" | "WHATSAPP" | "PHONE" | "OTHER";
+            /** Format: int64 */
+            totalPaise: number;
+            /** Format: int32 */
+            itemCount: number;
+            firstItemName: string;
+            customerName: string;
+            phone: string;
+            city: string;
+            attention: ("CONFIRM_COD" | "TO_PACK" | "TO_SHIP" | "NOT_DELIVERED" | "REFUND" | "RETURN" | "MESSAGE_FAILED")[];
+            highlighted: boolean;
+        };
+        PageAdminOrderRow: {
+            items: components["schemas"]["AdminOrderRow"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalItems: number;
+            /** Format: int32 */
+            totalPages: number;
         };
         CustomerRow: {
             /** Format: uuid */
@@ -2085,6 +2577,310 @@ export interface operations {
             };
         };
     };
+    ship: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                n: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShipForm"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminOrder"];
+                };
+            };
+        };
+    };
+    restock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                n: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RestockLine"][];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminOrder"];
+                };
+            };
+        };
+    };
+    resend: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                n: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResendForm"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminOrder"];
+                };
+            };
+        };
+    };
+    pack: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                n: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminOrder"];
+                };
+            };
+        };
+    };
+    addNote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                n: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderNoteForm"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminOrder"];
+                };
+            };
+        };
+    };
+    notDelivered: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                n: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotDeliveredForm"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminOrder"];
+                };
+            };
+        };
+    };
+    deliver: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                n: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeliverForm"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminOrder"];
+                };
+            };
+        };
+    };
+    correct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                n: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorrectForm"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminOrder"];
+                };
+            };
+        };
+    };
+    confirm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                n: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminOrder"];
+                };
+            };
+        };
+    };
+    cancel_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                n: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderNoteForm"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminOrder"];
+                };
+            };
+        };
+    };
+    book: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                n: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookForm"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminOrder"];
+                };
+            };
+        };
+    };
+    attemptFailed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                n: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderNoteForm"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminOrder"];
+                };
+            };
+        };
+    };
     unblock: {
         parameters: {
             query?: never;
@@ -2486,6 +3282,78 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PricePreview"];
+                };
+            };
+        };
+    };
+    orders_1: {
+        parameters: {
+            query?: {
+                q?: string;
+                status?: "AWAITING_PAYMENT" | "AWAITING_CONFIRMATION" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "NOT_DELIVERED" | "CANCELLED";
+                paymentMethod?: "ONLINE" | "COD" | "DIRECT";
+                source?: "WEBSITE" | "WHATSAPP" | "PHONE" | "OTHER";
+                accountId?: string;
+                attention?: "CONFIRM_COD" | "TO_PACK" | "TO_SHIP" | "NOT_DELIVERED" | "REFUND" | "RETURN" | "MESSAGE_FAILED";
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageAdminOrderRow"];
+                };
+            };
+        };
+    };
+    order_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                n: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminOrder"];
+                };
+            };
+        };
+    };
+    attentionCounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: number;
+                    };
                 };
             };
         };

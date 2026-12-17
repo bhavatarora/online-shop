@@ -18,23 +18,6 @@ export type OrderRow = Schemas["OrderRow"];
 export type OrderStatus = OrderRow["status"];
 export type PaymentMethod = OrderRow["paymentMethod"];
 
-export type Attention =
-  | "CONFIRM_COD"
-  | "TO_PACK"
-  | "TO_SHIP"
-  | "NOT_DELIVERED"
-  | "REFUND"
-  | "RETURN"
-  | "MESSAGE_FAILED";
-
-export type AdminOrderRow = OrderRow & {
-  source: "WEBSITE" | "WHATSAPP" | "PHONE" | "OTHER";
-  customerName: string;
-  phone: string;
-  city: string;
-  attention: Attention[];
-};
-
 export type ShopInfo = {
   name: string;
   email: string;
