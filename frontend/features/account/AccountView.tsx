@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import { RequireLogin } from "@/features/identity/RequireLogin";
-import { useLogout } from "@/features/identity/useMe";
+import { useLogout, useMe } from "@/features/identity/useMe";
+import { ApiFailure } from "./useAccount";
+import { browserApi, type ApiError } from "@/lib/api/client";
 import { dangerButton, mainButton, outlineButton } from "@/features/ui/button";
 import { formatPhone } from "@/lib/format";
 import { stateName } from "@/lib/indian-states";
@@ -28,6 +30,7 @@ export function AccountView() {
         <Details />
         <Addresses />
         <Logout />
+        <DeleteAccount />
       </div>
     </RequireLogin>
   );
@@ -244,6 +247,72 @@ function Logout() {
         </button>
       </div>
       <p className="text-sm text-muted">“Log out of all devices” also logs you out on your other phones and computers.</p>
+    </section>
+  );
+}
+
+/**
+ * Deleting needs a recent login: if the login is older, the browser goes to the login and back, and the customer asks
+ * once more. Afterwards the home page loads afresh, so nothing of the account stays in memory.
+ */
+function DeleteAccount() {
+  const { data: me } = useMe();
+  const [confirming, setConfirming] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  if (!me?.loggedIn) return null;
+  const admin = me.role === "ADMIN";
+
+  const remove = async () => {
+    setDeleting(true);
+    setProblem(null);
+    const { error, response } = await browserApi().DELETE("/api/v1/account");
+    if (response.ok) {
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- a full load on purpose
+      window.location.assign("/");
+      return;
+    }
+    const code = new ApiFailure(error as unknown as ApiError).error?.code;
+    setDeleting(false);
+    setProblem(code === "ACCOUNT_HAS_OPEN_ORDERS"
+      ? "You have an order, return or refund that is not finished yet. Your account can be deleted once it is done; if you need help, contact us."
+      : code === "RECENT_LOGIN_REQUIRED" ? "Please log in again; you will come back here." : "Could not delete your account. Please try again.");
+  };
+
+  return (
+    <section aria-labelledby="delete-account" className="flex flex-col gap-3 border-t border-line pt-6">
+      <h2 id="delete-account" className="text-xl font-semibold">
+        Delete account
+      </h2>
+      {admin ? (
+        <p className="text-sm text-muted">Admin accounts cannot be deleted here.</p>
+      ) : !confirming ? (
+        <>
+          <p className="text-sm text-muted">
+            Your name, email, phone, addresses, cart, notifications and alerts are deleted. Your past orders stay with the shop
+            for its records, without your name.
+          </p>
+          <button type="button" className={`${dangerButton} self-start border border-problem`} onClick={() => setConfirming(true)}>
+            Delete my account…
+          </button>
+        </>
+      ) : (
+        <div className="flex flex-col gap-3 rounded-[8px] border border-problem p-4">
+          <p className="font-medium">Delete your account for good? This cannot be undone.</p>
+          <p className="text-sm text-muted">You may be asked to log in again first.</p>
+          {problem && <p role="alert" className="text-sm text-problem">{problem}</p>}
+          <div className="flex flex-wrap gap-3">
+            <button type="button" className={`${dangerButton} border border-problem`} disabled={deleting} onClick={remove}>
+              {deleting && <Spinner />}
+              Yes, delete my account
+            </button>
+            <button type="button" className={outlineButton} disabled={deleting} onClick={() => { setConfirming(false); setProblem(null); }}>
+              Keep my account
+            </button>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

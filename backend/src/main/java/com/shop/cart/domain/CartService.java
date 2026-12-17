@@ -80,6 +80,12 @@ public class CartService implements CartApi {
 
   @Override
   @Transactional(propagation = Propagation.MANDATORY)
+  public void clear(UUID accountId) {
+    jdbcClient.sql("delete from cart.cart_item where account_id = :accountId").param("accountId", accountId).update();
+  }
+
+  @Override
+  @Transactional(propagation = Propagation.MANDATORY)
   public void removeOrdered(UUID accountId, Collection<UUID> variantIds) {
     if (!variantIds.isEmpty()) {
       jdbcClient.sql("delete from cart.cart_item where account_id = :accountId and variant_id in (:ids)")

@@ -20,6 +20,9 @@ public interface PaymentsApi {
 
   List<Refund> refunds(UUID orderId);
 
+  /** A refund of the account that has not reached the customer yet. */
+  boolean hasOpenRefunds(UUID accountId);
+
   /** An order's open attempt, or a new one if there is none. */
   UUID startOnline(UUID orderId, UUID accountId, String orderNumber, long amountPaise);
 

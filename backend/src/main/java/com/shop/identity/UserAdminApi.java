@@ -11,4 +11,11 @@ public interface UserAdminApi {
   void block(UUID accountId, String reason, UUID adminUserId);
 
   void unblock(UUID accountId, String reason, UUID adminUserId);
+
+  /**
+   * The customer deletes their account: the user is DELETED, its login methods go, so the same Google login later makes
+   * a new account, and all its sessions end. Requires an existing transaction; does nothing for an account without a
+   * user.
+   */
+  void deleteUser(UUID accountId);
 }

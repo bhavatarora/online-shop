@@ -22,6 +22,12 @@ public interface CustomerApi {
   /** The address trimmed, with the phone as +91 and 10 digits; mistakes are answered with field names below {@code address.}. */
   DeliveryAddress checkAddress(DeliveryAddress typed);
 
+  /**
+   * The customer deleted their account: name, email and phone are cleared and the addresses deleted. The account itself
+   * stays, because orders and payments point to it. Requires an existing transaction.
+   */
+  void erase(UUID accountId);
+
   Optional<AccountSummary> find(UUID accountId);
 
   /** Only an address of this account. */

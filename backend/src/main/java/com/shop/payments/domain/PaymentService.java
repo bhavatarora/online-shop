@@ -82,6 +82,13 @@ class PaymentService implements PaymentsApi {
   }
 
   @Override
+  @Transactional(readOnly = true)
+  public boolean hasOpenRefunds(UUID accountId) {
+    return jdbcClient.sql("select exists (select 1 from payments.refund where account_id = :accountId and status <> 'SENT')")
+        .param("accountId", accountId).query(Boolean.class).single();
+  }
+
+  @Override
   @Transactional(propagation = Propagation.MANDATORY)
   public UUID startOnline(UUID orderId, UUID accountId, String orderNumber, long amountPaise) {
     return paymentStore.payments(orderId).stream()

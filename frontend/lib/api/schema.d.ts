@@ -141,7 +141,8 @@ export interface paths {
         /** Change my name and phone */
         put: operations["changeAccount"];
         post?: never;
-        delete?: never;
+        /** Delete my account; needs a recent login; refused while an order, return or refund is open */
+        delete: operations["delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2704,6 +2705,24 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["Account"];
                 };
+            };
+        };
+    };
+    delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -43,6 +44,27 @@ class UserAdminService implements UserAdminApi {
   @Transactional
   public void unblock(UUID accountId, String reason, UUID adminUserId) {
     change(accountId, reason, adminUserId, UserStatus.BLOCKED, UserStatus.ACTIVE, UserHistoryEntity.Action.UNBLOCKED);
+  }
+
+  @Override
+  @Transactional(propagation = Propagation.MANDATORY)
+  public void deleteUser(UUID accountId) {
+    UUID userId = jdbcClient.sql("select id from identity.app_user where account_id = :account")
+        .param("account", accountId).query(UUID.class).optional().orElse(null);
+    if (userId == null) {
+      return;
+    }
+    int changed = jdbcClient.sql("""
+            update identity.app_user set status = 'DELETED', updated_at = now()
+            where id = :id and status <> 'DELETED'""")
+        .param("id", userId).update();
+    if (changed == 0) {
+      throw new ApiException(ErrorCode.STATUS_CHANGED);
+    }
+    jdbcClient.sql("delete from identity.login_method where user_id = :id").param("id", userId).update();
+    userHistoryRepository.save(new UserHistoryEntity(Ids.newId(), userId, UserHistoryEntity.Action.DELETED,
+        "Deleted by the customer", userId, clock.instant()));
+    sessions.endAllOf(userId);
   }
 
   private UUID change(

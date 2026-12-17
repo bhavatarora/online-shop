@@ -63,7 +63,8 @@ class IsolationTest {
       "GET /api/v1/notifications",
       "POST /api/v1/notifications/read-all",
       "GET /api/v1/events",
-      "GET /api/v1/stock-alerts");
+      "GET /api/v1/stock-alerts",
+      "DELETE /api/v1/account");
 
   /** The ID is a product's, which everyone may know. CartTest checks that Ravi cannot see or change Priya's cart. */
   static final Set<String> WITH_A_PRODUCT_ID = Set.of(

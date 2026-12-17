@@ -17,6 +17,7 @@ import java.util.Objects;
 import java.util.regex.Pattern;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,11 +27,14 @@ class CustomerService implements CustomerApi {
 
   private final AccountRepository accountRepository;
   private final AddressRepository addressRepository;
+  private final JdbcClient jdbcClient;
   private final Clock clock;
 
-  CustomerService(AccountRepository accountRepository, AddressRepository addressRepository, Clock clock) {
+  CustomerService(
+      AccountRepository accountRepository, AddressRepository addressRepository, JdbcClient jdbcClient, Clock clock) {
     this.accountRepository = accountRepository;
     this.addressRepository = addressRepository;
+    this.jdbcClient = jdbcClient;
     this.clock = clock;
   }
 
@@ -65,6 +69,17 @@ class CustomerService implements CustomerApi {
     account.changeProfile(cleanName, cleanPhone, now);
     // Written at once, because the order that follows is saved with plain SQL that must see the account.
     return accountRepository.saveAndFlush(account).id();
+  }
+
+  @Override
+  @Transactional(propagation = Propagation.MANDATORY)
+  public void erase(UUID accountId) {
+    jdbcClient.sql("delete from customer.address where account_id = :id").param("id", accountId).update();
+    jdbcClient.sql("""
+            update customer.account
+            set name = null, contact_email = null, phone = null, deleted_at = now(), updated_at = now()
+            where id = :id""")
+        .param("id", accountId).update();
   }
 
   @Override
