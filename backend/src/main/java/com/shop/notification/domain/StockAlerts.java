@@ -18,7 +18,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -39,13 +38,13 @@ public class StockAlerts {
   private final CustomerApi customerApi;
   private final SettingsApi settingsApi;
   private final Notices notices;
-  private final OrderNoticeListener orderNoticeListener;
+  private final EmailParts emailParts;
   private final TransactionTemplate transactionTemplate;
   private final Clock clock;
 
   StockAlerts(
       JdbcClient jdbcClient, CatalogueApi catalogueApi, InventoryApi inventoryApi, CustomerApi customerApi,
-      SettingsApi settingsApi, Notices notices, OrderNoticeListener orderNoticeListener,
+      SettingsApi settingsApi, Notices notices, EmailParts emailParts,
       TransactionTemplate transactionTemplate, Clock clock) {
     this.jdbcClient = jdbcClient;
     this.catalogueApi = catalogueApi;
@@ -53,7 +52,7 @@ public class StockAlerts {
     this.customerApi = customerApi;
     this.settingsApi = settingsApi;
     this.notices = notices;
-    this.orderNoticeListener = orderNoticeListener;
+    this.emailParts = emailParts;
     this.transactionTemplate = transactionTemplate;
     this.clock = clock;
   }
@@ -108,25 +107,26 @@ public class StockAlerts {
         .param("variantId", event.variantId()).update();
   }
 
-  /** Due checks, one item at a time, and alerts that waited too long. */
+  /** Alerts that waited too long end first, so they are never sent; then the due checks, one item at a time. */
   @Scheduled(fixedDelayString = "${shop.jobs.stock-alerts}", initialDelayString = "${shop.jobs.stock-alerts}")
   public void checkDue() {
-    List<UUID> due = jdbcClient.sql("""
-            select distinct variant_id from notification.stock_alert
-            where status = 'WAITING' and check_after <= :now""")
-        .param("now", clock.instant().atOffset(ZoneOffset.UTC)).query(UUID.class).list();
-    due.forEach(variantId -> transactionTemplate.executeWithoutResult(tx -> check(variantId)));
     transactionTemplate.executeWithoutResult(tx -> jdbcClient.sql("""
             update notification.stock_alert set status = 'EXPIRED', updated_at = now()
             where status = 'WAITING' and expires_at <= :now""")
         .param("now", clock.instant().atOffset(ZoneOffset.UTC)).update());
+    List<UUID> due = jdbcClient.sql("""
+            select distinct variant_id from notification.stock_alert
+            where status = 'WAITING' and check_after <= :now and expires_at > :now""")
+        .param("now", clock.instant().atOffset(ZoneOffset.UTC)).query(UUID.class).list();
+    due.forEach(variantId -> transactionTemplate.executeWithoutResult(tx -> check(variantId)));
   }
 
   private void check(UUID variantId) {
     record Alert(UUID id, UUID accountId) {}
     List<Alert> alerts = jdbcClient.sql("""
             select id, account_id from notification.stock_alert
-            where variant_id = :variantId and status = 'WAITING' and check_after <= :now for update skip locked""")
+            where variant_id = :variantId and status = 'WAITING' and check_after <= :now and expires_at > :now
+            for update skip locked""")
         .param("variantId", variantId).param("now", clock.instant().atOffset(ZoneOffset.UTC))
         .query((rs, i) -> new Alert(rs.getObject("id", UUID.class), rs.getObject("account_id", UUID.class))).list();
     if (alerts.isEmpty()) {
@@ -135,13 +135,13 @@ public class StockAlerts {
     boolean available = inventoryApi.available(List.of(variantId), null).getOrDefault(variantId, 0) > 0;
     CatalogueApi.Item item = catalogueApi.items(List.of(variantId)).get(variantId);
     if (!available || item == null || !item.sold()) {
-      jdbcClient.sql("update notification.stock_alert set check_after = null, updated_at = now() where id in (:ids)")
+      jdbcClient.sql("""
+              update notification.stock_alert set check_after = null, updated_at = now()
+              where id in (:ids) and status = 'WAITING'""")
           .param("ids", alerts.stream().map(Alert::id).toList()).update();
       return;
     }
-    String variant = Stream.of(item.size(), item.colour()).filter(s -> s != null && !s.isBlank())
-        .collect(Collectors.joining(", "));
-    Text text = NoticeTexts.backInStock(item.name(), variant);
+    Text text = NoticeTexts.backInStock(item.name(), NoticeTexts.variant(item.size(), item.colour()));
     String link = "/products/" + item.slug();
     Map<UUID, AccountSummary> accounts = alerts.stream().map(Alert::accountId).distinct()
         .collect(Collectors.toMap(id -> id, id -> customerApi.find(id).orElse(null), (a, b) -> a));
@@ -149,10 +149,12 @@ public class StockAlerts {
       AccountSummary account = accounts.get(alert.accountId());
       String to = account == null ? null : account.email();
       notices.add(new Notices.NewNotice("alert:" + alert.id() + ":CUSTOMER", alert.accountId(), null, text, link, to,
-          to == null ? null : NoticeTexts.email(account.name(), text, List.of(), orderNoticeListener.absolute(link),
-              orderNoticeListener.contact())));
+          to == null ? null : NoticeTexts.email(account.name(), text, List.of(), emailParts.absolute(link),
+              emailParts.contact())));
     }
-    jdbcClient.sql("update notification.stock_alert set status = 'SENT', check_after = null, updated_at = now() where id in (:ids)")
+    jdbcClient.sql("""
+            update notification.stock_alert set status = 'SENT', check_after = null, updated_at = now()
+            where id in (:ids) and status = 'WAITING'""")
         .param("ids", alerts.stream().map(Alert::id).toList()).update();
   }
 }

@@ -60,8 +60,12 @@ public class Emails {
     if (sender == null) {
       return; // no mail server configured: the emails wait until there is one
     }
+    // A failure ends this run: when the mail server is down, every email would wait for the time limit in turn; the
+    // others are tried in the next run.
     for (Due due = take(); due != null; due = take()) {
-      send(sender, due);
+      if (!send(sender, due)) {
+        return;
+      }
     }
   }
 
@@ -85,20 +89,19 @@ public class Emails {
         .orElse(null));
   }
 
-  private void send(JavaMailSender sender, Due due) {
+  /**
+   * True if the mail server took the email. Only the sending is inside the try: an email that was sent is never
+   * counted as failed, so a problem with saving the result cannot send it a second time. Both results change only an
+   * email that is still PENDING, so a change made meanwhile is never overwritten.
+   */
+  private boolean send(JavaMailSender sender, Due due) {
+    SimpleMailMessage message = new SimpleMailMessage();
+    message.setFrom(settingsApi.text(NotificationSettings.SHOP_EMAIL));
+    message.setTo(due.recipient());
+    message.setSubject(due.subject());
+    message.setText(due.content());
     try {
-      SimpleMailMessage message = new SimpleMailMessage();
-      message.setFrom(settingsApi.text(NotificationSettings.SHOP_EMAIL));
-      message.setTo(due.recipient());
-      message.setSubject(due.subject());
-      message.setText(due.content());
       sender.send(message);
-      jdbcClient.sql("""
-              update notification.message_delivery
-              set status = 'SENT', attempts = attempts + 1, sent_at = :now, next_attempt_at = null, last_error = null,
-                  updated_at = now()
-              where id = :id""")
-          .param("now", clock.instant().atOffset(ZoneOffset.UTC)).param("id", due.id()).update();
     } catch (RuntimeException e) {
       int attempts = due.attempts() + 1;
       // Only the kind of failure is kept; the message of a mail server may repeat the address.
@@ -109,11 +112,19 @@ public class Emails {
               update notification.message_delivery
               set attempts = :attempts, last_error = :reason, status = cast(:status as notification.message_status),
                   next_attempt_at = cast(:next as timestamptz), updated_at = now()
-              where id = :id""")
+              where id = :id and status = 'PENDING'""")
           .param("attempts", attempts).param("reason", reason).param("status", giveUp ? "FAILED" : "PENDING")
           .param("next", giveUp ? null : clock.instant().plus(WAITS.get(attempts - 1)).toString()).param("id", due.id())
           .update();
+      return false;
     }
+    jdbcClient.sql("""
+            update notification.message_delivery
+            set status = 'SENT', attempts = attempts + 1, sent_at = :now, next_attempt_at = null, last_error = null,
+                updated_at = now()
+            where id = :id and status = 'PENDING'""")
+        .param("now", clock.instant().atOffset(ZoneOffset.UTC)).param("id", due.id()).update();
+    return true;
   }
 
   /** A FAILED email is tried again from the start. */

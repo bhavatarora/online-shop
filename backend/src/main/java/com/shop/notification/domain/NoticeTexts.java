@@ -85,9 +85,13 @@ final class NoticeTexts {
   record Contact(String name, String email, String phone, String address) {}
 
   private static String line(Line l) {
-    String kind = java.util.stream.Stream.of(l.size(), l.colour()).filter(s -> s != null && !s.isBlank())
-        .collect(Collectors.joining(", "));
+    String kind = variant(l.size(), l.colour());
     return "- " + l.quantity() + " × " + l.name() + (kind.isEmpty() ? "" : " (" + kind + ")");
+  }
+
+  /** "M, Blue", "M" or "Blue", or empty for an item that comes in one kind only; both can be null. */
+  static String variant(String size, String colour) {
+    return java.util.stream.Stream.of(size, colour).filter(s -> s != null && !s.isBlank()).collect(Collectors.joining(", "));
   }
 
   /**

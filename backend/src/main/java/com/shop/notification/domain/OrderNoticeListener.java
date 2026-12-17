@@ -2,12 +2,9 @@ package com.shop.notification.domain;
 
 import com.shop.customer.CustomerApi;
 import com.shop.customer.CustomerApi.AccountSummary;
-import com.shop.notification.NotificationSettings;
-import com.shop.notification.domain.NoticeTexts.Contact;
 import com.shop.notification.domain.NoticeTexts.Text;
 import com.shop.orders.OrderNotice;
 import com.shop.payments.RefundSent;
-import com.shop.settings.SettingsApi;
 import com.shop.shared.ShopProperties;
 import java.util.List;
 import java.util.UUID;
@@ -23,13 +20,13 @@ class OrderNoticeListener {
 
   private final Notices notices;
   private final CustomerApi customerApi;
-  private final SettingsApi settingsApi;
+  private final EmailParts emailParts;
   private final ShopProperties shopProperties;
 
-  OrderNoticeListener(Notices notices, CustomerApi customerApi, SettingsApi settingsApi, ShopProperties shopProperties) {
+  OrderNoticeListener(Notices notices, CustomerApi customerApi, EmailParts emailParts, ShopProperties shopProperties) {
     this.notices = notices;
     this.customerApi = customerApi;
-    this.settingsApi = settingsApi;
+    this.emailParts = emailParts;
     this.shopProperties = shopProperties;
   }
 
@@ -44,7 +41,7 @@ class OrderNoticeListener {
       String link = "/admin/orders/" + n.orderNumber();
       String to = shopProperties.adminNotifyEmail();
       notices.add(new Notices.NewNotice(n.eventId() + ":ADMIN", null, n.orderId(), forShop, link, to,
-          to == null ? null : NoticeTexts.email(null, forShop, n.lines(), absolute(link), contact())));
+          to == null ? null : NoticeTexts.email(null, forShop, n.lines(), emailParts.absolute(link), emailParts.contact())));
     }
   }
 
@@ -60,17 +57,6 @@ class OrderNoticeListener {
     AccountSummary account = customerApi.find(accountId).orElse(null);
     String to = account == null ? null : account.email();
     notices.add(new Notices.NewNotice(eventKey, accountId, orderId, text, link, to,
-        to == null ? null : NoticeTexts.email(account.name(), text, lines, absolute(link), contact())));
-  }
-
-  /** The shop name and contact details as they are in the settings now. */
-  Contact contact() {
-    return new Contact(settingsApi.text(NotificationSettings.SHOP_NAME), settingsApi.text(NotificationSettings.SHOP_EMAIL),
-        settingsApi.text(NotificationSettings.SHOP_PHONE), settingsApi.text(NotificationSettings.SHOP_ADDRESS));
-  }
-
-  String absolute(String path) {
-    String base = shopProperties.publicUrl().toString();
-    return (base.endsWith("/") ? base.substring(0, base.length() - 1) : base) + path;
+        to == null ? null : NoticeTexts.email(account.name(), text, lines, emailParts.absolute(link), emailParts.contact())));
   }
 }

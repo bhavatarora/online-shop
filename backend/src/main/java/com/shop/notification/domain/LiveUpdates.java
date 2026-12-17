@@ -10,6 +10,7 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.Duration;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -51,7 +52,7 @@ public class LiveUpdates {
     this.sessionValidity = sessionValidity;
   }
 
-  private record Viewer(SseEmitter emitter, UUID userId, String sessionId) {}
+  private record Viewer(String reader, SseEmitter emitter, UUID userId, String sessionId) {}
 
   /**
    * A new connection of a browser; {@code TOO_MANY_REQUESTS} for a user who has {@value #MAX_PER_USER} open already.
@@ -59,19 +60,30 @@ public class LiveUpdates {
    * @param reader the account ID, or {@code ADMIN} for the admins' list
    */
   public SseEmitter open(String reader, UUID userId, String sessionId) {
-    long open = viewers.values().stream().flatMap(Set::stream).filter(v -> v.userId().equals(userId)).count();
-    if (open >= MAX_PER_USER) {
-      throw new ApiException(ErrorCode.TOO_MANY_REQUESTS);
-    }
     SseEmitter emitter = new SseEmitter(OPEN_FOR.toMillis());
-    Viewer viewer = new Viewer(emitter, userId, sessionId);
-    Set<Viewer> set = viewers.computeIfAbsent(reader, r -> new CopyOnWriteArraySet<>());
-    set.add(viewer);
-    Runnable remove = () -> set.remove(viewer);
-    emitter.onCompletion(remove);
-    emitter.onTimeout(remove);
-    emitter.onError(e -> remove.run());
+    Viewer viewer = new Viewer(reader, emitter, userId, sessionId);
+    // Counting and adding together, so tabs that open at the same moment cannot pass the limit side by side.
+    synchronized (viewers) {
+      long open = viewers.values().stream().flatMap(Set::stream).filter(v -> v.userId().equals(userId)).count();
+      if (open >= MAX_PER_USER) {
+        throw new ApiException(ErrorCode.TOO_MANY_REQUESTS);
+      }
+      viewers.computeIfAbsent(reader, r -> new CopyOnWriteArraySet<>()).add(viewer);
+    }
+    emitter.onCompletion(() -> remove(viewer));
+    emitter.onTimeout(() -> remove(viewer));
+    emitter.onError(e -> remove(viewer));
     return emitter;
+  }
+
+  /** A reader without open connections leaves the map, so it does not grow with every account that ever looked. */
+  private void remove(Viewer viewer) {
+    synchronized (viewers) {
+      viewers.computeIfPresent(viewer.reader(), (reader, set) -> {
+        set.remove(viewer);
+        return set.isEmpty() ? null : set;
+      });
+    }
   }
 
   /** What arrives from PostgreSQL: the reader whose notices changed. */
@@ -84,11 +96,13 @@ public class LiveUpdates {
   /** Keeps connections open through proxies, and closes those whose login has ended meanwhile. */
   @Scheduled(fixedRate = 25_000, initialDelay = 25_000)
   public void heartbeat() {
+    // Several tabs of one browser share a login, which is checked once per round.
+    Map<String, Boolean> valid = new HashMap<>();
     viewers.values().forEach(set -> set.forEach(v -> {
-      if (sessionValidity.isValid(v.sessionId())) {
+      if (valid.computeIfAbsent(v.sessionId(), sessionValidity::isValid)) {
         send(v, SseEmitter.event().comment("heartbeat"));
       } else {
-        set.remove(v);
+        remove(v);
         v.emitter().complete();
       }
     }));
@@ -99,9 +113,14 @@ public class LiveUpdates {
       v.emitter().send(event);
     } catch (IOException | IllegalStateException e) {
       // The browser has gone; its connection ends here.
-      viewers.values().forEach(set -> set.remove(v));
+      remove(v);
       v.emitter().completeWithError(e);
     }
+  }
+
+  /** For tests: the readers that have open connections. */
+  java.util.Set<String> readers() {
+    return java.util.Set.copyOf(viewers.keySet());
   }
 
   int openConnections() {
@@ -141,7 +160,8 @@ public class LiveUpdates {
             }
           }
         }
-      } catch (SQLException e) {
+      } catch (SQLException | RuntimeException e) {
+        // Whatever went wrong, the listener carries on: without it no browser of this copy would hear of new notices.
         if (running) {
           log.warn("Listening for notices stopped; connecting again in {} seconds", RECONNECT_AFTER.toSeconds(), e);
           try {
@@ -157,9 +177,9 @@ public class LiveUpdates {
 
   /** For tests, so one test's open browsers do not count for the next. */
   void closeAll() {
-    viewers.values().forEach(set -> {
-      set.forEach(v -> v.emitter().complete());
-      set.clear();
-    });
+    synchronized (viewers) {
+      viewers.values().forEach(set -> set.forEach(v -> v.emitter().complete()));
+      viewers.clear();
+    }
   }
 }

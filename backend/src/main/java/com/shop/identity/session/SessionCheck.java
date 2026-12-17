@@ -1,7 +1,5 @@
 package com.shop.identity.session;
 
-import com.shop.identity.UserRole;
-import com.shop.identity.UserStatus;
 import com.shop.identity.data.AppUserRepository;
 import com.shop.shared.SessionValidity;
 import com.shop.shared.ShopProperties;
@@ -15,17 +13,13 @@ import org.springframework.stereotype.Component;
 class SessionCheck implements SessionValidity {
 
   private final ShopSessionRepository shopSessionRepository;
-  private final AppUserRepository appUserRepository;
-  private final ShopProperties shopProperties;
-  private final Clock clock;
+  private final LoginRules loginRules;
 
   SessionCheck(
       ShopSessionRepository shopSessionRepository, AppUserRepository appUserRepository, ShopProperties shopProperties,
       Clock clock) {
     this.shopSessionRepository = shopSessionRepository;
-    this.appUserRepository = appUserRepository;
-    this.shopProperties = shopProperties;
-    this.clock = clock;
+    this.loginRules = new LoginRules(appUserRepository, shopProperties, clock);
   }
 
   @Override
@@ -36,11 +30,6 @@ class SessionCheck implements SessionValidity {
         || !(session.getAttribute(Sessions.LOGIN_AT) instanceof Long loginMillis)) {
       return false;
     }
-    var state = appUserRepository.state(UUID.fromString(userId)).orElse(null);
-    if (state == null || !UserStatus.ACTIVE.name().equals(state.getStatus())) {
-      return false;
-    }
-    boolean admin = UserRole.ADMIN.name().equals(state.getRole());
-    return !clock.instant().isAfter(Instant.ofEpochMilli(loginMillis).plus(shopProperties.session().max(admin)));
+    return loginRules.check(UUID.fromString(userId), Instant.ofEpochMilli(loginMillis)) != null;
   }
 }

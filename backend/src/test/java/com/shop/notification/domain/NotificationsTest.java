@@ -458,4 +458,55 @@ class NotificationsTest {
     assertThat(jdbcClient.sql("select status from notification.stock_alert order by created_at").query(String.class).list())
         .containsExactly("EXPIRED", "CANCELLED");
   }
+
+  // Found in review
+
+  @Test
+  void anAlertThatHasExpiredIsNeverSentEvenWhenItsItemIsBack() throws Exception {
+    UUID cap = variant("Cap", 20_000, 0);
+    ok(send(ravi, HttpMethod.PUT, "/stock-alerts/" + cap, null, null));
+    jdbcClient.sql("update inventory.stock_level set on_hand = 3 where variant_id = :id").param("id", cap).update();
+    jdbcClient.sql("update notification.stock_alert set check_after = now() - interval '1 minute', expires_at = now() - interval '1 second'")
+        .update();
+    stockAlerts.checkDue();
+    assertThat(notices(ravisAccount)).isEmpty();
+    assertThat(jdbcClient.sql("select status from notification.stock_alert").query(String.class).single()).isEqualTo("EXPIRED");
+  }
+
+  @Test
+  void aFailingMailServerEndsTheRunInsteadOfWaitingForEveryEmail() throws Exception {
+    placed("COD"); // one email to Ravi and one to the shop
+    recordingMailSender.failing(true);
+    emails.sendDue();
+    assertThat(jdbcClient.sql("select attempts from notification.message_delivery order by attempts").query(Integer.class).list())
+        .containsExactly(0, 1);
+  }
+
+  @Test
+  void tabsOpeningAtTheSameMomentGetNoMoreThanFiveConnectionsAndClosedOnesLeaveNothingBehind() throws Exception {
+    UUID user = UUID.randomUUID();
+    java.util.concurrent.atomic.AtomicInteger refused = new java.util.concurrent.atomic.AtomicInteger();
+    try (var pool = java.util.concurrent.Executors.newFixedThreadPool(10)) {
+      List<java.util.concurrent.Callable<Void>> tabs = new java.util.ArrayList<>();
+      for (int i = 0; i < 10; i++) {
+        tabs.add(() -> {
+          try {
+            liveUpdates.open("reader-" + user, user, "session");
+          } catch (com.shop.shared.ApiException e) {
+            refused.incrementAndGet();
+          }
+          return null;
+        });
+      }
+      for (var f : pool.invokeAll(tabs)) {
+        f.get();
+      }
+    }
+    assertThat(liveUpdates.openConnections()).isEqualTo(LiveUpdates.MAX_PER_USER);
+    assertThat(refused.get()).isEqualTo(10 - LiveUpdates.MAX_PER_USER);
+    // The made-up login is not valid, so the heartbeat closes them the normal way, and nothing of the reader stays.
+    liveUpdates.heartbeat();
+    assertThat(liveUpdates.openConnections()).isZero();
+    assertThat(liveUpdates.readers()).isEmpty();
+  }
 }
