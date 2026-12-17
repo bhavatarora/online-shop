@@ -19,31 +19,3 @@ export const sampleShop: ShopInfo = {
   },
   paymentMethods: ["ONLINE", "COD"],
 };
-
-
-export const sampleNotices = [
-  {
-    id: "n1",
-    title: "Order shipped",
-    body: "Your order 261212-0937 has been shipped with Example Couriers. Tracking number: EXC123456789IN.",
-    link: "/orders/261212-0937",
-    read: false,
-    createdAt: "2026-12-13T09:20:00Z",
-  },
-  {
-    id: "n2",
-    title: "Refund sent",
-    body: "Your refund of ₹399 for order 261205-4821 has been sent. Your bank may take some time to show it.",
-    link: "/orders/261205-4821",
-    read: false,
-    createdAt: "2026-12-11T06:00:00Z",
-  },
-  {
-    id: "n3",
-    title: "Order delivered",
-    body: "Your order 261205-4821 has been delivered. Thank you for shopping with us.",
-    link: "/orders/261205-4821",
-    read: true,
-    createdAt: "2026-12-09T08:00:00Z",
-  },
-];

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AccountMenu } from "@/features/identity/AccountMenu";
+import { Bell } from "@/features/layout/Bell";
 import { useMe } from "@/features/identity/useMe";
 import { Logo } from "@/features/layout/Logo";
 import { mainButton } from "@/features/ui/button";
@@ -100,7 +101,10 @@ function AdminFrame({ shopName, children }: { shopName: string; children: React.
         </button>
         <Logo shopName={shopName} href="/admin/orders" />
         <span className="rounded-full bg-brand-light px-2 text-sm font-medium text-brand">Admin</span>
-        <div className="ml-auto"><AccountMenu /></div>
+        <div className="ml-auto flex items-center gap-1">
+          <Bell audience="admin" />
+          <AccountMenu />
+        </div>
       </header>
       <div className="flex flex-1">
         <aside className="hidden w-56 shrink-0 border-r border-line bg-grey lg:block">{menu}</aside>

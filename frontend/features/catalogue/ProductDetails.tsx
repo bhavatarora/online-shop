@@ -4,7 +4,11 @@ import Link from "next/link";
 import { useState } from "react";
 import { formatRupees } from "@/lib/format";
 import type { Product, ReturnPolicy } from "@/lib/types";
-import { mainButton } from "@/features/ui/button";
+import { mainButton, outlineButton } from "@/features/ui/button";
+import { ApiFailure } from "@/features/account/useAccount";
+import { useMe } from "@/features/identity/useMe";
+import { useStockAlert, useStockAlerts } from "@/features/notifications/useStockAlerts";
+import { loginUrl } from "@/lib/api/client";
 import { MAX_EACH } from "@/features/cart/cart-lines";
 import { cartFailureText, useCart } from "@/features/cart/useCart";
 import { Price } from "@/features/ui/Price";
@@ -93,11 +97,7 @@ export function ProductDetails({ product, returnPolicy }: { product: Product; re
       </div>
     );
   } else {
-    action = (
-      <button type="button" className={`${mainButton} w-full`} disabled>
-        Sold out
-      </button>
-    );
+    action = <NotifyMe variantId={variant.id} onMessage={setMessage} />;
   }
 
   return (
@@ -207,6 +207,49 @@ export function ProductDetails({ product, returnPolicy }: { product: Product; re
           <p className="text-sm text-ink">{returnPolicy.accepted ? returnPolicy.text : "This shop does not accept returns."}</p>
         </div>
       </section>
+    </div>
+  );
+}
+
+/**
+ * For a sold-out item: Notify me, or Cancel alert when the customer waits for it already. A visitor goes to the login
+ * first and comes back to this page.
+ */
+function NotifyMe({ variantId, onMessage }: {
+  variantId: string;
+  onMessage: (m: { good: boolean; text: string } | null) => void;
+}) {
+  const { data: me } = useMe();
+  const loggedIn = me?.loggedIn === true;
+  const alerts = useStockAlerts(loggedIn);
+  const alert = useStockAlert();
+  const waiting = alerts.data?.includes(variantId) ?? false;
+
+  const toggle = async () => {
+    if (!loggedIn) {
+      window.location.assign(loginUrl(window.location.pathname + window.location.search));
+      return;
+    }
+    onMessage(null);
+    try {
+      await alert.mutateAsync({ variantId, wait: !waiting });
+      onMessage({ good: true, text: waiting ? "Alert cancelled." : "We will tell you when it is back, by notification and email." });
+    } catch (e) {
+      const code = e instanceof ApiFailure ? e.error?.code : undefined;
+      onMessage({ good: false, text: code === "ITEM_AVAILABLE"
+        ? "It is back in stock already. Please reload the page to buy it."
+        : "Could not save the alert. Please try again." });
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="text-sm text-problem">Sold out</p>
+      <button type="button" className={waiting ? `${outlineButton} w-full` : `${mainButton} w-full`}
+        disabled={alert.isPending || (loggedIn && alerts.isPending)} onClick={toggle}>
+        {alert.isPending && <Spinner />}
+        {waiting ? "Cancel alert" : "Notify me"}
+      </button>
     </div>
   );
 }

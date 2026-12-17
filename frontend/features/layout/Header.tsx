@@ -5,7 +5,6 @@ import { Bell } from "./Bell";
 import { Logo } from "./Logo";
 import { SearchBox } from "./SearchBox";
 import { findShopInfo } from "@/lib/api/shop";
-import { sampleNotices } from "@/lib/sample-data";
 
 async function ShopLogo() {
   return <Logo shopName={(await findShopInfo())?.name ?? ""} />;
@@ -21,7 +20,7 @@ export function Header() {
         <SearchBox className="order-last w-full md:order-none md:ml-4 md:w-auto md:max-w-md md:flex-1" />
         <nav aria-label="Your shop" className="ml-auto flex items-center gap-1">
           <IfLoggedIn>
-            <Bell notices={sampleNotices} />
+            <Bell audience="customer" />
           </IfLoggedIn>
           <CartBadge />
           {/* It needs the page address, which for a product is known only when the page is asked for. */}
