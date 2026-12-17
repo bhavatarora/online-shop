@@ -10,7 +10,6 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.Duration;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -156,8 +155,11 @@ public class LiveUpdates {
     }
   }
 
-  /** For tests: the readers with an open connection. */
-  List<String> readers() {
-    return viewers.entrySet().stream().filter(e -> !e.getValue().isEmpty()).map(Map.Entry::getKey).toList();
+  /** For tests, so one test's open browsers do not count for the next. */
+  void closeAll() {
+    viewers.values().forEach(set -> {
+      set.forEach(v -> v.emitter().complete());
+      set.clear();
+    });
   }
 }
