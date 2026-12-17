@@ -118,19 +118,19 @@ class AdminOrdersController {
       long totalPaise, int itemCount, String firstItemName, String customerName, String phone, String city,
       List<Attention> attention, boolean highlighted) {}
 
-  record Customer(
+  record AdminOrderCustomer(
       UUID accountId,
       @Schema(types = {"string", "null"}) String name,
       @Schema(types = {"string", "null"}) String phone,
       @Schema(types = {"string", "null"}) String email) {}
 
-  record Address(
+  record AdminOrderAddress(
       String recipientName, String phone, String line1,
       @Schema(types = {"string", "null"}) String line2,
       @Schema(types = {"string", "null"}) String landmark,
       String city, IndianState state, String pinCode) {}
 
-  record Item(
+  record AdminOrderItem(
       UUID id, UUID variantId, String name,
       @Schema(types = {"string", "null"}) String size,
       @Schema(types = {"string", "null"}) String colour,
@@ -174,7 +174,7 @@ class AdminOrdersController {
       Instant createdAt) {}
 
   /** A note without a change of status has the same old and new status. */
-  record HistoryEntry(
+  record AdminOrderHistoryEntry(
       Instant at,
       @Schema(types = {"string", "null"}) OrderStatus oldStatus,
       OrderStatus newStatus,
@@ -183,7 +183,7 @@ class AdminOrdersController {
 
   record AdminOrder(
       String orderNumber, Instant placedAt, OrderStatus status, OrderSource source, PaymentMethod paymentMethod,
-      Customer customer, Address address, List<Item> items, long itemsTotalPaise, long discountPaise,
+      AdminOrderCustomer customer, AdminOrderAddress address, List<AdminOrderItem> items, long itemsTotalPaise, long discountPaise,
       @Schema(types = {"string", "null"}) String discountReason,
       long deliveryChargePaise, long totalPaise,
       @Schema(types = {"string", "null"}, format = "date-time") Instant expiresAt,
@@ -193,10 +193,10 @@ class AdminOrdersController {
       boolean restocked,
       @Schema(types = {"string", "null"}) String campaignSource,
       List<AdminPayment> payments, List<AdminShipment> shipments, List<AdminRefund> refunds, List<AdminReturn> returns,
-      List<AdminMessage> messages, List<HistoryEntry> history, List<Attention> attention, boolean highlighted,
+      List<AdminMessage> messages, List<AdminOrderHistoryEntry> history, List<Attention> attention, boolean highlighted,
       List<AdminAction> allowedActions) {}
 
-  record NoteForm(String note) {}
+  record OrderNoteForm(String note) {}
 
   record BookForm(String courierName, String trackingNumber, @Schema(types = {"string", "null"}) String trackingUrl) {}
 
@@ -314,9 +314,9 @@ class AdminOrdersController {
         .query((rs, i) -> new Head(new AdminOrder(rs.getString("order_number"), instant(rs, "created_at"),
             OrderStatus.valueOf(rs.getString("status")), OrderSource.valueOf(rs.getString("source")),
             PaymentMethod.valueOf(rs.getString("payment_method")),
-            new Customer(rs.getObject("account_id", UUID.class), rs.getString("account_name"),
+            new AdminOrderCustomer(rs.getObject("account_id", UUID.class), rs.getString("account_name"),
                 rs.getString("account_phone"), rs.getString("contact_email")),
-            new Address(rs.getString("ship_name"), rs.getString("ship_phone"), rs.getString("ship_line1"),
+            new AdminOrderAddress(rs.getString("ship_name"), rs.getString("ship_phone"), rs.getString("ship_line1"),
                 rs.getString("ship_line2"), rs.getString("ship_landmark"), rs.getString("ship_city"),
                 IndianState.valueOf(rs.getString("ship_state")), rs.getString("ship_pin_code")),
             List.of(), rs.getLong("items_total_paise"), rs.getLong("discount_paise"), rs.getString("discount_reason"),
@@ -334,9 +334,9 @@ class AdminOrdersController {
         history(id), o.attention(), o.highlighted(), adminOrdersApi.allowedActions(id));
   }
 
-  private List<Item> items(UUID orderId) {
+  private List<AdminOrderItem> items(UUID orderId) {
     return jdbcClient.sql("select * from orders.order_item where order_id = :id order by id").param("id", orderId)
-        .query((rs, i) -> new Item(rs.getObject("id", UUID.class), rs.getObject("variant_id", UUID.class),
+        .query((rs, i) -> new AdminOrderItem(rs.getObject("id", UUID.class), rs.getObject("variant_id", UUID.class),
             rs.getString("product_name"), rs.getString("size"), rs.getString("colour"), rs.getString("sku"),
             rs.getLong("mrp_paise"), rs.getLong("unit_price_paise"), rs.getInt("quantity"))).list();
   }
@@ -387,7 +387,7 @@ class AdminOrdersController {
         .list();
   }
 
-  private List<HistoryEntry> history(UUID orderId) {
+  private List<AdminOrderHistoryEntry> history(UUID orderId) {
     return jdbcClient.sql("""
             select h.created_at, cast(h.old_status as text) as old_status, cast(h.new_status as text) as new_status, h.note,
                    cast(h.actor_type as text) as actor_type,
@@ -398,7 +398,7 @@ class AdminOrdersController {
             left join customer.account actor on actor.id = u.account_id
             where h.order_id = :id order by h.id""")
         .param("id", orderId)
-        .query((rs, i) -> new HistoryEntry(instant(rs, "created_at"),
+        .query((rs, i) -> new AdminOrderHistoryEntry(instant(rs, "created_at"),
             rs.getString("old_status") == null ? null : OrderStatus.valueOf(rs.getString("old_status")),
             OrderStatus.valueOf(rs.getString("new_status")), rs.getString("note"),
             ActorType.valueOf(rs.getString("actor_type")), rs.getString("actor_name")))
@@ -423,7 +423,7 @@ class AdminOrdersController {
 
   @PostMapping("/{n}/cancel")
   @Operation(summary = "Cancel with a note; a packed order's items go back to stock, and what was paid is refunded")
-  public AdminOrder cancel(@PathVariable String n, @RequestBody NoteForm form) {
+  public AdminOrder cancel(@PathVariable String n, @RequestBody OrderNoteForm form) {
     adminOrdersApi.cancel(n, form.note(), actor());
     return order(n);
   }
@@ -444,7 +444,7 @@ class AdminOrdersController {
 
   @PostMapping("/{n}/attempt-failed")
   @Operation(summary = "The courier could not deliver this time and tries again")
-  public AdminOrder attemptFailed(@PathVariable String n, @RequestBody NoteForm form) {
+  public AdminOrder attemptFailed(@PathVariable String n, @RequestBody OrderNoteForm form) {
     adminOrdersApi.attemptFailed(n, form.note(), actor());
     return order(n);
   }
@@ -486,7 +486,7 @@ class AdminOrdersController {
 
   @PostMapping("/{n}/notes")
   @Operation(summary = "Add a note to the history")
-  public AdminOrder addNote(@PathVariable String n, @RequestBody NoteForm form) {
+  public AdminOrder addNote(@PathVariable String n, @RequestBody OrderNoteForm form) {
     adminOrdersApi.addNote(n, form.note(), actor());
     return order(n);
   }
