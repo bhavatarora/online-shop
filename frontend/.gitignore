@@ -45,3 +45,7 @@ next-env.d.ts
 /app/icon.svg
 /app/apple-icon.png
 /public/icons/
+
+# Playwright runs
+/test-results/
+/playwright-report/

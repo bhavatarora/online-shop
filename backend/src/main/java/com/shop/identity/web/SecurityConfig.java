@@ -5,6 +5,7 @@ import com.shop.identity.session.SessionAuthFilter;
 import com.shop.shared.ApiErrorWriter;
 import com.shop.shared.ErrorCode;
 import com.shop.shared.ShopProperties;
+import jakarta.servlet.DispatcherType;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -61,6 +62,9 @@ class SecurityConfig {
         .addFilterAfter(new SessionAuthFilter(appUserRepository, shopProperties, clock), SecurityContextHolderFilter.class)
         .addFilterAfter(new CsrfCookieFilter(), CsrfFilter.class)
         .authorizeHttpRequests(a -> a
+            // A live update that ends comes back through the filters once more; it was authorised when it opened, and
+            // the login check of each request does not run again for this second pass.
+            .dispatcherTypeMatchers(DispatcherType.ASYNC).permitAll()
             .requestMatchers(HttpMethod.GET, PUBLIC_GET).permitAll()
             .requestMatchers(HttpMethod.POST, PUBLIC_POST).permitAll()
             .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")

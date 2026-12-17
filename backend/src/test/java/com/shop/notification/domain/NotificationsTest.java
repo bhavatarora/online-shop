@@ -373,8 +373,11 @@ class NotificationsTest {
 
   @Test
   void aBrowserIsDisconnectedWhenTheLoginEndsAndAUserHasAtMostFiveConnections() throws Exception {
+    MvcResult first = null;
     for (int i = 0; i < LiveUpdates.MAX_PER_USER; i++) {
-      assertThat(ravi.get("/api/v1/events").getRequest().isAsyncStarted()).isTrue();
+      MvcResult stream = ravi.get("/api/v1/events");
+      assertThat(stream.getRequest().isAsyncStarted()).isTrue();
+      first = first == null ? stream : first;
     }
     assertThat(ravi.get("/api/v1/events").getResponse().getStatus()).isEqualTo(429);
     assertThat(liveUpdates.openConnections()).isEqualTo(LiveUpdates.MAX_PER_USER);
@@ -382,6 +385,8 @@ class NotificationsTest {
     ok(send(ravi, HttpMethod.POST, "/auth/logout", null, null));
     liveUpdates.heartbeat();
     assertThat(liveUpdates.openConnections()).isZero();
+    // The ended stream passes the filters once more; it must finish quietly, not be refused as a visitor.
+    assertThat(mockMvc.perform(MockMvcRequestBuilders.asyncDispatch(first)).andReturn().getResponse().getStatus()).isEqualTo(200);
     assertThat(new Browser(mockMvc).get("/api/v1/events").getResponse().getStatus()).isEqualTo(401);
   }
 

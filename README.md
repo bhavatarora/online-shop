@@ -117,3 +117,8 @@ PostgreSQL tool (pgAdmin comes with PostgreSQL), database `shop`.
 
 - Everything: `./mvnw verify` — backend tests (on the database `shop_test`), frontend unit tests, lint and build.
 - Backend only: `./mvnw -pl backend verify`. Frontend unit tests only: `npm test` in `frontend/`.
+- The five end-to-end flows in a browser, on a phone-sized screen: `npm run e2e` in `frontend/`. Once, first:
+  `npx playwright install chromium`. They start their own copy of the shop, so daily work is not touched: a backend
+  on port 8092 with the database `shop_test`, the frontend on port 3002 and a Mailpit on ports 8026 and 1026. Port
+  8092 must be free. A failed flow leaves screenshots and a trace in `frontend/test-results`; the report is in
+  `frontend/playwright-report`.
