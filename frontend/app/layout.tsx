@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Hind } from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/features/identity/Providers";
-import { findShopInfo } from "@/lib/api/shop";
+import { cachedShopName } from "@/lib/api/shop";
 import { publicUrl } from "@/lib/site";
 
 const hind = Hind({
@@ -14,7 +14,7 @@ const hind = Hind({
 
 /** The shop name comes from the settings, so it can change without a release. */
 export async function generateMetadata(): Promise<Metadata> {
-  const name = (await findShopInfo())?.name ?? "Online shop";
+  const name = (await cachedShopName()) ?? "Online shop";
   return {
     metadataBase: new URL(publicUrl),
     title: { default: name, template: `%s · ${name}` },

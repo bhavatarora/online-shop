@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { Loading } from "@/features/ui/Spinner";
 import { InfoPage } from "@/features/info/InfoPage";
 import { getShopInfo } from "@/lib/api/shop";
 
 export const metadata: Metadata = { title: "About us", alternates: { canonical: "/about" } };
 
-export default async function AboutPage() {
+async function AboutContent() {
   const shop = await getShopInfo();
   return (
     <InfoPage title={`About ${shop.name}`} updated="17 December 2026">
@@ -19,5 +21,13 @@ export default async function AboutPage() {
         <li>Quick answers: write or call us, and a person replies.</li>
       </ul>
     </InfoPage>
+  );
+}
+
+export default function AboutPage() {
+  return (
+    <Suspense fallback={<Loading>Loading…</Loading>}>
+      <AboutContent />
+    </Suspense>
   );
 }

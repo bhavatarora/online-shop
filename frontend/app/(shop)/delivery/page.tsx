@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { Loading } from "@/features/ui/Spinner";
 import { InfoPage, deliveryText, paymentText } from "@/features/info/InfoPage";
 import { getShopInfo } from "@/lib/api/shop";
 
 export const metadata: Metadata = { title: "Delivery", alternates: { canonical: "/delivery" } };
 
-export default async function DeliveryPage() {
+async function DeliveryContent() {
   const shop = await getShopInfo();
   return (
     <InfoPage title="Delivery" updated="17 December 2026">
@@ -20,5 +22,13 @@ export default async function DeliveryPage() {
       <h2>Paying</h2>
       <p>{paymentText(shop)} Cash orders are confirmed by us before they are packed.</p>
     </InfoPage>
+  );
+}
+
+export default function DeliveryPage() {
+  return (
+    <Suspense fallback={<Loading>Loading…</Loading>}>
+      <DeliveryContent />
+    </Suspense>
   );
 }

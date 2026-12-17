@@ -432,7 +432,10 @@ class NotificationsTest {
     UUID cap = variant("Cap", 20_000, 0);
     ok(send(ravi, HttpMethod.PUT, "/stock-alerts/" + cap, null, null));
     jdbcClient.sql("update inventory.stock_level set on_hand = 1 where variant_id = :id").param("id", cap).update();
-    transactionTemplate.executeWithoutResult(tx -> stockAlerts.on(new com.shop.inventory.VariantBackInStock(cap)));
+    stockAlerts.on(new com.shop.inventory.VariantBackInStock(cap));
+    // The listener runs in the background, like every event listener; wait until it has set the check.
+    await().atMost(Duration.ofSeconds(10)).until(() -> jdbcClient.sql(
+        "select check_after is not null from notification.stock_alert where status = 'WAITING'").query(Boolean.class).single());
     jdbcClient.sql("update inventory.stock_level set on_hand = 0 where variant_id = :id").param("id", cap).update();
     testClock.advance(Duration.ofMinutes(11));
     stockAlerts.checkDue();

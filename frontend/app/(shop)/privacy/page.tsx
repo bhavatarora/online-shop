@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { Loading } from "@/features/ui/Spinner";
 import { ContactDetails, InfoPage } from "@/features/info/InfoPage";
 import { getShopInfo } from "@/lib/api/shop";
 
 export const metadata: Metadata = { title: "Privacy", alternates: { canonical: "/privacy" } };
 
-export default async function PrivacyPage() {
+async function PrivacyContent() {
   const shop = await getShopInfo();
   return (
     <InfoPage title="Privacy" updated="17 December 2026">
@@ -27,5 +29,13 @@ export default async function PrivacyPage() {
       <h2>Questions</h2>
       <ContactDetails shop={shop} />
     </InfoPage>
+  );
+}
+
+export default function PrivacyPage() {
+  return (
+    <Suspense fallback={<Loading>Loading…</Loading>}>
+      <PrivacyContent />
+    </Suspense>
   );
 }

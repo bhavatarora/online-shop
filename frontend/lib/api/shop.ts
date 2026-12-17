@@ -1,3 +1,4 @@
+import { cacheLife } from "next/cache";
 import { connection } from "next/server";
 import { cache } from "react";
 import { serverApi, type Schemas } from "./client";
@@ -45,4 +46,19 @@ export const findShopInfo = cache(() => getShopInfo().catch(() => null));
 export async function getProductUrls(page: number): Promise<Schemas["PageProductUrl"]> {
   const { data, response } = await (await freshApi()).GET("/api/v1/product-urls", { params: { query: { page } } });
   return required(data, response.status, "the product addresses");
+}
+
+/**
+ * The shop name for page titles and the manifest. Titles are part of the page shell that Next.js prepares ahead, so the
+ * name is kept for a minute instead of being asked on every request; a backend that cannot be reached gives null.
+ */
+export async function cachedShopName(): Promise<string | null> {
+  "use cache";
+  cacheLife({ stale: 60, revalidate: 60, expire: 300 });
+  try {
+    const { data } = await serverApi().GET("/api/v1/shop-info");
+    return data?.name ?? null;
+  } catch {
+    return null;
+  }
 }

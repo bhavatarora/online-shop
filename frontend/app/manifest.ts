@@ -1,9 +1,9 @@
 import type { MetadataRoute } from "next";
-import { findShopInfo } from "@/lib/api/shop";
+import { cachedShopName } from "@/lib/api/shop";
 
 /** Makes the shop installable on a phone's home screen; there is no offline mode. */
 export default async function manifest(): Promise<MetadataRoute.Manifest> {
-  const name = (await findShopInfo())?.name ?? "Online shop";
+  const name = (await cachedShopName()) ?? "Online shop";
   return {
     name,
     short_name: name,

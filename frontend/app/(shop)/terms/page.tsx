@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { Loading } from "@/features/ui/Spinner";
 import Link from "next/link";
 import { InfoPage, paymentText } from "@/features/info/InfoPage";
 import { getShopInfo } from "@/lib/api/shop";
 
 export const metadata: Metadata = { title: "Terms", alternates: { canonical: "/terms" } };
 
-export default async function TermsPage() {
+async function TermsContent() {
   const shop = await getShopInfo();
   return (
     <InfoPage title="Terms of sale" updated="17 December 2026">
@@ -23,5 +25,13 @@ export default async function TermsPage() {
         <Link href="/returns" className="text-brand underline">Returns</Link>.
       </p>
     </InfoPage>
+  );
+}
+
+export default function TermsPage() {
+  return (
+    <Suspense fallback={<Loading>Loading…</Loading>}>
+      <TermsContent />
+    </Suspense>
   );
 }

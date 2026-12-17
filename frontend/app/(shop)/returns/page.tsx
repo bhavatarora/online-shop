@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { Loading } from "@/features/ui/Spinner";
 import { ContactDetails, InfoPage, reasonsText } from "@/features/info/InfoPage";
 import { getShopInfo } from "@/lib/api/shop";
 
 export const metadata: Metadata = { title: "Returns", alternates: { canonical: "/returns" } };
 
-export default async function ReturnsPage() {
+async function ReturnsContent() {
   const shop = await getShopInfo();
   const policy = shop.returnPolicy;
   return (
@@ -30,5 +32,13 @@ export default async function ReturnsPage() {
         <p>We do not accept returns at the moment. If something is wrong with your order, please contact us.</p>
       )}
     </InfoPage>
+  );
+}
+
+export default function ReturnsPage() {
+  return (
+    <Suspense fallback={<Loading>Loading…</Loading>}>
+      <ReturnsContent />
+    </Suspense>
   );
 }
