@@ -31,3 +31,29 @@ export function addressErrors(a: AddressInput): Partial<Record<keyof AddressInpu
   if (!isPinCode(a.pinCode)) e.pinCode = "Enter a 6-digit PIN code that does not start with 0.";
   return e;
 }
+
+/** What a number field keeps of the typed text: digits only, at most `max` of them. */
+export const digitsOnly = (text: string, max: number) => text.replace(/\D/g, "").slice(0, max);
+
+/**
+ * What a mobile number field keeps: its 10 digits. A pasted +91 or 0091 in front is dropped, and so is 91 in front of a
+ * pasted 12-digit number; typing never goes beyond 10 digits.
+ */
+export function mobileDigits(text: string): string {
+  const t = text.trim().replace(/[\s-]/g, "");
+  let d = t.startsWith("+91") ? t.slice(3) : t.startsWith("0091") ? t.slice(4) : t;
+  d = d.replace(/\D/g, "");
+  if (d.length === 12 && d.startsWith("91")) d = d.slice(2);
+  return d.slice(0, 10);
+}
+
+/** For fields that take the 10 digits only, without +91. */
+export function mobileError(digits: string): string | undefined {
+  if (digits.trim() === "") return "Enter the 10-digit mobile number.";
+  if (!/^\d{10}$/.test(digits)) return "The mobile number has 10 digits.";
+  if (!/^[6-9]/.test(digits)) return "An Indian mobile number starts with 6, 7, 8 or 9.";
+  return undefined;
+}
+
+/** A plain check that catches typing mistakes in an email address. */
+export const isEmail = (text: string) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(text.trim());

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { browserApi, type ApiError, type Schemas } from "@/lib/api/client";
-import { addressErrors, normalisePhone, type AddressInput } from "@/lib/address-rules";
+import { addressErrors, digitsOnly, isEmail, mobileDigits, mobileError, type AddressInput } from "@/lib/address-rules";
 import { INDIAN_STATES } from "@/lib/indian-states";
 import { formatPhone, formatRupees } from "@/lib/format";
 import { ApiFailure } from "@/features/account/useAccount";
@@ -22,7 +22,13 @@ type Line = { variantId: string; name: string; size?: string | null; colour?: st
 type Customer = { accountId: string; name: string; phone?: string | null };
 type Quote = Schemas["OutsideOrderQuote"];
 
-const input = "min-h-11 w-full rounded-[8px] border border-line bg-page px-3 focus:border-brand focus:outline-none";
+const input =
+  "min-h-11 w-full rounded-[8px] border border-line bg-page px-3 focus:border-brand focus:outline-none aria-[invalid=true]:border-problem";
+
+/** The message under a field, once the admin has left it or pressed Place order. */
+function FieldError({ id, message }: { id: string; message?: string }) {
+  return message ? <span id={id} className="text-sm font-normal text-problem">{message}</span> : null;
+}
 const section = "flex flex-col gap-3 rounded-[8px] border border-line p-4";
 const EMPTY: AddressInput = { recipientName: "", phone: "", line1: "", line2: "", landmark: "", city: "", state: "", pinCode: "" };
 
@@ -82,6 +88,8 @@ export function NewOrderView() {
 
   const [problems, setProblems] = useState<string[]>([]);
   const [placing, setPlacing] = useState(false);
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
+  const [submitted, setSubmitted] = useState(false);
 
   const customers = useCustomers(customerQ, 1);
   const stock = useStock(itemQ, "ALL", 1);
@@ -123,20 +131,36 @@ export function NewOrderView() {
   const overridable = warnings.some((w) => w === "AREA_NOT_SERVED" || w === "ABOVE_COD_LIMIT");
   const lineProblem = (variantId: string) => quote.data?.items.find((i) => i.variantId === variantId);
 
+  /** Mistakes of each field, checked as the admin types; shown once the field is left or the order is placed. */
+  const fieldErrors: Record<string, string | undefined> = {
+    ...(mode === "new" ? {
+      "newCustomer.name": newCustomer.name.trim() ? undefined : "Enter the customer's name.",
+      "newCustomer.phone": mobileError(newCustomer.phone),
+      "newCustomer.email": newCustomer.email.trim() && !isEmail(newCustomer.email)
+        ? "Enter an email address such as name@example.com." : undefined,
+    } : {}),
+    ...Object.fromEntries(Object.entries(addressErrors(address)).map(([k, v]) => [`address.${k}`, v])),
+    "address.phone": mobileError(address.phone),
+    reference: method === "DIRECT" && !reference.trim() ? "Enter the reference of the payment." : undefined,
+    discount: discountPaise === null ? "Enter the discount in rupees, such as 100 or 99.50." : undefined,
+    discountReason: (discountPaise ?? 0) > 0 && !discountReason.trim() ? "Enter why there is a discount." : undefined,
+  };
+  const shown = (field: string) => (touched[field] || submitted ? fieldErrors[field] : undefined);
+  const touch = (field: string) => setTouched((t) => ({ ...t, [field]: true }));
+  /** The attributes that mark a field and link it to its message. */
+  const marks = (field: string) => ({
+    onBlur: () => touch(field),
+    "aria-invalid": Boolean(shown(field)),
+    "aria-describedby": shown(field) ? `${field}-error` : undefined,
+  });
+
   /** The browser's own checks, so most mistakes show before anything is sent. */
   function mistakes(): string[] {
     const list: string[] = [];
     if (mode === "existing" && !customer) list.push("Choose the customer.");
-    if (mode === "new") {
-      if (!newCustomer.name.trim()) list.push("Enter the new customer's name.");
-      if (!normalisePhone(newCustomer.phone)) list.push("Enter the new customer's 10-digit mobile number.");
-    }
     if (lines.length === 0) list.push("Add at least one item.");
     if (lines.some((l) => l.quantity < 1 || l.quantity > 1000)) list.push("Each quantity must be from 1 to 1,000.");
-    list.push(...Object.values(addressErrors(address)).filter((m): m is string => Boolean(m)));
-    if (method === "DIRECT" && !reference.trim()) list.push("Enter the reference of the payment.");
-    if (discountPaise === null) list.push("Enter the discount in rupees, such as 100 or 99.50.");
-    if ((discountPaise ?? 0) > 0 && !discountReason.trim()) list.push("Enter why there is a discount.");
+    if (Object.values(fieldErrors).some(Boolean)) list.push("Please correct the fields marked in red.");
     if (quote.data?.items.some((i) => i.problem)) list.push("Some items are not sold or not in stock; change them first.");
     if (warnings.includes("COD_DISABLED") && method === "COD") list.push(WARNINGS.COD_DISABLED);
     if (overridable && !override) list.push("Tick the box to enter the order beyond the limits, or change it.");
@@ -144,6 +168,7 @@ export function NewOrderView() {
   }
 
   async function place() {
+    setSubmitted(true);
     const found = mistakes();
     setProblems(found);
     if (found.length > 0 || !quote.data) return;
@@ -245,20 +270,27 @@ export function NewOrderView() {
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="flex flex-col gap-1 text-sm font-medium">
               Name
-              <input maxLength={100} value={newCustomer.name} className={input}
+              <input maxLength={100} value={newCustomer.name} className={input} {...marks("newCustomer.name")}
                 onChange={(e) => setNewCustomer({ ...newCustomer, name: e.target.value })}
-                onBlur={() => fillAddress(newCustomer.name, normalisePhone(newCustomer.phone))} />
+                onBlur={() => { touch("newCustomer.name"); fillAddress(newCustomer.name, newCustomer.phone); }} />
+              <FieldError id="newCustomer.name-error" message={shown("newCustomer.name")} />
             </label>
             <label className="flex flex-col gap-1 text-sm font-medium">
-              Mobile number
-              <input inputMode="tel" maxLength={15} value={newCustomer.phone} className={input}
-                onChange={(e) => setNewCustomer({ ...newCustomer, phone: e.target.value })}
-                onBlur={() => fillAddress(newCustomer.name, normalisePhone(newCustomer.phone))} />
+              Mobile number <span className="font-normal text-muted">(10 digits)</span>
+              <input inputMode="numeric" autoComplete="tel-national" maxLength={16} placeholder="9876543210"
+                value={newCustomer.phone} className={input} {...marks("newCustomer.phone")}
+                onChange={(e) => setNewCustomer({ ...newCustomer, phone: mobileDigits(e.target.value) })}
+                onBlur={() => {
+                  touch("newCustomer.phone");
+                  if (!mobileError(newCustomer.phone)) fillAddress(newCustomer.name, newCustomer.phone);
+                }} />
+              <FieldError id="newCustomer.phone-error" message={shown("newCustomer.phone")} />
             </label>
             <label className="flex flex-col gap-1 text-sm font-medium sm:col-span-2">
               Email <span className="font-normal text-muted">(optional)</span>
-              <input type="email" maxLength={254} value={newCustomer.email} className={input}
+              <input type="email" maxLength={254} value={newCustomer.email} className={input} {...marks("newCustomer.email")}
                 onChange={(e) => setNewCustomer({ ...newCustomer, email: e.target.value })} />
+              <FieldError id="newCustomer.email-error" message={shown("newCustomer.email")} />
             </label>
           </div>
         )}
@@ -340,7 +372,7 @@ export function NewOrderView() {
         <div className="grid gap-3 sm:grid-cols-2">
           {([
             ["recipientName", "Full name", 100, ""],
-            ["phone", "Mobile number", 15, "tel"],
+            ["phone", "Mobile number (10 digits)", 16, "numeric"],
             ["line1", "House number and street", 150, ""],
             ["line2", "Area (optional)", 150, ""],
             ["landmark", "Landmark (optional)", 100, ""],
@@ -350,15 +382,24 @@ export function NewOrderView() {
             <label key={field} className={`flex flex-col gap-1 text-sm font-medium ${field.startsWith("line") ? "sm:col-span-2" : ""}`}>
               {label}
               <input maxLength={max} inputMode={mode || undefined} value={address[field] ?? ""} className={input}
-                onChange={(e) => setAddress({ ...address, [field]: e.target.value })} />
+                {...marks(`address.${field}`)}
+                onChange={(e) => {
+                  // Number fields keep only digits: 10 for the mobile number, 6 for the PIN code.
+                  const v = field === "phone" ? mobileDigits(e.target.value)
+                    : field === "pinCode" ? digitsOnly(e.target.value, 6) : e.target.value;
+                  setAddress({ ...address, [field]: v });
+                }} />
+              <FieldError id={`address.${field}-error`} message={shown(`address.${field}`)} />
             </label>
           ))}
           <label className="flex flex-col gap-1 text-sm font-medium">
             State
-            <select value={address.state} onChange={(e) => setAddress({ ...address, state: e.target.value as AddressInput["state"] })} className={input}>
+            <select value={address.state} className={input} {...marks("address.state")}
+              onChange={(e) => { setAddress({ ...address, state: e.target.value as AddressInput["state"] }); touch("address.state"); }}>
               <option value="">Choose…</option>
               {INDIAN_STATES.map((s) => <option key={s.code} value={s.code}>{s.name}</option>)}
             </select>
+            <FieldError id="address.state-error" message={shown("address.state")} />
           </label>
         </div>
       </section>
@@ -378,18 +419,24 @@ export function NewOrderView() {
         {method === "DIRECT" && (
           <label className="flex flex-col gap-1 text-sm font-medium">
             Payment reference
-            <input maxLength={100} value={reference} onChange={(e) => setReference(e.target.value)} className={input} />
+            <input maxLength={100} value={reference} onChange={(e) => setReference(e.target.value)} className={input}
+              {...marks("reference")} />
+            <FieldError id="reference-error" message={shown("reference")} />
           </label>
         )}
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="flex flex-col gap-1 text-sm font-medium">
             Discount in rupees <span className="font-normal text-muted">(optional)</span>
-            <input inputMode="decimal" value={discountText} onChange={(e) => setDiscountText(e.target.value)} className={input} />
+            <input inputMode="decimal" maxLength={12} value={discountText} className={input} {...marks("discount")}
+              onChange={(e) => setDiscountText(e.target.value.replace(/[^\d.,]/g, ""))} />
+            <FieldError id="discount-error" message={shown("discount")} />
           </label>
           {(discountPaise ?? 0) > 0 && (
             <label className="flex flex-col gap-1 text-sm font-medium">
               Reason for the discount
-              <input maxLength={200} value={discountReason} onChange={(e) => setDiscountReason(e.target.value)} className={input} />
+              <input maxLength={200} value={discountReason} onChange={(e) => setDiscountReason(e.target.value)} className={input}
+                {...marks("discountReason")} />
+              <FieldError id="discountReason-error" message={shown("discountReason")} />
             </label>
           )}
         </div>
