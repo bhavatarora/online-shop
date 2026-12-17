@@ -86,7 +86,8 @@ export function NewOrderView() {
   const [discountReason, setDiscountReason] = useState("");
   const [override, setOverride] = useState(false);
 
-  const [problems, setProblems] = useState<string[]>([]);
+  /** What the server refused, with the form as it was then; it disappears once anything in the form changes. */
+  const [refused, setRefused] = useState<{ message: string; form: string } | null>(null);
   const [placing, setPlacing] = useState(false);
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [submitted, setSubmitted] = useState(false);
@@ -167,11 +168,18 @@ export function NewOrderView() {
     return list;
   }
 
+  // After the first Place order, the list of what is missing follows every change at once.
+  const formNow = JSON.stringify([mode, customer, newCustomer, source, lines, address, method, reference, discountText,
+    discountReason, override]);
+  const problems = [
+    ...(submitted ? mistakes() : []),
+    ...(refused && refused.form === formNow ? [refused.message] : []),
+  ];
+
   async function place() {
     setSubmitted(true);
-    const found = mistakes();
-    setProblems(found);
-    if (found.length > 0 || !quote.data) return;
+    setRefused(null);
+    if (mistakes().length > 0 || !quote.data) return;
     setPlacing(true);
     try {
       const { data, error } = await browserApi().POST("/api/v1/admin/orders", {
@@ -196,7 +204,7 @@ export function NewOrderView() {
       queryClient.invalidateQueries({ queryKey: ["admin", "stock"] });
       router.push(`/admin/orders/${data.orderNumber}`);
     } catch (e) {
-      setProblems([placeProblem(e)]);
+      setRefused({ message: placeProblem(e), form: formNow });
       if (e instanceof ApiFailure && e.error?.code === "TOTAL_CHANGED") void quote.refetch();
       setPlacing(false);
     }
@@ -232,6 +240,7 @@ export function NewOrderView() {
             </div>
           ) : (
             <>
+              {submitted && <p className="text-sm text-problem">Choose the customer, or add a new one.</p>}
               <form role="search" className="flex w-full sm:w-96"
                 onSubmit={(e) => { e.preventDefault(); setCustomerQ(customerTyped.trim()); }}>
                 <label htmlFor="customer-search" className="sr-only">Search customers by name, phone or email</label>
@@ -338,7 +347,9 @@ export function NewOrderView() {
           )
         )}
         {lines.length === 0 ? (
-          <p className="text-sm text-muted">No items yet. Search above and add them.</p>
+          <p className={`text-sm ${submitted ? "text-problem" : "text-muted"}`}>
+            {submitted ? "Add at least one item: search above and click it." : "No items yet. Search above and add them."}
+          </p>
         ) : (
           <ul className="flex flex-col divide-y divide-line rounded-[8px] border border-line">
             {lines.map((l) => {
