@@ -110,7 +110,10 @@ export function NewOrderView() {
       phone: a.phone || (phone ? phone.replace(/^\+91/, "") : ""),
     }));
 
+  // After a pick the search starts empty again, ready for the next item.
   const addLine = (row: Schemas["StockRow"]) => {
+    setItemTyped("");
+    setItemQ("");
     setLines((before) => before.some((l) => l.variantId === row.variantId)
       ? before.map((l) => (l.variantId === row.variantId ? { ...l, quantity: l.quantity + 1 } : l))
       : [...before, { variantId: row.variantId, name: row.productName, size: row.size, colour: row.colour, quantity: 1 }]);
@@ -225,6 +228,8 @@ export function NewOrderView() {
                           onClick={() => {
                             setCustomer({ accountId: c.accountId, name: c.name || "(no name)", phone: c.phone });
                             fillAddress(c.name ?? "", c.phone);
+                            setCustomerTyped("");
+                            setCustomerQ("");
                           }}>
                           <span className="font-medium">{c.name || "(no name)"}</span>
                           <span className="text-muted">{c.phone ? formatPhone(c.phone) : c.email ?? ""}</span>
