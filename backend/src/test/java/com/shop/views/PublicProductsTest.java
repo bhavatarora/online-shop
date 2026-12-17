@@ -252,4 +252,16 @@ class PublicProductsTest {
     }
     return (int) appender.list.stream().filter(e -> e.getFormattedMessage().startsWith("Executing prepared SQL statement")).count();
   }
+
+  @Test
+  void theSitemapListsEveryPublishedProductAndNothingElse() throws Exception {
+    published("Linen shirt");
+    product("Draft cap", "DRAFT", 10_000, null);
+    product("Old bottle", "ARCHIVED", 10_000, null);
+    published("Steel bottle");
+    MvcResult urls = get("/product-urls");
+    assertThat(PublicProductsTest.<List<String>>at(urls, "$.items[*].slug")).containsExactly("linen-shirt", "steel-bottle");
+    assertThat(PublicProductsTest.<Integer>at(urls, "$.size")).isEqualTo(1000);
+    assertThat(PublicProductsTest.<List<String>>at(urls, "$.items[*].updatedAt")).allMatch(t -> t.endsWith("Z"));
+  }
 }

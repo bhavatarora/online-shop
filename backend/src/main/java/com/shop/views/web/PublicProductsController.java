@@ -12,6 +12,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.HashMap;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -91,6 +92,26 @@ class PublicProductsController {
                          order by sort_order, id limit 1) i on true
       where p.status = 'PUBLISHED'
       """.formatted(IN_STOCK);
+
+  record ProductUrl(String slug, Instant updatedAt) {}
+
+  private static final int URLS_PER_PAGE = 1000;
+
+  /** Every published product, oldest first so the pages stay the same as products are added. */
+  @GetMapping("/product-urls")
+  @Operation(summary = "The addresses of all published products, 1,000 per page, for the sitemap")
+  @Transactional(readOnly = true)
+  public Page<ProductUrl> productUrls(@RequestParam(required = false) Integer page) {
+    PageQuery query = PageQuery.of(page, URLS_PER_PAGE);
+    long total = jdbcClient.sql("select count(*) from catalogue.product where status = 'PUBLISHED'")
+        .query(Long.class).single();
+    List<ProductUrl> urls = jdbcClient.sql("""
+            select slug, updated_at from catalogue.product where status = 'PUBLISHED'
+            order by first_published_at, id limit :limit offset :offset""")
+        .param("limit", query.size()).param("offset", query.offset())
+        .query((rs, i) -> new ProductUrl(rs.getString("slug"), rs.getTimestamp("updated_at").toInstant())).list();
+    return Page.of(urls, query, total);
+  }
 
   @GetMapping("/home")
   @Operation(summary = "Featured products by their position, and the newest ones; at most 12 each")

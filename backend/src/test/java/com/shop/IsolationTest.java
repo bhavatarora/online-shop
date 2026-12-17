@@ -42,6 +42,7 @@ class IsolationTest {
       "POST /api/v1/dev/pay/{ref}",
       "GET /api/v1/products",
       "GET /api/v1/products/{slug}",
+      "GET /api/v1/product-urls",
       "GET /api/v1/me",
       "GET /api/v1/media/products/{productId}/{imageId}/{width}.jpg",
       "GET /api/v1/auth/google",

@@ -5,12 +5,52 @@ import { notFound } from "next/navigation";
 import { ProductDetails } from "@/features/catalogue/ProductDetails";
 import { Loading } from "@/features/ui/Spinner";
 import { getProduct, getShopInfo } from "@/lib/api/shop";
+import { publicUrl } from "@/lib/site";
 
 export async function generateMetadata({ params }: PageProps<"/products/[slug]">): Promise<Metadata> {
   const { slug } = await params;
   // If the backend cannot be reached, the page itself shows the error.
   const product = await getProduct(slug).catch(() => null);
-  return { title: product?.name ?? "Product" };
+  if (!product) return { title: "Product" };
+  const image = product.images[0];
+  return {
+    title: product.name,
+    description: summary(product.description),
+    alternates: { canonical: `/products/${product.slug}` },
+    openGraph: {
+      title: product.name,
+      description: summary(product.description),
+      images: image ? [{ url: `${image.baseUrl}/800.jpg`, alt: image.alt }] : [],
+    },
+  };
+}
+
+/** The first sentence or so of the description, for search results and shared links. */
+function summary(text: string): string {
+  const plain = text.replace(/\s+/g, " ").trim();
+  return plain.length <= 160 ? plain : `${plain.slice(0, 157).replace(/\s+\S*$/, "")}…`;
+}
+
+/** What search engines read about the product: name, photos and the price in rupees, with whether it is in stock. */
+function StructuredData({ product }: { product: NonNullable<Awaited<ReturnType<typeof getProduct>>> }) {
+  const data = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: product.name,
+    description: summary(product.description),
+    image: product.images.map((i) => `${publicUrl}${i.baseUrl}/800.jpg`),
+    sku: product.id,
+    offers: {
+      "@type": "Offer",
+      url: `${publicUrl}/products/${product.slug}`,
+      priceCurrency: "INR",
+      price: (product.pricePaise / 100).toFixed(2),
+      availability: product.variants.some((v) => v.inStock) ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+    },
+  };
+  // The JSON is escaped where it could end the script element early.
+  const json = JSON.stringify(data).replace(/</g, "\\u003c");
+  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: json }} />;
 }
 
 async function ProductContent({ params }: { params: PageProps<"/products/[slug]">["params"] }) {
@@ -27,6 +67,7 @@ async function ProductContent({ params }: { params: PageProps<"/products/[slug]"
         <span>{product.name}</span>
       </nav>
       <ProductDetails key={product.id} product={product} returnPolicy={shop.returnPolicy} />
+      <StructuredData product={product} />
     </>
   );
 }

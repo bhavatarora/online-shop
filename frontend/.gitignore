@@ -43,3 +43,5 @@ next-env.d.ts
 # Copied from ../brand/logo.svg by scripts/copy-brand.mjs
 /public/logo.svg
 /app/icon.svg
+/app/apple-icon.png
+/public/icons/

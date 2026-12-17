@@ -1003,6 +1003,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/product-urls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The addresses of all published products, 1,000 per page, for the sitemap */
+        get: operations["productUrls"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/orders/{n}": {
         parameters: {
             query?: never;
@@ -2100,6 +2117,22 @@ export interface components {
             inStock: boolean;
             /** Format: int32 */
             maxQuantity: number;
+        };
+        PageProductUrl: {
+            items: components["schemas"]["ProductUrl"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalItems: number;
+            /** Format: int32 */
+            totalPages: number;
+        };
+        ProductUrl: {
+            slug: string;
+            /** Format: date-time */
+            updatedAt: string;
         };
         OrderRow: {
             orderNumber: string;
@@ -4027,6 +4060,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Product"];
+                };
+            };
+        };
+    };
+    productUrls: {
+        parameters: {
+            query?: {
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageProductUrl"];
                 };
             };
         };

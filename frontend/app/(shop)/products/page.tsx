@@ -8,7 +8,15 @@ import { Pagination } from "@/features/ui/Pagination";
 import { Loading } from "@/features/ui/Spinner";
 import { getProducts } from "@/lib/api/shop";
 
-export const metadata: Metadata = { title: "Products" };
+/** A search result is not a page of its own for search engines; the list itself is. */
+export async function generateMetadata({ searchParams }: PageProps<"/products">): Promise<Metadata> {
+  const { q } = readQuery(await searchParams);
+  return {
+    title: q ? `Results for “${q}”` : "All products",
+    alternates: { canonical: "/products" },
+    robots: q ? { index: false, follow: true } : undefined,
+  };
+}
 
 const SORTS = [
   { value: "newest", label: "Newest first" },

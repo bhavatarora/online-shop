@@ -2,7 +2,14 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { findShopInfo } from "@/lib/api/shop";
 
-const INFO_PAGES = ["About us", "Contact", "Delivery", "Returns", "Privacy", "Terms"];
+const INFO_PAGES = [
+  { href: "/about", label: "About us" },
+  { href: "/contact", label: "Contact" },
+  { href: "/delivery", label: "Delivery" },
+  { href: "/returns", label: "Returns" },
+  { href: "/privacy", label: "Privacy" },
+  { href: "/terms", label: "Terms" },
+];
 
 async function ShopName() {
   return (await findShopInfo())?.name;
@@ -37,8 +44,10 @@ export function Footer() {
           <p className="font-semibold">Information</p>
           <ul className="mt-1 grid grid-cols-2 gap-x-4 text-sm text-muted">
             {INFO_PAGES.map((p) => (
-              <li key={p} className="py-1" title="Comes in session 16">
-                {p}
+              <li key={p.href}>
+                <Link href={p.href} className="inline-flex min-h-11 items-center hover:text-brand hover:underline">
+                  {p.label}
+                </Link>
               </li>
             ))}
           </ul>
@@ -52,7 +61,7 @@ export function Footer() {
       </div>
       <div className="border-t border-line">
         <p className="mx-auto max-w-[1200px] px-4 py-4 text-sm text-muted">
-          Test shop: payments are simulated, and the admin order pages still show sample data.{" "}
+          Test shop: payments are simulated.{" "}
           <Link href="/admin/orders" className="text-brand underline">
             Open the admin pages
           </Link>

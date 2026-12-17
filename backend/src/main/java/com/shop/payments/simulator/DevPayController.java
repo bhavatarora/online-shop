@@ -99,7 +99,7 @@ class DevPayController {
     return """
         <!doctype html>
         <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-        <title>Test payment</title>
+        <title>Test payment</title><link rel="icon" href="/icon.svg">
         <style>
           body{font:16px/1.5 system-ui,sans-serif;color:#17211f;background:#f6f8f7;margin:0;padding:24px 16px}
           main{max-width:420px;margin:auto;background:#fff;border:1px solid #dde3e1;border-radius:8px;padding:24px}

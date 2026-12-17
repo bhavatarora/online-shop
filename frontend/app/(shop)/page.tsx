@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ProductGrid } from "@/features/catalogue/ProductCard";
 import { Loading } from "@/features/ui/Spinner";
 import { getHome } from "@/lib/api/shop";
+import type { Metadata } from "next";
 
 async function HomeContent() {
   const { featured, newest } = await getHome();
@@ -41,6 +42,8 @@ async function HomeContent() {
     </div>
   );
 }
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 export default function Home() {
   return (
