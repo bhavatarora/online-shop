@@ -144,3 +144,7 @@ management:
     health:
       probes:
         enabled: true
+  health:
+    # Emails wait and are tried again by themselves, so a mail server that is down must not make the shop unhealthy.
+    mail:
+      enabled: false
