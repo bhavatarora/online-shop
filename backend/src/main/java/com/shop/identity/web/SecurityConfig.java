@@ -12,11 +12,14 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.time.Clock;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
+import org.springframework.security.oauth2.client.web.DefaultOAuth2AuthorizationRequestResolver;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.context.RequestAttributeSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextHolderFilter;
@@ -40,13 +43,14 @@ class SecurityConfig {
     "/api/v1/swagger-ui.html"
   };
 
-  static final String[] PUBLIC_POST = {"/api/v1/cart/preview", "/api/v1/payments/webhook/*", "/api/v1/dev/**"};
+  static final String[] PUBLIC_POST = {"/api/v1/cart/preview", "/api/v1/payments/webhook/**", "/api/v1/dev/**"};
 
   static final String WEBHOOK = "/api/v1/payments/webhook/**";
 
   @Bean
   SecurityFilterChain apiSecurity(
-      HttpSecurity http, AppUserRepository appUserRepository, ShopProperties shopProperties, Clock clock, LoginFlow loginFlow) throws Exception {
+      HttpSecurity http, AppUserRepository appUserRepository, ShopProperties shopProperties, Clock clock,
+      LoginFlow loginFlow, ObjectProvider<ClientRegistrationRepository> clientRegistrations) throws Exception {
     http
         .securityContext(c -> c.securityContextRepository(new RequestAttributeSecurityContextRepository()))
         // No session settings here on purpose: Spring Security keeps no login in the session (our own login gives
@@ -76,8 +80,14 @@ class SecurityConfig {
 
     if (shopProperties.login().provider() == ShopProperties.LoginProvider.GOOGLE) {
       GoogleLoginHandler googleLoginHandler = new GoogleLoginHandler(loginFlow);
+      var authorizationRequestResolver = new DefaultOAuth2AuthorizationRequestResolver(
+          clientRegistrations.getObject(), "/api/v1/auth/oauth2");
+      // Google must return to the tenant's own website, not the deployment's default address.
+      authorizationRequestResolver.setAuthorizationRequestCustomizer(builder ->
+          builder.redirectUri(shopProperties.siteUrl("/api/v1/auth/google/callback")));
       http.oauth2Login(o -> o
-          .authorizationEndpoint(a -> a.baseUri("/api/v1/auth/oauth2"))
+          .authorizationEndpoint(a -> a.baseUri("/api/v1/auth/oauth2")
+              .authorizationRequestResolver(authorizationRequestResolver))
           .redirectionEndpoint(r -> r.baseUri("/api/v1/auth/*/callback"))
           .successHandler(googleLoginHandler)
           .failureHandler(googleLoginHandler));

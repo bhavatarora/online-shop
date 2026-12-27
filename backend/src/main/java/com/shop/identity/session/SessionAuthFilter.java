@@ -3,6 +3,7 @@ package com.shop.identity.session;
 import com.shop.identity.data.AppUserRepository;
 import com.shop.shared.LoggedInUser;
 import com.shop.shared.ShopProperties;
+import com.shop.shared.TenantContext;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -36,6 +37,11 @@ public class SessionAuthFilter extends OncePerRequestFilter {
       throws ServletException, IOException {
     HttpSession session = request.getSession(false);
     if (session != null && session.getAttribute(Sessions.USER_ID) instanceof String id) {
+      if (!belongsToCurrentTenant(session)) {
+        session.invalidate();
+        chain.doFilter(request, response);
+        return;
+      }
       LoggedInUser user = check(session, UUID.fromString(id));
       if (user == null) {
         session.invalidate();
@@ -47,6 +53,12 @@ public class SessionAuthFilter extends OncePerRequestFilter {
       }
     }
     chain.doFilter(request, response);
+  }
+
+  private static boolean belongsToCurrentTenant(HttpSession session) {
+    String tenantId = session.getAttribute(Sessions.TENANT_ID) instanceof String id
+        ? id : TenantContext.DEFAULT_TENANT_ID.toString();
+    return tenantId.equals(TenantContext.requireId().toString());
   }
 
   private LoggedInUser check(HttpSession session, UUID userId) {

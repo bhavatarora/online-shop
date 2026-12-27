@@ -32,6 +32,7 @@ class ApiDocsAndShopInfoTest {
         .andExpect(status().isOk())
         .andExpect(header().string("Cache-Control", "no-store"))
         .andExpect(jsonPath("$.name").value("HappyBag"))
+        .andExpect(jsonPath("$.publicUrl").value("http://localhost:3000"))
         .andExpect(jsonPath("$.delivery.chargePaise").value(2000))
         .andExpect(jsonPath("$.delivery.freeFromPaise").value(50000))
         .andExpect(jsonPath("$.returnPolicy.accepted").value(true))
@@ -47,7 +48,7 @@ class ApiDocsAndShopInfoTest {
     String json = mockMvc.perform(get("/api/v1/openapi"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.paths['/api/v1/shop-info'].get").exists())
-        .andExpect(jsonPath("$.components.schemas.ShopInfo.required.length()").value(7))
+        .andExpect(jsonPath("$.components.schemas.ShopInfo.required.length()").value(8))
         .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
     Files.createDirectories(FRONTEND_COPY.getParent());
     Files.writeString(FRONTEND_COPY, json + "\n", StandardCharsets.UTF_8);

@@ -64,7 +64,7 @@ class SettingsService implements SettingsApi {
   }
 
   private String value(SettingDefinition d) {
-    return settingRepository.findById(d.key()).map(SettingEntity::value).orElse(d.defaultValue());
+    return settingRepository.findByKey(d.key()).map(SettingEntity::value).orElse(d.defaultValue());
   }
 
   @Override

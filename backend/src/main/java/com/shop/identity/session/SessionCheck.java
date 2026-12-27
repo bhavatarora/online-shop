@@ -3,6 +3,7 @@ package com.shop.identity.session;
 import com.shop.identity.data.AppUserRepository;
 import com.shop.shared.SessionValidity;
 import com.shop.shared.ShopProperties;
+import com.shop.shared.TenantContext;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.UUID;
@@ -28,6 +29,11 @@ class SessionCheck implements SessionValidity {
     if (session == null || session.isExpired()
         || !(session.getAttribute(Sessions.USER_ID) instanceof String userId)
         || !(session.getAttribute(Sessions.LOGIN_AT) instanceof Long loginMillis)) {
+      return false;
+    }
+    String tenantId = session.getAttribute(Sessions.TENANT_ID) instanceof String id
+        ? id : TenantContext.DEFAULT_TENANT_ID.toString();
+    if (!tenantId.equals(TenantContext.requireId().toString())) {
       return false;
     }
     return loginRules.check(UUID.fromString(userId), Instant.ofEpochMilli(loginMillis)) != null;

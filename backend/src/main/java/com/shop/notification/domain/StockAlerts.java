@@ -11,6 +11,9 @@ import com.shop.settings.SettingsApi;
 import com.shop.shared.ApiException;
 import com.shop.shared.ErrorCode;
 import com.shop.shared.Ids;
+import com.shop.shared.TenantContext;
+import com.shop.shared.TenantInfo;
+import com.shop.tenant.TenantDirectory;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.ZoneOffset;
@@ -39,12 +42,13 @@ public class StockAlerts {
   private final SettingsApi settingsApi;
   private final Notices notices;
   private final EmailParts emailParts;
+  private final TenantDirectory tenantDirectory;
   private final TransactionTemplate transactionTemplate;
   private final Clock clock;
 
   StockAlerts(
       JdbcClient jdbcClient, CatalogueApi catalogueApi, InventoryApi inventoryApi, CustomerApi customerApi,
-      SettingsApi settingsApi, Notices notices, EmailParts emailParts,
+      SettingsApi settingsApi, Notices notices, EmailParts emailParts, TenantDirectory tenantDirectory,
       TransactionTemplate transactionTemplate, Clock clock) {
     this.jdbcClient = jdbcClient;
     this.catalogueApi = catalogueApi;
@@ -53,6 +57,7 @@ public class StockAlerts {
     this.settingsApi = settingsApi;
     this.notices = notices;
     this.emailParts = emailParts;
+    this.tenantDirectory = tenantDirectory;
     this.transactionTemplate = transactionTemplate;
     this.clock = clock;
   }
@@ -99,6 +104,10 @@ public class StockAlerts {
   /** The item is back: the waiting alerts are checked again after the configured wait. */
   @ApplicationModuleListener
   void on(VariantBackInStock event) {
+    tenantDirectory.find(event.tenantId()).ifPresent(tenant -> TenantContext.run(tenant, () -> markCheck(event)));
+  }
+
+  private void markCheck(VariantBackInStock event) {
     jdbcClient.sql("""
             update notification.stock_alert set check_after = :after, updated_at = now()
             where variant_id = :variantId and status = 'WAITING' and check_after is null""")
@@ -110,6 +119,12 @@ public class StockAlerts {
   /** Alerts that waited too long end first, so they are never sent; then the due checks, one item at a time. */
   @Scheduled(fixedDelayString = "${shop.jobs.stock-alerts}", initialDelayString = "${shop.jobs.stock-alerts}")
   public void checkDue() {
+    for (TenantInfo tenant : tenantDirectory.active()) {
+      TenantContext.run(tenant, this::checkDueForTenant);
+    }
+  }
+
+  private void checkDueForTenant() {
     transactionTemplate.executeWithoutResult(tx -> jdbcClient.sql("""
             update notification.stock_alert set status = 'EXPIRED', updated_at = now()
             where status = 'WAITING' and expires_at <= :now""")

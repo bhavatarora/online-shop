@@ -5,7 +5,7 @@ spring:
     url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/shop_test
   flyway:
     clean-disabled: false
-    locations: classpath:db/migration,classpath:db/simulator
+    locations: classpath:db/migration,classpath:db/simulator,classpath:db/testdata
 
 shop:
   environment: local
@@ -26,6 +26,7 @@ shop:
     repeat-events: 24h
     delete-events: 24h
   admin-emails: admin@example.com
+  platform-admin-emails: admin@example.com
   admin-notify-email: shop-owner@example.com
   images:
     folder: ./target/test-images

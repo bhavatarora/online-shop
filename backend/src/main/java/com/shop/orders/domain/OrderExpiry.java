@@ -3,6 +3,9 @@ package com.shop.orders.domain;
 import com.shop.orders.ActorType;
 import com.shop.orders.CancelReason;
 import com.shop.orders.OrderStatus;
+import com.shop.shared.TenantContext;
+import com.shop.shared.TenantInfo;
+import com.shop.tenant.TenantDirectory;
 import java.time.Clock;
 import java.util.UUID;
 import org.slf4j.Logger;
@@ -19,12 +22,16 @@ class OrderExpiry {
 
   private final OrderStore orderStore;
   private final OrderLifecycle orderLifecycle;
+  private final TenantDirectory tenantDirectory;
   private final TransactionTemplate transactionTemplate;
   private final Clock clock;
 
-  OrderExpiry(OrderStore orderStore, OrderLifecycle orderLifecycle, TransactionTemplate transactionTemplate, Clock clock) {
+  OrderExpiry(
+      OrderStore orderStore, OrderLifecycle orderLifecycle, TenantDirectory tenantDirectory,
+      TransactionTemplate transactionTemplate, Clock clock) {
     this.orderStore = orderStore;
     this.orderLifecycle = orderLifecycle;
+    this.tenantDirectory = tenantDirectory;
     this.transactionTemplate = transactionTemplate;
     this.clock = clock;
   }
@@ -32,6 +39,12 @@ class OrderExpiry {
   /** One transaction per order, so one that fails does not keep the others. */
   @Scheduled(fixedDelayString = "${shop.jobs.expire-orders}", initialDelayString = "${shop.jobs.expire-orders}")
   void expireOrders() {
+    for (TenantInfo tenant : tenantDirectory.active()) {
+      TenantContext.run(tenant, this::expireTenant);
+    }
+  }
+
+  private void expireTenant() {
     for (UUID id : orderStore.expired(clock.instant())) {
       try {
         transactionTemplate.executeWithoutResult(tx -> expire(id));

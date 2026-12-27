@@ -7,6 +7,7 @@ import com.shop.ShopTest;
 import com.shop.shared.ApiException;
 import com.shop.shared.ErrorCode;
 import com.shop.shared.Ids;
+import com.shop.shared.TenantContext;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -112,12 +113,14 @@ class InventoryApiTest {
       for (int i = 0; i < 50; i++) {
         buyers.add(pool.submit(() -> {
           start.await();
-          try {
-            reserve(null, new StockLine(last, 1));
-            return true;
-          } catch (InsufficientStockException e) {
-            return false;
-          }
+          return TenantContext.call(TenantContext.DEFAULT_TENANT, () -> {
+            try {
+              reserve(null, new StockLine(last, 1));
+              return true;
+            } catch (InsufficientStockException e) {
+              return false;
+            }
+          });
         }));
       }
       start.countDown();
@@ -247,7 +250,7 @@ class InventoryApiTest {
       List<Callable<Void>> customers = new ArrayList<>();
       for (int c = 0; c < 8; c++) {
         Random random = new Random(c);
-        customers.add(() -> {
+        customers.add(() -> TenantContext.call(TenantContext.DEFAULT_TENANT, () -> {
           for (int i = 0; i < 40; i++) {
             // In both orders, which would deadlock if the rows were not always changed in the same order.
             StockLine first = new StockLine(random.nextBoolean() ? shirt : bottle, 1 + random.nextInt(2));
@@ -269,7 +272,7 @@ class InventoryApiTest {
             }
           }
           return null;
-        });
+        }));
       }
       for (Future<Void> f : pool.invokeAll(customers)) {
         f.get();

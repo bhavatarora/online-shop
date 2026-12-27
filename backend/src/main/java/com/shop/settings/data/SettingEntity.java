@@ -1,5 +1,6 @@
 package com.shop.settings.data;
 
+import com.shop.shared.Ids;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -12,7 +13,9 @@ import java.util.UUID;
 public class SettingEntity {
 
   @Id
-  @Column(name = "key", length = 60)
+  private UUID id;
+
+  @Column(name = "key", nullable = false, length = 60)
   private String key;
 
   @Column(nullable = false)
@@ -30,6 +33,7 @@ public class SettingEntity {
   protected SettingEntity() {}
 
   public SettingEntity(String key, String value, UUID actorId, Instant now) {
+    this.id = Ids.newId();
     this.key = key;
     this.value = value;
     this.updatedBy = actorId;

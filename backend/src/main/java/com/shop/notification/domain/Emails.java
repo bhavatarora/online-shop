@@ -4,6 +4,9 @@ import com.shop.notification.NotificationSettings;
 import com.shop.settings.SettingsApi;
 import com.shop.shared.ApiException;
 import com.shop.shared.ErrorCode;
+import com.shop.shared.TenantContext;
+import com.shop.shared.TenantInfo;
+import com.shop.tenant.TenantDirectory;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.ZoneOffset;
@@ -38,16 +41,17 @@ public class Emails {
   private final JdbcClient jdbcClient;
   private final ObjectProvider<JavaMailSender> javaMailSender;
   private final SettingsApi settingsApi;
+  private final TenantDirectory tenantDirectory;
   private final TransactionTemplate transactionTemplate;
   private final Clock clock;
 
   Emails(
       JdbcClient jdbcClient, ObjectProvider<JavaMailSender> javaMailSender, SettingsApi settingsApi,
-      TransactionTemplate transactionTemplate,
-      Clock clock) {
+      TenantDirectory tenantDirectory, TransactionTemplate transactionTemplate, Clock clock) {
     this.jdbcClient = jdbcClient;
     this.javaMailSender = javaMailSender;
     this.settingsApi = settingsApi;
+    this.tenantDirectory = tenantDirectory;
     this.transactionTemplate = transactionTemplate;
     this.clock = clock;
   }
@@ -62,11 +66,21 @@ public class Emails {
     }
     // A failure ends this run: when the mail server is down, every email would wait for the time limit in turn; the
     // others are tried in the next run.
-    for (Due due = take(); due != null; due = take()) {
-      if (!send(sender, due)) {
+    for (TenantInfo tenant : tenantDirectory.active()) {
+      boolean completed = Boolean.TRUE.equals(TenantContext.call(tenant, () -> sendDueForTenant(sender)));
+      if (!completed) {
         return;
       }
     }
+  }
+
+  private boolean sendDueForTenant(JavaMailSender sender) {
+    for (Due due = take(); due != null; due = take()) {
+      if (!send(sender, due)) {
+        return false;
+      }
+    }
+    return true;
   }
 
   /** The next email that is due, reserved for this copy; null if there is none. */

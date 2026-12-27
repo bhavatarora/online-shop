@@ -117,7 +117,7 @@ public class ServiceAreaService {
     jdbcClient.sql("""
             insert into delivery.service_area (pin_code, area_name, active)
             values (:pin, cast(:name as varchar), :active)
-            on conflict (pin_code) do update
+            on conflict (tenant_id, pin_code) do update
             set area_name = excluded.area_name, active = excluded.active, updated_at = now()""")
         .param("pin", after.pinCode()).param("name", after.areaName()).param("active", after.active()).update();
     settingsApi.recordChange("delivery.pin." + after.pinCode(), before == null ? null : before.recorded(),

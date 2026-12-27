@@ -3,6 +3,7 @@ import { browserApi, serverApi, type ApiError, type Schemas } from "./client";
 
 const shopInfo: Schemas["ShopInfo"] = {
   name: "HappyBag",
+  publicUrl: "http://localhost:3000",
   email: "shop@example.com",
   phone: "+91 00000 00000",
   address: "Address",
@@ -28,6 +29,14 @@ describe("generated API client", () => {
     await serverApi(fetchFn as unknown as typeof fetch).GET("/api/v1/shop-info");
     const request = fetchFn.mock.calls[0][0];
     expect(request.url).toBe("http://localhost:8090/api/v1/shop-info");
+    expect(request.cache).toBe("no-store");
+  });
+
+  it("forwards the shop address for Server Component calls", async () => {
+    const fetchFn = vi.fn<(req: Request) => Promise<Response>>(async () => json(200, shopInfo));
+    await serverApi(fetchFn as unknown as typeof fetch, "second.test").GET("/api/v1/shop-info");
+    const request = fetchFn.mock.calls[0][0];
+    expect(request.headers.get("X-Shop-Host")).toBe("second.test");
     expect(request.cache).toBe("no-store");
   });
 

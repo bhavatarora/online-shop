@@ -3,6 +3,9 @@ package com.shop.notification.domain;
 import com.shop.shared.ApiException;
 import com.shop.shared.ErrorCode;
 import com.shop.shared.SessionValidity;
+import com.shop.shared.TenantContext;
+import com.shop.shared.TenantInfo;
+import com.shop.tenant.TenantDirectory;
 import jakarta.annotation.PreDestroy;
 import java.io.IOException;
 import java.sql.Connection;
@@ -42,17 +45,19 @@ public class LiveUpdates {
 
   private final DataSourceProperties dataSourceProperties;
   private final SessionValidity sessionValidity;
+  private final TenantDirectory tenantDirectory;
   /** The open connections per reader: an account ID, or {@code ADMIN}. */
   private final Map<String, Set<Viewer>> viewers = new ConcurrentHashMap<>();
   private volatile boolean running;
   private volatile Thread listener;
 
-  LiveUpdates(DataSourceProperties dataSourceProperties, SessionValidity sessionValidity) {
+  LiveUpdates(DataSourceProperties dataSourceProperties, SessionValidity sessionValidity, TenantDirectory tenantDirectory) {
     this.dataSourceProperties = dataSourceProperties;
     this.sessionValidity = sessionValidity;
+    this.tenantDirectory = tenantDirectory;
   }
 
-  private record Viewer(String reader, SseEmitter emitter, UUID userId, String sessionId) {}
+  private record Viewer(UUID tenantId, String reader, SseEmitter emitter, UUID userId, String sessionId) {}
 
   /**
    * A new connection of a browser; {@code TOO_MANY_REQUESTS} for a user who has {@value #MAX_PER_USER} open already.
@@ -61,14 +66,16 @@ public class LiveUpdates {
    */
   public SseEmitter open(String reader, UUID userId, String sessionId) {
     SseEmitter emitter = new SseEmitter(OPEN_FOR.toMillis());
-    Viewer viewer = new Viewer(reader, emitter, userId, sessionId);
+    UUID tenantId = TenantContext.current().map(TenantInfo::id).orElse(TenantContext.DEFAULT_TENANT_ID);
+    String key = key(tenantId, reader);
+    Viewer viewer = new Viewer(tenantId, key, emitter, userId, sessionId);
     // Counting and adding together, so tabs that open at the same moment cannot pass the limit side by side.
     synchronized (viewers) {
       long open = viewers.values().stream().flatMap(Set::stream).filter(v -> v.userId().equals(userId)).count();
       if (open >= MAX_PER_USER) {
         throw new ApiException(ErrorCode.TOO_MANY_REQUESTS);
       }
-      viewers.computeIfAbsent(reader, r -> new CopyOnWriteArraySet<>()).add(viewer);
+      viewers.computeIfAbsent(key, r -> new CopyOnWriteArraySet<>()).add(viewer);
     }
     emitter.onCompletion(() -> remove(viewer));
     emitter.onTimeout(() -> remove(viewer));
@@ -86,6 +93,10 @@ public class LiveUpdates {
     }
   }
 
+  static String key(UUID tenantId, String reader) {
+    return tenantId + ":" + reader;
+  }
+
   /** What arrives from PostgreSQL: the reader whose notices changed. */
   void deliver(String reader) {
     for (Viewer v : viewers.getOrDefault(reader, Set.of())) {
@@ -96,9 +107,20 @@ public class LiveUpdates {
   /** Keeps connections open through proxies, and closes those whose login has ended meanwhile. */
   @Scheduled(fixedRate = 25_000, initialDelay = 25_000)
   public void heartbeat() {
+    for (TenantInfo tenant : tenantDirectory.active()) {
+      if (viewers.values().stream().flatMap(Set::stream).anyMatch(v -> v.tenantId().equals(tenant.id()))) {
+        TenantContext.run(tenant, () -> heartbeatTenant(tenant.id()));
+      }
+    }
+  }
+
+  private void heartbeatTenant(UUID tenantId) {
     // Several tabs of one browser share a login, which is checked once per round.
     Map<String, Boolean> valid = new HashMap<>();
     viewers.values().forEach(set -> set.forEach(v -> {
+      if (!v.tenantId().equals(tenantId)) {
+        return;
+      }
       if (valid.computeIfAbsent(v.sessionId(), sessionValidity::isValid)) {
         send(v, SseEmitter.event().comment("heartbeat"));
       } else {

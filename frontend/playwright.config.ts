@@ -19,6 +19,8 @@ const backendEnv = {
   SHOP_PUBLIC_URL: E2E.shop,
   SHOP_BACKEND_URL: E2E.backend,
   MAIL_PORT: "1026",
+  // The backend tests leave their own repeatable fixture migration in shop_test; it is not part of the local app.
+  SPRING_FLYWAY_IGNORE_MIGRATION_PATTERNS: "*:missing",
   // Emails and refunds are sent by jobs; short waits keep the flows quick.
   SHOP_JOBS_SENDEMAILS: "3s",
   SHOP_JOBS_SENDREFUNDS: "3s",

@@ -11,6 +11,7 @@ import com.shop.identity.data.UserHistoryEntity;
 import com.shop.identity.data.UserHistoryRepository;
 import com.shop.shared.Ids;
 import com.shop.shared.ShopProperties;
+import com.shop.shared.TenantContext;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Objects;
@@ -76,8 +77,10 @@ public class LoginService {
 
   private Result loginInTransaction(GoogleIdentity identity) {
     Instant now = clock.instant();
-    // Admin only if Google says the email is verified and it is in shop.admin-emails; set at each login.
-    UserRole role = identity.emailVerified() && shopProperties.isAdminEmail(identity.email()) ? UserRole.ADMIN : UserRole.CUSTOMER;
+    // Admin only if Google says the email is verified and it is an admin of this shop; set at each login.
+    UserRole role = identity.emailVerified()
+        && shopProperties.isAdminEmail(identity.email(), TenantContext.current().orElse(null))
+        ? UserRole.ADMIN : UserRole.CUSTOMER;
 
     var existing = loginMethodRepository.findByProviderAndProviderSubject(LoginMethodEntity.Provider.GOOGLE, identity.subject());
     if (existing.isEmpty()) {

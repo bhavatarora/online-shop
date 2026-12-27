@@ -5,6 +5,7 @@ import com.shop.shared.ApiException;
 import com.shop.shared.Ids;
 import com.shop.shared.Page;
 import com.shop.shared.PageQuery;
+import com.shop.shared.TenantContext;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -52,7 +53,7 @@ public class Notices {
             insert into notification.notification (id, audience, account_id, order_id, type, title, body, link, event_key)
             values (:id, cast(:audience as notification.notification_audience), cast(:accountId as uuid),
               cast(:orderId as uuid), cast(:type as notification.notification_type), :title, :body, :link, :eventKey)
-            on conflict (event_key) do nothing
+            on conflict (tenant_id, event_key) do nothing
             returning id""")
         .param("id", Ids.newId()).param("audience", n.accountId() == null ? "ADMIN" : "CUSTOMER")
         .param("accountId", text(n.accountId())).param("orderId", text(n.orderId())).param("type", n.text().type().name())
@@ -70,7 +71,9 @@ public class Notices {
           .param("content", n.emailContent()).update();
     }
     jdbcClient.sql("select pg_notify(:channel, :reader)").param("channel", CHANNEL)
-        .param("reader", n.accountId() == null ? ADMIN : n.accountId().toString()).query((rs, i) -> 1).list();
+        .param("reader", LiveUpdates.key(TenantContext.requireId(),
+            n.accountId() == null ? ADMIN : n.accountId().toString()))
+        .query((rs, i) -> 1).list();
     return true;
   }
 

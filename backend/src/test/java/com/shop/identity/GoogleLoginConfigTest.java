@@ -45,6 +45,22 @@ class GoogleLoginConfigTest {
   }
 
   @Test
+  void eachTenantRedirectsGoogleToItsOwnWebsite() throws Exception {
+    Browser b = new Browser(mockMvc, "second.test");
+    MvcResult start = b.get("/api/v1/auth/google?returnTo=/cart");
+    assertThat(start.getResponse().getRedirectedUrl()).isEqualTo("http://second.test:3000/api/v1/auth/oauth2/google");
+
+    MvcResult toGoogle = b.get("/api/v1/auth/oauth2/google");
+    URI google = URI.create(toGoogle.getResponse().getRedirectedUrl());
+    String query = URLDecoder.decode(google.getRawQuery(), StandardCharsets.UTF_8);
+    assertThat(query).contains("redirect_uri=http://second.test:3000/api/v1/auth/google/callback");
+
+    String state = query.replaceAll(".*state=([^&]+).*", "$1");
+    MvcResult back = b.get("/api/v1/auth/google/callback?error=access_denied&state=" + state);
+    assertThat(back.getResponse().getRedirectedUrl()).isEqualTo("http://second.test:3000/login?error=cancelled");
+  }
+
+  @Test
   void theTestLoginPageDoesNotExist() throws Exception {
     assertThat(new Browser(mockMvc).get("/api/v1/dev/google").getResponse().getStatus()).isEqualTo(404);
   }

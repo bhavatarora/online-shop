@@ -87,9 +87,13 @@ export function browserApi(
 /** For reads in the background of public pages: an ended login must not send the visitor to the login page. */
 export const quietBrowserApi = () => browserApi(undefined, undefined, false);
 
-export function serverApi(fetchFn: typeof fetch = (...a) => fetch(...a)) {
+export function serverApi(fetchFn: typeof fetch = (...a) => fetch(...a), shopHost?: string | null) {
   return createClient<paths>({
     baseUrl: process.env.BACKEND_URL ?? "http://localhost:8090",
-    fetch: (input) => fetchFn(new Request(input as Request, { cache: "no-store" })),
+    fetch: (input) => {
+      const request = new Request(input as Request, { cache: "no-store" });
+      if (shopHost) request.headers.set("X-Shop-Host", shopHost);
+      return fetchFn(request);
+    },
   });
 }

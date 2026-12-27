@@ -1,6 +1,8 @@
 package com.shop.payments.simulator;
 
 import com.shop.shared.ShopProperties;
+import com.shop.shared.TenantContext;
+import com.shop.shared.TenantInfo;
 import java.net.http.HttpClient;
 import java.time.Duration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -23,7 +25,8 @@ class SimulatorWebhook {
   }
 
   void send(byte[] body, String signature) {
-    restClient.post().uri("/api/v1/payments/webhook/simulator").contentType(MediaType.APPLICATION_JSON)
+    TenantInfo tenant = TenantContext.require();
+    restClient.post().uri("/api/v1/payments/webhook/simulator/" + tenant.id()).contentType(MediaType.APPLICATION_JSON)
         .header(SimulatorGateway.SIGNATURE, signature).body(body).retrieve().toBodilessEntity();
   }
 }

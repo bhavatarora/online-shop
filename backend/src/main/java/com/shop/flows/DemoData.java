@@ -4,11 +4,15 @@ import com.shop.catalogue.DemoProducts;
 import com.shop.delivery.DeliveryApi;
 import com.shop.inventory.StockIntake;
 import com.shop.shared.ShopProperties;
+import com.shop.shared.TenantContext;
+import com.shop.shared.TenantInfo;
+import com.shop.tenant.TenantDirectory;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
@@ -35,17 +39,26 @@ class DemoData implements ApplicationRunner {
   private final DemoProducts demoProducts;
   private final StockIntake stockIntake;
   private final DeliveryApi deliveryApi;
+  private final TenantDirectory tenantDirectory;
   private final Mode mode;
 
   DemoData(
       DemoProducts demoProducts, StockIntake stockIntake, DeliveryApi deliveryApi, ShopProperties shopProperties,
       @Value("${shop.demo-data:off}") Mode mode) {
+    this(demoProducts, stockIntake, deliveryApi, null, shopProperties, mode);
+  }
+
+  @Autowired
+  DemoData(
+      DemoProducts demoProducts, StockIntake stockIntake, DeliveryApi deliveryApi, TenantDirectory tenantDirectory,
+      ShopProperties shopProperties, @Value("${shop.demo-data:off}") Mode mode) {
     if (mode != Mode.OFF && !shopProperties.isLocal()) {
       throw new IllegalStateException("shop.demo-data is only for shop.environment local");
     }
     this.demoProducts = demoProducts;
     this.stockIntake = stockIntake;
     this.deliveryApi = deliveryApi;
+    this.tenantDirectory = tenantDirectory;
     this.mode = mode;
   }
 
@@ -54,6 +67,16 @@ class DemoData implements ApplicationRunner {
     if (mode == Mode.OFF) {
       return;
     }
+    if (tenantDirectory == null) {
+      TenantContext.run(TenantContext.DEFAULT_TENANT, this::seedTenant);
+      return;
+    }
+    for (TenantInfo tenant : tenantDirectory.active()) {
+      TenantContext.run(tenant, this::seedTenant);
+    }
+  }
+
+  private void seedTenant() {
     if (deliveryApi.noServiceAreasYet()) {
       DEMO_PIN_CODES.forEach((pinCode, areaName) -> deliveryApi.addServiceAreas(List.of(pinCode), areaName, null));
     }

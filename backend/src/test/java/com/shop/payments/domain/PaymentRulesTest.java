@@ -31,6 +31,7 @@ import com.shop.payments.domain.PaymentGateway.PaymentResult;
 import com.shop.payments.domain.PaymentGateway.PaymentState;
 import com.shop.payments.domain.PaymentGateway.RefundResult;
 import com.shop.payments.domain.PaymentGateway.RefundState;
+import com.shop.shared.TenantContext;
 import com.shop.shared.ApiException;
 import com.shop.shared.ErrorCode;
 import java.time.Duration;
@@ -171,7 +172,7 @@ class PaymentRulesTest {
       List<Callable<Void>> reports = new ArrayList<>();
       for (int i = 0; i < 8; i++) {
         reports.add(() -> {
-          run(() -> onlinePayments.succeeded(id, "pay-1", TOTAL));
+          TenantContext.run(TenantContext.DEFAULT_TENANT, () -> run(() -> onlinePayments.succeeded(id, "pay-1", TOTAL)));
           return null;
         });
       }
@@ -268,7 +269,7 @@ class PaymentRulesTest {
       List<Callable<Boolean>> requests = new ArrayList<>();
       for (int i = 0; i < 10; i++) {
         String key = "return:" + i;
-        requests.add(() -> {
+        requests.add(() -> TenantContext.call(TenantContext.DEFAULT_TENANT, () -> {
           try {
             refund(id, 30_000, key);
             return true;
@@ -276,7 +277,7 @@ class PaymentRulesTest {
             assertThat(e.code()).isEqualTo(ErrorCode.REFUND_TOO_HIGH);
             return false;
           }
-        });
+        }));
       }
       for (var request : pool.invokeAll(requests)) {
         accepted += request.get() ? 1 : 0;
@@ -393,7 +394,8 @@ class PaymentRulesTest {
     when(paymentGateway.refund(any(), any(), anyLong())).thenReturn(new RefundResult(RefundState.SENT, null, null));
     try (var pool = Executors.newFixedThreadPool(2)) {
       for (var job : pool.invokeAll(List.<Callable<Void>>of(
-          () -> { refunds.sendDue(); return null; }, () -> { refunds.sendDue(); return null; }))) {
+          () -> { TenantContext.run(TenantContext.DEFAULT_TENANT, refunds::sendDue); return null; },
+          () -> { TenantContext.run(TenantContext.DEFAULT_TENANT, refunds::sendDue); return null; }))) {
         job.get();
       }
     }

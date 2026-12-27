@@ -22,7 +22,7 @@ class ModularityTest {
   @Test
   void theDesignedModulesExist() {
     assertThat(MODULES.stream().map(ApplicationModule::getIdentifier).map(Object::toString)).containsExactlyInAnyOrder(
-        "shared", "settings", "identity", "customer", "catalogue", "inventory", "cart", "orders", "payments",
+        "shared", "tenant", "settings", "identity", "customer", "catalogue", "inventory", "cart", "orders", "payments",
         "delivery", "notification", "views", "flows");
   }
 

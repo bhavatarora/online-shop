@@ -2,6 +2,7 @@ package com.shop.identity.session;
 
 import com.shop.identity.UserRole;
 import com.shop.shared.ShopProperties;
+import com.shop.shared.TenantContext;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import java.time.Clock;
@@ -17,6 +18,7 @@ public class Sessions {
 
   static final String USER_ID = "shop.userId";
   static final String LOGIN_AT = "shop.loginAt";
+  static final String TENANT_ID = "shop.tenantId";
   static final String RETURN_TO = "shop.returnTo";
 
   private final ShopSessionRepository shopSessionRepository;
@@ -47,6 +49,7 @@ public class Sessions {
     HttpSession session = request.getSession(true);
     session.setAttribute(USER_ID, userId.toString());
     session.setAttribute(LOGIN_AT, clock.millis());
+    session.setAttribute(TENANT_ID, TenantContext.requireId().toString());
     session.setAttribute(FindByIndexNameSessionRepository.PRINCIPAL_NAME_INDEX_NAME, userId.toString());
     session.setMaxInactiveInterval(seconds(shopProperties.session().idle(admin)));
     request.setAttribute(SessionConfig.COOKIE_MAX_AGE, seconds(shopProperties.session().max(admin)));

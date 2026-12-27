@@ -8,6 +8,7 @@ import com.shop.orders.ReturnReason;
 import com.shop.payments.PaymentSettings;
 import com.shop.settings.SettingsApi;
 import com.shop.shared.ShopProperties;
+import com.shop.shared.TenantContext;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.ArrayList;
@@ -36,6 +37,7 @@ class ShopInfoController {
 
   record ShopInfo(
       String name,
+      String publicUrl,
       String email,
       String phone,
       String address,
@@ -57,6 +59,7 @@ class ShopInfoController {
     }
     return new ShopInfo(
         settingsApi.text(NotificationSettings.SHOP_NAME),
+        TenantContext.current().map(tenant -> tenant.siteUrl("")).orElseGet(() -> shopProperties.siteUrl("")),
         settingsApi.text(NotificationSettings.SHOP_EMAIL),
         settingsApi.text(NotificationSettings.SHOP_PHONE),
         settingsApi.text(NotificationSettings.SHOP_ADDRESS),

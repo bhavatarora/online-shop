@@ -38,6 +38,7 @@ class IsolationTest {
       "GET /api/v1/home",
       "POST /api/v1/cart/preview",
       "POST /api/v1/payments/webhook/{provider}",
+      "POST /api/v1/payments/webhook/{provider}/{tenantId}",
       "GET /api/v1/dev/pay/{ref}",
       "POST /api/v1/dev/pay/{ref}",
       "GET /api/v1/products",

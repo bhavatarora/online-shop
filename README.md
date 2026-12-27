@@ -82,7 +82,8 @@ Open http://localhost:3000; the admin pages are at http://localhost:3000/admin.
 
 - **Payments:** locally a simulator takes the place of a payment provider (test pages titled "Test payment"; no money is
   moved). In production there is no online payment until a real provider is added. `SHOP_WEBHOOK_SECRET` signs the
-  provider's messages; the simulator has its own default.
+  provider's messages; the simulator has its own default. A provider that cannot send a custom host header can use
+  `/api/v1/payments/webhook/<provider>/<tenant-id>`; the tenant ID chooses the shop.
 - **Settings and PIN codes** can only be saved within 5 minutes after the login (10 in production); later, the shop asks
   the admin to log in again and keeps what was typed.
 
@@ -103,8 +104,15 @@ activity and 2 hours after login at the latest. For short limits (2 and 10 minut
 `SHOP_SESSION_MAX=10m` in the backend's terminal before starting it.
 
 **Real Google login:** add `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` to `.env` and start the backend with
-`SHOP_LOGIN_PROVIDER=google`. The redirect address to register at Google is
-`http://localhost:3000/api/v1/auth/google/callback`.
+`SHOP_LOGIN_PROVIDER=google`. The callback address is each shop's public URL plus `/api/v1/auth/google/callback`; register
+every shop's callback at Google.
+
+## Shops
+
+Each shop is served on its own hostname; `localhost` (and `127.0.0.1`) is the default shop. Platform admins, listed in
+`SHOP_PLATFORM_ADMIN_EMAILS` (local default `admin@example.com`), create and change shops through
+`/api/v1/admin/tenants`. Saving there needs a login from the last 5 minutes (10 in production), like settings. A shop's
+own admins can use its admin pages but cannot list or change other shops.
 
 ## Database
 

@@ -25,7 +25,6 @@ class EmailParts {
 
   /** {@code /orders/261217-1234} as a full link to the website. */
   String absolute(String path) {
-    String base = shopProperties.publicUrl().toString();
-    return (base.endsWith("/") ? base.substring(0, base.length() - 1) : base) + path;
+    return shopProperties.siteUrl(path);
   }
 }

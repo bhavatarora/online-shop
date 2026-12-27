@@ -6,6 +6,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import com.shop.shared.ShopProperties;
+import com.shop.shared.TenantContext;
 import com.sun.net.httpserver.HttpServer;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
@@ -26,6 +27,7 @@ class SimulatorWebhookTest {
     server.createContext("/", exchange -> {
       received.add(exchange.getRequestMethod() + " " + exchange.getRequestURI() + " "
           + exchange.getRequestHeaders().getFirst("X-Signature") + " "
+          + exchange.getRequestHeaders().getFirst("X-Shop-Host") + " "
           + new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
       exchange.sendResponseHeaders(received.size() == 1 ? 200 : 403, -1);
       exchange.close();
@@ -36,9 +38,11 @@ class SimulatorWebhookTest {
       when(shopProperties.backendUrl()).thenReturn(URI.create("http://localhost:" + server.getAddress().getPort()));
       SimulatorWebhook simulatorWebhook = new SimulatorWebhook(shopProperties);
       byte[] body = "{\"amountPaise\":5}".getBytes(StandardCharsets.UTF_8);
-      simulatorWebhook.send(body, "abc");
-      assertThat(received).containsExactly("POST /api/v1/payments/webhook/simulator abc {\"amountPaise\":5}");
-      assertThatThrownBy(() -> simulatorWebhook.send(body, "abc")).isInstanceOf(RestClientException.class);
+      TenantContext.run(TenantContext.DEFAULT_TENANT, () -> simulatorWebhook.send(body, "abc"));
+      assertThat(received).containsExactly("POST /api/v1/payments/webhook/simulator/"
+          + TenantContext.DEFAULT_TENANT_ID + " abc null {\"amountPaise\":5}");
+      assertThatThrownBy(() -> TenantContext.run(TenantContext.DEFAULT_TENANT, () -> simulatorWebhook.send(body, "abc")))
+          .isInstanceOf(RestClientException.class);
     } finally {
       server.stop(0);
     }

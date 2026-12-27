@@ -1,4 +1,5 @@
 import { cacheLife } from "next/cache";
+import { headers } from "next/headers";
 import { connection } from "next/server";
 import { cache } from "react";
 import { serverApi, type Schemas } from "./client";
@@ -7,10 +8,14 @@ import { serverApi, type Schemas } from "./client";
 
 export type ProductSort = "newest" | "price_asc" | "price_desc";
 
+async function requestHost(): Promise<string | null> {
+  return (await headers()).get("x-shop-host");
+}
+
 /** Prices and stock must be current, so the pages are made for each request and never in advance. */
 async function freshApi() {
   await connection();
-  return serverApi();
+  return serverApi(undefined, await requestHost());
 }
 
 function required<T>(data: T | undefined, status: number, what: string): T {
@@ -49,15 +54,16 @@ export async function getProductUrls(page: number): Promise<Schemas["PageProduct
 }
 
 /**
- * The shop name for page titles and the manifest. Titles are part of the page shell that Next.js prepares ahead, so the
- * name is kept for a minute instead of being asked on every request; a backend that cannot be reached gives null.
+ * The shop name and address for page titles, canonical links and the manifest. Titles are part of the page shell that
+ * Next.js prepares ahead, so the details are kept for a minute per website address; a backend that cannot be reached
+ * gives null.
  */
-export async function cachedShopName(): Promise<string | null> {
+export async function cachedShop(host: string | null): Promise<Pick<Schemas["ShopInfo"], "name" | "publicUrl"> | null> {
   "use cache";
   cacheLife({ stale: 60, revalidate: 60, expire: 300 });
   try {
-    const { data } = await serverApi().GET("/api/v1/shop-info");
-    return data?.name ?? null;
+    const { data } = await serverApi(undefined, host).GET("/api/v1/shop-info");
+    return data ? { name: data.name, publicUrl: data.publicUrl } : null;
   } catch {
     return null;
   }

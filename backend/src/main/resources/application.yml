@@ -21,7 +21,7 @@ spring:
     user: ${DB_OWNER_USER:shop_owner}
     password: ${DB_OWNER_PASSWORD:}
     default-schema: public
-    schemas: public,identity,customer,catalogue,inventory,cart,orders,payments,delivery,notification,settings
+    schemas: public,tenant,identity,customer,catalogue,inventory,cart,orders,payments,delivery,notification,settings
     placeholders:
       appUser: ${DB_APP_USER:shop_app}
 
@@ -107,6 +107,8 @@ shop:
     base-url: /api/v1/media
   # Admin role only for these emails, and only if Google says the email is verified.
   admin-emails: ${SHOP_ADMIN_EMAILS:}
+  # Platform administrators may manage every tenant through /api/v1/admin/tenants; empty disables that API.
+  platform-admin-emails: ${SHOP_PLATFORM_ADMIN_EMAILS:}
   # Where emails about new orders go; empty sends none.
   admin-notify-email: ${SHOP_ADMIN_NOTIFY_EMAIL:}
   # Production limits; application-local.yml has the local ones.

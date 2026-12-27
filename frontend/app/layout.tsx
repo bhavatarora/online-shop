@@ -2,8 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Hind } from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/features/identity/Providers";
-import { cachedShopName } from "@/lib/api/shop";
-import { publicUrl } from "@/lib/site";
+import { publicUrl as fallbackPublicUrl } from "@/lib/site";
 
 const hind = Hind({
   weight: ["400", "500", "600"],
@@ -12,17 +11,14 @@ const hind = Hind({
   variable: "--font-hind",
 });
 
-/** The shop name comes from the settings, so it can change without a release. */
-export async function generateMetadata(): Promise<Metadata> {
-  const name = (await cachedShopName()) ?? "Online shop";
-  return {
-    metadataBase: new URL(publicUrl),
-    title: { default: name, template: `%s · ${name}` },
-    description: `${name}: clothing and everyday things, delivered across India. Pay online or cash on delivery.`,
-    applicationName: name,
-    appleWebApp: { title: name, capable: true },
-  };
-}
+/** The tenant-specific title comes from the layouts below; the root stays static for framework pages such as 404. */
+export const metadata: Metadata = {
+  metadataBase: new URL(fallbackPublicUrl),
+  title: { default: "Online shop", template: "%s · Online shop" },
+  description: "Online shop: clothing and everyday things, delivered across India. Pay online or cash on delivery.",
+  applicationName: "Online shop",
+  appleWebApp: { title: "Online shop", capable: true },
+};
 
 export const viewport: Viewport = { themeColor: "#0F5B4F" };
 

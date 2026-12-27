@@ -61,7 +61,7 @@ class SimulatorGateway implements PaymentGateway {
     String ref = paymentId.toString();
     jdbcClient.sql("""
             insert into payments.simulator_payment (ref, amount_paise, return_url, status)
-            values (:ref, :amount, :returnUrl, 'OPEN') on conflict (ref) do nothing""")
+            values (:ref, :amount, :returnUrl, 'OPEN') on conflict (tenant_id, ref) do nothing""")
         .param("ref", ref).param("amount", amountPaise).param("returnUrl", returnUrl).update();
     return new CreatedPayment(ref, shopProperties.siteUrl("/api/v1/dev/pay/" + ref));
   }
@@ -88,7 +88,7 @@ class SimulatorGateway implements PaymentGateway {
   public RefundResult refund(UUID refundId, String providerPaymentRef, long amountPaise) {
     jdbcClient.sql("""
             insert into payments.simulator_refund (ref, amount_paise, status) values (:ref, :amount, 'PROCESSING')
-            on conflict (ref) do nothing""")
+            on conflict (tenant_id, ref) do nothing""")
         .param("ref", refundId.toString()).param("amount", amountPaise).update();
     return new RefundResult(RefundState.PROCESSING, "simrefund_" + refundId, null);
   }

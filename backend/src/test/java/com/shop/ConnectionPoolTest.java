@@ -5,6 +5,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.shop.shared.TenantAwareDataSource;
 import com.zaxxer.hikari.HikariDataSource;
 import java.sql.Connection;
 import javax.sql.DataSource;
@@ -61,6 +62,7 @@ class ConnectionPoolTest {
     } catch (java.io.IOException e) {
       throw new AssertionError(e);
     }
-    assertThat(dataSource).isInstanceOf(HikariDataSource.class);
+    assertThat(dataSource).isInstanceOf(TenantAwareDataSource.class);
+    assertThat(((TenantAwareDataSource) dataSource).getTargetDataSource()).isInstanceOf(HikariDataSource.class);
   }
 }

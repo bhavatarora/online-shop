@@ -21,6 +21,8 @@ public record ShopProperties(
     Payments payments,
     Session session,
     List<String> adminEmails,
+    /** Emails that may provision and manage every tenant; empty disables the management API. */
+    List<String> platformAdminEmails,
     /** Where emails about new orders go; empty sends none. */
     String adminNotifyEmail) {
 
@@ -54,8 +56,8 @@ public record ShopProperties(
 
   public ShopProperties {
     adminNotifyEmail = adminNotifyEmail == null || adminNotifyEmail.isBlank() ? null : adminNotifyEmail.trim();
-    adminEmails = adminEmails == null ? List.of()
-        : adminEmails.stream().map(e -> e.trim().toLowerCase(Locale.ROOT)).filter(e -> !e.isEmpty()).toList();
+    adminEmails = normalizeEmails(adminEmails);
+    platformAdminEmails = normalizeEmails(platformAdminEmails);
     List<String> problems = new ArrayList<>();
     if (environment == null) {
       problems.add("shop.environment is required: local or production");
@@ -102,11 +104,36 @@ public record ShopProperties(
   }
 
   public String siteUrl(String path) {
-    String base = publicUrl.toString().replaceAll("/+$", "");
-    return base + path;
+    return TenantContext.current()
+        .map(tenant -> tenant.siteUrl(path))
+        .orElseGet(() -> publicUrl.toString().replaceAll("/+$", "") + path);
+  }
+
+  public boolean isPlatformAdminEmail(String email) {
+    return email != null && platformAdminEmails.contains(email.trim().toLowerCase(Locale.ROOT));
+  }
+
+  private static List<String> normalizeEmails(List<String> emails) {
+    return emails == null ? List.of()
+        : emails.stream().map(e -> e.trim().toLowerCase(Locale.ROOT)).filter(e -> !e.isEmpty()).distinct().toList();
   }
 
   public boolean isAdminEmail(String email) {
-    return email != null && adminEmails.contains(email.trim().toLowerCase(Locale.ROOT));
+    return isAdminEmail(email, null);
+  }
+
+  public boolean isAdminEmail(String email, TenantInfo tenant) {
+    if (email == null) {
+      return false;
+    }
+    List<String> emails = tenant != null && !tenant.adminEmails().isEmpty() ? tenant.adminEmails() : adminEmails;
+    return emails.contains(email.trim().toLowerCase(Locale.ROOT));
+  }
+
+  public String adminNotifyEmail(TenantInfo tenant) {
+    if (tenant != null && tenant.adminNotifyEmail() != null && !tenant.adminNotifyEmail().isBlank()) {
+      return tenant.adminNotifyEmail().trim();
+    }
+    return adminNotifyEmail;
   }
 }

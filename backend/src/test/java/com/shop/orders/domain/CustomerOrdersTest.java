@@ -9,6 +9,7 @@ import com.shop.TestOrders;
 import com.shop.payments.PaymentSucceeded;
 import com.shop.settings.SettingsApi;
 import com.shop.shared.Ids;
+import com.shop.shared.TenantContext;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -564,8 +565,24 @@ class CustomerOrdersTest {
       String number = placed("ONLINE");
       try (var pool = Executors.newFixedThreadPool(2)) {
         for (var f : pool.invokeAll(List.<Callable<Void>>of(
-            () -> { providerSays("PAYMENT_SUCCEEDED", attempts(number).getFirst()); return null; },
-            () -> { post("/orders/" + number + "/cancel"); return null; }))) {
+            () -> {
+              TenantContext.set(TenantContext.DEFAULT_TENANT);
+              try {
+                providerSays("PAYMENT_SUCCEEDED", attempts(number).getFirst());
+                return null;
+              } finally {
+                TenantContext.clear();
+              }
+            },
+            () -> {
+              TenantContext.set(TenantContext.DEFAULT_TENANT);
+              try {
+                post("/orders/" + number + "/cancel");
+                return null;
+              } finally {
+                TenantContext.clear();
+              }
+            }))) {
           f.get();
         }
       }

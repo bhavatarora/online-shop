@@ -243,7 +243,7 @@ public class ProductAdminService {
     try {
       productVariantRepository.flush();
     } catch (DataIntegrityViolationException e) {
-      if (String.valueOf(e.getMostSpecificCause().getMessage()).contains("product_variant_sku_key")) {
+      if (String.valueOf(e.getMostSpecificCause().getMessage()).contains("product_variant_tenant_sku_key")) {
         throw new ApiException(ErrorCode.SKU_ALREADY_USED);
       }
       throw e;

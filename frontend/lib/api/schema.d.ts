@@ -40,6 +40,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/tenants/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One shop; platform administrators only */
+        get: operations["tenant"];
+        /** Change a shop's name, address, domains or active state; platform administrators only, needs a recent login */
+        put: operations["update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/settings": {
         parameters: {
             query?: never;
@@ -85,7 +103,7 @@ export interface paths {
         /** One product as the form shows it */
         get: operations["product"];
         /** Save the whole product form; an old version is 409 VERSION_CONFLICT */
-        put: operations["update"];
+        put: operations["update_1"];
         post?: never;
         delete?: never;
         options?: never;
@@ -157,8 +175,25 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Signed messages from the payment provider */
+        /** Signed messages from the payment provider; the shop comes from the website address */
         post: operations["receive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/webhook/{provider}/{tenantId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Signed messages from the payment provider; the tenant ID in the path chooses the shop */
+        post: operations["receiveForTenant"];
         delete?: never;
         options?: never;
         head?: never;
@@ -353,6 +388,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/tenants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** All shops with their domains and administrators; platform administrators only */
+        get: operations["tenants"];
+        put?: never;
+        /** Create a shop with its domains; platform administrators only, needs a recent login */
+        post: operations["create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/stock/{variantId}/entries": {
         parameters: {
             query?: never;
@@ -501,7 +554,7 @@ export interface paths {
         get: operations["products"];
         put?: never;
         /** Create a product (as a draft) */
-        post: operations["create"];
+        post: operations["create_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1401,6 +1454,28 @@ export interface components {
             /** Format: int32 */
             height: number;
         };
+        UpdateTenantRequest: {
+            name: string;
+            publicUrl: string;
+            active: boolean;
+            adminEmails: string[];
+            adminNotifyEmail?: string | null;
+            domains: string[];
+        };
+        TenantView: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            publicUrl: string;
+            active: boolean;
+            adminEmails: string[];
+            adminNotifyEmail?: string | null;
+            domains: string[];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
         Setting: {
             key: string;
             /** @enum {string} */
@@ -1655,6 +1730,13 @@ export interface components {
             variantId: string;
             /** Format: int32 */
             quantity: number;
+        };
+        CreateTenantRequest: {
+            name: string;
+            publicUrl: string;
+            adminEmails: string[];
+            adminNotifyEmail?: string | null;
+            domains: string[];
         };
         StockEntryForm: {
             /** @enum {string} */
@@ -2042,6 +2124,7 @@ export interface components {
         };
         ShopInfo: {
             name: string;
+            publicUrl: string;
             email: string;
             phone: string;
             address: string;
@@ -2476,6 +2559,54 @@ export interface operations {
             };
         };
     };
+    tenant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TenantView"];
+                };
+            };
+        };
+    };
+    update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateTenantRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TenantView"];
+                };
+            };
+        };
+    };
     settings: {
         parameters: {
             query?: never;
@@ -2568,7 +2699,7 @@ export interface operations {
             };
         };
     };
-    update: {
+    update_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -2765,6 +2896,31 @@ export interface operations {
             header?: never;
             path: {
                 provider: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": string;
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    receiveForTenant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: string;
+                tenantId: string;
             };
             cookie?: never;
         };
@@ -3043,6 +3199,50 @@ export interface operations {
             };
         };
     };
+    tenants: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TenantView"][];
+                };
+            };
+        };
+    };
+    create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateTenantRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TenantView"];
+                };
+            };
+        };
+    };
     add_1: {
         parameters: {
             query?: never;
@@ -3284,7 +3484,7 @@ export interface operations {
             };
         };
     };
-    create: {
+    create_1: {
         parameters: {
             query?: never;
             header?: never;

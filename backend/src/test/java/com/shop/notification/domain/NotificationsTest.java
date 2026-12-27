@@ -11,6 +11,7 @@ import com.shop.TestClock;
 import com.shop.TestOrders;
 import com.shop.orders.OrderNotice;
 import com.shop.shared.Ids;
+import com.shop.shared.TenantContext;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
@@ -439,8 +440,9 @@ class NotificationsTest {
     jdbcClient.sql("update inventory.stock_level set on_hand = 1 where variant_id = :id").param("id", cap).update();
     stockAlerts.on(new com.shop.inventory.VariantBackInStock(cap));
     // The listener runs in the background, like every event listener; wait until it has set the check.
-    await().atMost(Duration.ofSeconds(10)).until(() -> jdbcClient.sql(
-        "select check_after is not null from notification.stock_alert where status = 'WAITING'").query(Boolean.class).single());
+    await().atMost(Duration.ofSeconds(10)).until(() -> TenantContext.call(TenantContext.DEFAULT_TENANT, () ->
+        jdbcClient.sql("select check_after is not null from notification.stock_alert where status = 'WAITING'")
+            .query(Boolean.class).single()));
     jdbcClient.sql("update inventory.stock_level set on_hand = 0 where variant_id = :id").param("id", cap).update();
     testClock.advance(Duration.ofMinutes(11));
     stockAlerts.checkDue();

@@ -6,7 +6,7 @@ DO $$
 DECLARE
   s text;
 BEGIN
-  FOREACH s IN ARRAY ARRAY['public', 'identity', 'customer', 'catalogue', 'inventory', 'cart', 'orders',
+  FOREACH s IN ARRAY ARRAY['public', 'tenant', 'identity', 'customer', 'catalogue', 'inventory', 'cart', 'orders',
                            'payments', 'delivery', 'notification', 'settings']
   LOOP
     EXECUTE format('REVOKE CREATE ON SCHEMA %I FROM PUBLIC', s);
@@ -16,6 +16,15 @@ BEGIN
   END LOOP;
 END
 $$;
+
+-- Host resolution and background jobs run before a tenant is known and use the owner's rights inside the functions.
+GRANT EXECUTE ON FUNCTION tenant.resolve_host(text) TO ${appUser};
+GRANT EXECUTE ON FUNCTION tenant.find_tenant(uuid) TO ${appUser};
+GRANT EXECUTE ON FUNCTION tenant.active_tenants() TO ${appUser};
+GRANT EXECUTE ON FUNCTION tenant.admin_tenants() TO ${appUser};
+GRANT EXECUTE ON FUNCTION tenant.admin_domains() TO ${appUser};
+GRANT EXECUTE ON FUNCTION tenant.admin_create_tenant(uuid, varchar, text, text, varchar, text) TO ${appUser};
+GRANT EXECUTE ON FUNCTION tenant.admin_update_tenant(uuid, varchar, text, boolean, text, varchar, text) TO ${appUser};
 
 -- Flyway's own history table stays read-only for the application.
 REVOKE INSERT, UPDATE, DELETE ON public.flyway_schema_history FROM ${appUser};

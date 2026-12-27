@@ -1,5 +1,7 @@
 package com.shop.catalogue.web;
 
+import com.shop.catalogue.data.ProductImageEntity;
+import com.shop.catalogue.data.ProductImageRepository;
 import com.shop.catalogue.domain.ImageStorage;
 import com.shop.shared.ApiException;
 import io.swagger.v3.oas.annotations.Operation;
@@ -19,9 +21,11 @@ import org.springframework.web.bind.annotation.RestController;
 class MediaController {
 
   private final ImageStorage imageStorage;
+  private final ProductImageRepository productImageRepository;
 
-  MediaController(ImageStorage imageStorage) {
+  MediaController(ImageStorage imageStorage, ProductImageRepository productImageRepository) {
     this.imageStorage = imageStorage;
+    this.productImageRepository = productImageRepository;
   }
 
   /** The files of a photo never change, so browsers may keep them for a year. */
@@ -29,7 +33,10 @@ class MediaController {
   @Operation(summary = "A product photo, 400, 800 or 1600 pixels wide")
   public ResponseEntity<Resource> photo(
       @PathVariable UUID productId, @PathVariable UUID imageId, @PathVariable int width) {
-    Resource file = imageStorage.open("products/" + productId + "/" + imageId, width).orElseThrow(ApiException::notFound);
+    ProductImageEntity image = productImageRepository.findById(imageId)
+        .filter(i -> i.productId().equals(productId))
+        .orElseThrow(ApiException::notFound);
+    Resource file = imageStorage.open(image.storageKey(), width).orElseThrow(ApiException::notFound);
     return ResponseEntity.ok()
         .contentType(MediaType.IMAGE_JPEG)
         .cacheControl(CacheControl.maxAge(Duration.ofDays(365)).cachePublic().immutable())

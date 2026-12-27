@@ -212,7 +212,7 @@ class LoginAndSessionTest {
     // The session keeps only the user ID and login time; no Google tokens.
     assertThat(count("select count(*) from spring_session_attributes a join spring_session s"
         + " on s.primary_id = a.session_primary_id where s.session_id = '" + b.sessionId() + "'"
-        + " and a.attribute_name not in ('shop.userId', 'shop.loginAt',"
+        + " and a.attribute_name not in ('shop.userId', 'shop.loginAt', 'shop.tenantId',"
         + " 'org.springframework.session.FindByIndexNameSessionRepository.PRINCIPAL_NAME_INDEX_NAME')")).isZero();
   }
 

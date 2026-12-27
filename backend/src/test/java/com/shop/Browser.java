@@ -21,14 +21,23 @@ public class Browser {
   public static final String SESSION_COOKIE = "SHOP_SESSION";
 
   private final MockMvc mockMvc;
+  private final String shopHost;
   private final Map<String, String> cookies = new LinkedHashMap<>();
   private final List<String> setCookieHeaders = new java.util.ArrayList<>();
 
   public Browser(MockMvc mockMvc) {
+    this(mockMvc, null);
+  }
+
+  public Browser(MockMvc mockMvc, String shopHost) {
     this.mockMvc = mockMvc;
+    this.shopHost = shopHost;
   }
 
   public MvcResult perform(AbstractMockHttpServletRequestBuilder<?> request) throws Exception {
+    if (shopHost != null) {
+      request.header("X-Shop-Host", shopHost);
+    }
     if (!cookies.isEmpty()) {
       request.cookie(cookies.entrySet().stream().map(e -> new Cookie(e.getKey(), e.getValue())).toArray(Cookie[]::new));
     }

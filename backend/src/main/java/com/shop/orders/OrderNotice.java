@@ -1,5 +1,6 @@
 package com.shop.orders;
 
+import com.shop.shared.TenantContext;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.modulith.NamedInterface;
@@ -16,7 +17,14 @@ import org.springframework.modulith.NamedInterface;
 @NamedInterface("events")
 public record OrderNotice(
     UUID eventId, Type type, UUID orderId, String orderNumber, UUID accountId, boolean website, Payment payment,
-    long totalPaise, long refundPaise, String courier, String trackingNumber, List<Line> lines) {
+    long totalPaise, long refundPaise, String courier, String trackingNumber, List<Line> lines, UUID tenantId) {
+
+  public OrderNotice(
+      UUID eventId, Type type, UUID orderId, String orderNumber, UUID accountId, boolean website, Payment payment,
+      long totalPaise, long refundPaise, String courier, String trackingNumber, List<Line> lines) {
+    this(eventId, type, orderId, orderNumber, accountId, website, payment, totalPaise, refundPaise, courier,
+        trackingNumber, lines, TenantContext.requireId());
+  }
 
   public enum Type { PLACED, CONFIRMED, SHIPPED, DELIVERED, CANCELLED }
 

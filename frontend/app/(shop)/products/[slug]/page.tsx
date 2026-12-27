@@ -5,7 +5,6 @@ import { notFound } from "next/navigation";
 import { ProductDetails } from "@/features/catalogue/ProductDetails";
 import { Loading } from "@/features/ui/Spinner";
 import { getProduct, getShopInfo } from "@/lib/api/shop";
-import { publicUrl } from "@/lib/site";
 
 export async function generateMetadata({ params }: PageProps<"/products/[slug]">): Promise<Metadata> {
   const { slug } = await params;
@@ -32,17 +31,17 @@ function summary(text: string): string {
 }
 
 /** What search engines read about the product: name, photos and the price in rupees, with whether it is in stock. */
-function StructuredData({ product }: { product: NonNullable<Awaited<ReturnType<typeof getProduct>>> }) {
+function StructuredData({ product, baseUrl }: { product: NonNullable<Awaited<ReturnType<typeof getProduct>>>; baseUrl: string }) {
   const data = {
     "@context": "https://schema.org",
     "@type": "Product",
     name: product.name,
     description: summary(product.description),
-    image: product.images.map((i) => `${publicUrl}${i.baseUrl}/800.jpg`),
+    image: product.images.map((i) => `${baseUrl}${i.baseUrl}/800.jpg`),
     sku: product.id,
     offers: {
       "@type": "Offer",
-      url: `${publicUrl}/products/${product.slug}`,
+      url: `${baseUrl}/products/${product.slug}`,
       priceCurrency: "INR",
       price: (product.pricePaise / 100).toFixed(2),
       availability: product.variants.some((v) => v.inStock) ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
@@ -67,7 +66,7 @@ async function ProductContent({ params }: { params: PageProps<"/products/[slug]"
         <span>{product.name}</span>
       </nav>
       <ProductDetails key={product.id} product={product} returnPolicy={shop.returnPolicy} />
-      <StructuredData product={product} />
+      <StructuredData product={product} baseUrl={shop.publicUrl} />
     </>
   );
 }

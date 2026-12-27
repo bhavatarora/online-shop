@@ -89,7 +89,7 @@ public class ProviderMessages {
               (id, provider, provider_event_id, payment_id, event_type, payload, processed_at)
             values (:id, cast(:provider as payments.payment_provider), :eventId, cast(:paymentId as uuid),
                     cast(:type as payments.provider_event), cast(:payload as jsonb), now())
-            on conflict (provider, provider_event_id) do nothing""")
+            on conflict (tenant_id, provider, provider_event_id) do nothing""")
         .param("id", Ids.newId()).param("provider", provider.name()).param("eventId", event.eventId())
         .param("paymentId", PaymentStore.text(paymentId)).param("type", event.type().name())
         .param("payload", jsonMapper.writeValueAsString(used)).update() == 1;
